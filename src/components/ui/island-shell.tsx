@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, Leaf, Moon, ShieldCheck, Sun, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, Moon, ShieldCheck, Sun, Wallet } from "lucide-react";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 
 interface IslandShellProps {
@@ -29,8 +29,8 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
         <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-4">
           <div className="island-card-surface p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]">
-                <Leaf className="h-6 w-6" />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
+                <img src="/brand-logo.svg" alt="Logo Sổ Đảo Xanh" className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0">
                 <p className="whitespace-nowrap font-display text-lg font-extrabold leading-tight text-island-bark">
@@ -67,13 +67,13 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang Đảo Đêm"}
+              aria-label={theme === "dark" ? "Chuyển sang Đảo sáng" : "Chuyển sang Đảo Đêm"}
               className="flex min-h-[42px] w-full cursor-pointer items-center gap-3 rounded-[16px] border-2 border-transparent px-3.5 py-2 text-sm font-bold text-island-bark-muted transition-colors hover:bg-island-sand hover:text-island-bark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
             >
               {theme === "dark" ? (
                 <>
                   <Sun className="h-5 w-5 shrink-0 text-island-honey" />
-                  <span>Chế độ sáng</span>
+                  <span>Đảo sáng</span>
                 </>
               ) : (
                 <>
@@ -90,8 +90,8 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
           {/* Mobile Header */}
           <header className="mb-4 flex items-center justify-between md:hidden">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]">
-                <Leaf className="h-5 w-5" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
+                <img src="/brand-logo.svg" alt="Logo Sổ Đảo Xanh" className="h-full w-full object-contain" />
               </div>
               <div>
                 <p className="whitespace-nowrap font-display text-lg font-extrabold leading-none text-island-bark">
@@ -106,7 +106,7 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang Đảo Đêm"}
+              aria-label={theme === "dark" ? "Chuyển sang Đảo sáng" : "Chuyển sang Đảo Đêm"}
               className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_3px_0_var(--island-border)]"
             >
               {theme === "dark" ? (

@@ -125,13 +125,13 @@ export function CategoryManagerModal({
 
             <div>
               <p className="mb-1.5 text-xs font-bold text-island-bark-muted">Chọn biểu tượng</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-6 gap-1.5">
                 {AVAILABLE_CATEGORY_ICONS.map((ic) => (
                   <button
                     key={ic}
                     type="button"
                     onClick={() => setIcon(ic)}
-                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 transition-colors ${
+                    className={`flex h-9 w-full cursor-pointer items-center justify-center rounded-xl border-2 transition-colors ${
                       icon === ic
                         ? "border-island-leaf bg-island-leaf-soft text-island-leaf"
                         : "border-island-border bg-island-card text-island-bark-muted hover:text-island-bark"
@@ -145,14 +145,14 @@ export function CategoryManagerModal({
 
             <div>
               <p className="mb-1.5 text-xs font-bold text-island-bark-muted">Chọn màu</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-8 gap-1.5">
                 {ISLAND_CATEGORY_COLORS.map((hex) => (
                   <button
                     key={hex}
                     type="button"
                     onClick={() => setColor(hex)}
                     aria-label={`Màu ${hex}`}
-                    className={`h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
+                    className={`mx-auto h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
                       color === hex ? "scale-110 border-island-bark" : "border-island-card"
                     }`}
                     style={{ backgroundColor: hex }}

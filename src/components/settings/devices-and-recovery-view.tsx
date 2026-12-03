@@ -7,6 +7,7 @@ import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { RecoveryCodeModal } from "@/components/onboarding/recovery-code-modal";
+import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 
@@ -170,7 +171,7 @@ export function DevicesAndRecoveryView() {
 
         <IslandCard padding="md">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F2D086] bg-[#FEF6DF] text-[#B87D14]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-island-honey-soft-border bg-island-honey-soft text-island-honey-ink">
               <KeyRound className="h-5 w-5" />
             </div>
             <div className="flex-1">
@@ -235,7 +236,7 @@ export function DevicesAndRecoveryView() {
                     <div className="flex items-center gap-2">
                       <p className="font-bold text-island-bark">{dev.deviceName}</p>
                       {dev.isCurrent ? (
-                        <span className="rounded-full bg-[#E7F5EC] px-2 py-0.5 text-[11px] font-extrabold text-island-leaf-deep">
+                        <span className="rounded-full bg-island-leaf-soft px-2 py-0.5 text-[11px] font-extrabold text-island-leaf">
                           Thiết bị này
                         </span>
                       ) : null}
@@ -278,6 +279,8 @@ export function DevicesAndRecoveryView() {
             </div>
           ) : null}
         </IslandCard>
+
+        <ExportBackupCard />
       </div>
 
       {newRecoveryCode ? (

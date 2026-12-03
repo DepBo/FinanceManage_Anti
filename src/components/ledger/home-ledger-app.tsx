@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Tags } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Search, Tags } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
@@ -18,6 +18,7 @@ import { CategoryManagerModal } from "@/components/categories/category-manager-m
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import { getTodayDate, getWeekStartMonday, shiftWeek } from "@/lib/dates";
+import { filterAndSortTransactions, type TxSortOption } from "@/lib/tx-filter";
 import type { WeekSummary, WeekTransactionItem } from "@/lib/weeks";
 
 interface WeekDashboardResponse extends WeekSummary {
@@ -82,15 +83,47 @@ export function HomeLedgerApp() {
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [typeFilter, setTypeFilter] = useState<"all" | "expense" | "income">("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<TxSortOption>("newest");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const filteredTransactions = useMemo(() => {
     if (!weekSummary) return [];
-    return weekSummary.transactions.filter((tx) => {
-      if (typeFilter !== "all" && tx.type !== typeFilter) return false;
-      if (categoryFilter !== "all" && tx.category.id !== categoryFilter) return false;
-      return true;
+    return filterAndSortTransactions(weekSummary.transactions, {
+      typeFilter,
+      categoryId: categoryFilter,
+      query: searchQuery,
+      sortBy,
     });
-  }, [weekSummary, typeFilter, categoryFilter]);
+  }, [weekSummary, typeFilter, categoryFilter, searchQuery, sortBy]);
+
+  // Global keyboard shortcuts: 'N' -> new expense, '/' -> focus search
+  useEffect(() => {
+    if (!me) return;
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (composerOpen || openingModalOpen || categoryManagerOpen || pendingRecoveryCode) return;
+
+      if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        setEditingTx(null);
+        setComposerType("expense");
+        setComposerOpen(true);
+      } else if (e.key === "/") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [me, composerOpen, openingModalOpen, categoryManagerOpen, pendingRecoveryCode]);
 
   const loadWeek = useCallback(
     async (targetWeekStart: string, opts?: { background?: boolean }) => {
@@ -241,6 +274,40 @@ export function HomeLedgerApp() {
                 </div>
               </div>
 
+              {/* Search & Sort Toolbar */}
+              <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-island-bark-muted" />
+                  <input
+                    ref={searchInputRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Tìm ghi chú, danh mục..."
+                    aria-label="Tìm kiếm giao dịch"
+                    className="min-h-[42px] w-full rounded-full border-2 border-island-border bg-island-card pl-10 pr-10 text-sm font-semibold text-island-bark placeholder:text-island-bark-muted/70 focus:border-island-honey focus:outline-none focus:ring-2 focus:ring-island-honey/35"
+                  />
+                  <kbd
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-island-border bg-island-sand px-1.5 py-0.5 text-[11px] font-bold text-island-bark-muted sm:inline-block"
+                  >
+                    /
+                  </kbd>
+                </div>
+
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as TxSortOption)}
+                  aria-label="Sắp xếp giao dịch"
+                  className="min-h-[42px] cursor-pointer rounded-full border-2 border-island-border bg-island-card px-4 text-sm font-bold text-island-bark focus:border-island-honey focus:outline-none focus:ring-2 focus:ring-island-honey/35"
+                >
+                  <option value="newest">Mới nhất</option>
+                  <option value="amount_desc">Số tiền lớn nhất</option>
+                  <option value="amount_asc">Số tiền nhỏ nhất</option>
+                  <option value="oldest">Cũ nhất</option>
+                </select>
+              </div>
+
               <div className="mb-3 flex flex-wrap items-center gap-1.5">
                 {(
                   [
@@ -288,6 +355,12 @@ export function HomeLedgerApp() {
 
               <TransactionList
                 transactions={filteredTransactions}
+                flatMode={sortBy === "amount_desc" || sortBy === "amount_asc"}
+                emptyMessage={
+                  searchQuery.trim()
+                    ? `Không tìm thấy giao dịch nào khớp "${searchQuery.trim()}"`
+                    : undefined
+                }
                 onEdit={(tx) => {
                   setEditingTx(tx);
                   setComposerType(tx.type);
@@ -296,6 +369,20 @@ export function HomeLedgerApp() {
                 onDelete={handleDeleteTransaction}
               />
             </section>
+
+            {/* Mobile Floating Quick-Add Button (FAB) */}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTx(null);
+                setComposerType("expense");
+                setComposerOpen(true);
+              }}
+              aria-label="Ghi chi tiêu nhanh"
+              className="fixed bottom-20 right-4 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-2 border-island-coral-deep bg-island-coral text-white shadow-[0_5px_0_var(--island-coral-deep)] transition-transform active:translate-y-[2px] active:shadow-[0_2px_0_var(--island-coral-deep)] md:hidden"
+            >
+              <Plus className="h-7 w-7 stroke-[2.6]" />
+            </button>
 
             <CategoryManagerModal
               open={categoryManagerOpen}

@@ -7,6 +7,7 @@ import { IslandCard } from "@/components/ui/island-card";
 import { MoneyText } from "@/components/ui/money-text";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
+import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import {
@@ -384,6 +385,8 @@ export function ReportsView() {
             </IslandCard>
           </>
         ) : null}
+
+        <ExportBackupCard defaultMonth={month} />
       </div>
     </IslandShell>
   );

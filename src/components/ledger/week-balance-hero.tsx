@@ -54,7 +54,7 @@ export function WeekBalanceHero({
           type="button"
           onClick={onPrevWeek}
           aria-label="Tuần trước"
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:bg-[#ECE0C4]"
+          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:brightness-95"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -65,14 +65,14 @@ export function WeekBalanceHero({
               {formatDateShortVi(summary.weekStart)} – {formatDateShortVi(summary.weekEnd)}
             </span>
             {isCurrentWeek ? (
-              <span className="rounded-full bg-[#E7F5EC] px-2.5 py-0.5 text-xs font-extrabold text-island-leaf-deep">
+              <span className="rounded-full bg-island-leaf-soft px-2.5 py-0.5 text-xs font-extrabold text-island-leaf">
                 Tuần này
               </span>
             ) : (
               <button
                 type="button"
                 onClick={onJumpToday}
-                className="cursor-pointer rounded-full bg-island-sand px-2.5 py-0.5 text-xs font-extrabold text-island-sky-deep hover:underline"
+                className="cursor-pointer rounded-full bg-island-sand px-2.5 py-0.5 text-xs font-extrabold text-island-sky hover:underline"
               >
                 Về tuần này
               </button>
@@ -87,7 +87,7 @@ export function WeekBalanceHero({
           type="button"
           onClick={onNextWeek}
           aria-label="Tuần sau"
-          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:bg-[#ECE0C4]"
+          className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:brightness-95"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
@@ -95,9 +95,9 @@ export function WeekBalanceHero({
 
       {/* Prompt if opening balance hasn't been set yet */}
       {!summary.hasOpeningBudget ? (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-[#F2D086] bg-[#FEF6DF] px-4 py-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-island-honey-soft-border bg-island-honey-soft px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <Sparkles className="h-5 w-5 shrink-0 text-[#B87D14]" />
+            <Sparkles className="h-5 w-5 shrink-0 text-island-honey-ink" />
             <div className="text-sm font-bold text-island-bark">
               Bạn chưa nhập số tiền đầu tuần này
               {summary.suggestedCarryOver ? (

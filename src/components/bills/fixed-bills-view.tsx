@@ -293,14 +293,14 @@ export function FixedBillsView() {
 
           {data ? (
             <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <div className="rounded-[16px] border-2 border-[#F2D086] bg-[#FEF6DF] p-3">
-                <p className="text-xs font-bold text-[#9C6910]">Còn cần đóng ({data.summary.pendingCount})</p>
+              <div className="rounded-[16px] border-2 border-island-honey-soft-border bg-island-honey-soft p-3">
+                <p className="text-xs font-bold text-island-honey-ink">Còn cần đóng ({data.summary.pendingCount})</p>
                 <p className="mt-0.5 text-lg">
                   <MoneyText amount={data.summary.pendingTotal} tone="expense" />
                 </p>
               </div>
-              <div className="rounded-[16px] border-2 border-[#B3DFC0] bg-[#E7F5EC] p-3">
-                <p className="text-xs font-bold text-island-leaf-deep">Đã thanh toán ({data.summary.paidCount})</p>
+              <div className="rounded-[16px] border-2 border-island-leaf-soft-border bg-island-leaf-soft p-3">
+                <p className="text-xs font-bold text-island-leaf">Đã thanh toán ({data.summary.paidCount})</p>
                 <p className="mt-0.5 text-lg">
                   <MoneyText amount={data.summary.paidTotal} tone="income" />
                 </p>

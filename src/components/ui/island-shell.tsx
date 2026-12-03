@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, Leaf, ShieldCheck, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, Leaf, Moon, ShieldCheck, Sun, Wallet } from "lucide-react";
+import { useIslandApp } from "@/components/providers/island-app-provider";
 
 interface IslandShellProps {
   displayName: string;
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
 
 export function IslandShell({ displayName, children }: IslandShellProps) {
   const pathname = usePathname();
+  const { theme, toggleTheme } = useIslandApp();
 
   return (
     <div className="min-h-screen pb-24 md:pb-10">
@@ -26,18 +28,33 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-4">
           <div className="island-card-surface p-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]">
-                <Leaf className="h-6 w-6" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]">
+                  <Leaf className="h-6 w-6" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-display text-lg font-extrabold leading-tight text-island-bark">
+                    Sổ Đảo Xanh
+                  </p>
+                  <p className="truncate text-xs font-bold text-island-bark-muted">
+                    Sổ của {displayName}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="font-display text-lg font-extrabold leading-tight text-island-bark">
-                  Sổ Đảo Xanh
-                </p>
-                <p className="truncate text-xs font-bold text-island-bark-muted">
-                  Sổ của {displayName}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang Đảo Đêm"}
+                title={theme === "dark" ? "Chế độ sáng" : "Đảo Đêm (Dark Mode)"}
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:brightness-95"
+              >
+                {theme === "dark" ? (
+                  <Sun className="h-4 w-4 text-island-honey" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
+              </button>
             </div>
           </div>
 
@@ -79,6 +96,19 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
                 </p>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang Đảo Đêm"}
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_3px_0_var(--island-border)]"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-5 w-5 text-island-honey" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </button>
           </header>
 
           {children}
@@ -99,7 +129,7 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
                 href={href}
                 className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-xs font-bold transition-colors ${
                   active
-                    ? "bg-[#E7F5EC] text-island-leaf-deep"
+                    ? "bg-island-leaf-soft text-island-leaf"
                     : "text-island-bark-muted hover:bg-island-sand/60"
                 }`}
               >

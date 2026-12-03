@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { KeyRound, Leaf, Sparkles } from "lucide-react";
+import { KeyRound, Sparkles } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
@@ -66,8 +66,8 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       {/* Island emblem header */}
       <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-[24px] border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_5px_0_var(--island-leaf-deep)]">
-          <Leaf className="h-9 w-9" />
+        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-[24px] border-2 border-[#F8A6B2] bg-[#FFF5F6] p-2 shadow-[0_5px_0_#F8A6B2]">
+          <img src="/brand-logo.svg" alt="Logo" className="h-full w-full object-contain" />
         </div>
         <h1 className="font-display text-3xl font-extrabold text-island-bark">
           Sổ Đảo Xanh

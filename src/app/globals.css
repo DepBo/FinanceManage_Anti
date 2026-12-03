@@ -1,20 +1,59 @@
 @import "tailwindcss";
 
 :root {
-  --island-cream: #FBF6E9;
-  --island-sand: #F3E9D2;
-  --island-card: #FFFDF7;
+  --island-cream: #F8F8F0;
+  --island-sand: #F0E8D8;
+  --island-card: #FFFDF5;
   --island-leaf: #4E9F68;
   --island-leaf-deep: #347A4C;
-  --island-sky: #6BBCD1;
-  --island-sky-deep: #4A95AA;
+  --island-sky: #19C8B9;
+  --island-sky-deep: #0E968B;
   --island-honey: #F2B84B;
   --island-honey-deep: #C98E24;
-  --island-coral: #E56B55;
-  --island-coral-deep: #BC4B37;
-  --island-bark: #4B382A;
+  --island-coral: #E05A5A;
+  --island-coral-deep: #B93D3D;
+  --island-bark: #5B3E26;
   --island-bark-muted: #7C6655;
   --island-border: #DFD1B5;
+
+  /* Semantic soft surfaces (auto-adapt in Dark Mode) */
+  --island-leaf-soft: #E7F5EC;
+  --island-leaf-soft-border: #B3DFC0;
+  --island-honey-soft: #FEF6DF;
+  --island-honey-soft-border: #F2D086;
+  --island-honey-ink: #9C6910;
+  --island-coral-soft: #FDECE9;
+  --island-coral-soft-border: #F5B4B4;
+  --island-dot-primary: rgba(196, 184, 158, 0.28);
+  --island-dot-accent: rgba(25, 200, 185, 0.14);
+}
+
+/* Cozy Starry Island Night Mode (warm cocoa synced with SoNoCaNhan, never cold black) */
+[data-theme="dark"] {
+  --island-cream: #231D17;
+  --island-sand: #2E261E;
+  --island-card: #3A3026;
+  --island-leaf: #6FBA2C;
+  --island-leaf-deep: #4E8C18;
+  --island-sky: #2AD4C5;
+  --island-sky-deep: #12857B;
+  --island-honey: #FFD54F;
+  --island-honey-deep: #B88F14;
+  --island-coral: #F27B7B;
+  --island-coral-deep: #C94A4A;
+  --island-bark: #F5EBD6;
+  --island-bark-muted: #CBBDA5;
+  --island-border: #4A3E31;
+
+  --island-leaf-soft: rgba(111, 186, 44, 0.16);
+  --island-leaf-soft-border: rgba(139, 212, 72, 0.38);
+  --island-honey-soft: rgba(245, 195, 28, 0.15);
+  --island-honey-soft-border: rgba(255, 213, 79, 0.36);
+  --island-honey-ink: #FFE082;
+  --island-coral-soft: rgba(242, 123, 123, 0.16);
+  --island-coral-soft-border: rgba(242, 123, 123, 0.4);
+  --island-dot-primary: rgba(245, 235, 214, 0.08);
+  --island-dot-accent: rgba(42, 212, 197, 0.1);
 }
 
 @theme inline {
@@ -32,6 +71,13 @@
   --color-island-bark: var(--island-bark);
   --color-island-bark-muted: var(--island-bark-muted);
   --color-island-border: var(--island-border);
+  --color-island-leaf-soft: var(--island-leaf-soft);
+  --color-island-leaf-soft-border: var(--island-leaf-soft-border);
+  --color-island-honey-soft: var(--island-honey-soft);
+  --color-island-honey-soft-border: var(--island-honey-soft-border);
+  --color-island-honey-ink: var(--island-honey-ink);
+  --color-island-coral-soft: var(--island-coral-soft);
+  --color-island-coral-soft-border: var(--island-coral-soft-border);
   --font-display: var(--font-baloo), system-ui, sans-serif;
   --font-sans: var(--font-nunito), system-ui, sans-serif;
 }
@@ -43,12 +89,16 @@ body {
   font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   min-height: 100%;
+  transition: background-color 0.22s ease, color 0.22s ease;
 }
 
-/* Subtle sunlit dotted notebook pattern */
+/* Dual-tone pastoral polka-dot parchment wallpaper (synced with SoNoCaNhan) */
 body {
-  background-image: radial-gradient(rgba(124, 102, 85, 0.12) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    radial-gradient(circle, var(--island-dot-primary) 1.6px, transparent 1.6px),
+    radial-gradient(circle, var(--island-dot-accent) 1.3px, transparent 1.3px);
+  background-size: 32px 32px, 32px 32px;
+  background-position: 0 0, 16px 16px;
 }
 
 h1,

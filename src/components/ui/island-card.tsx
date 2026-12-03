@@ -9,8 +9,8 @@ interface IslandCardProps extends HTMLAttributes<HTMLDivElement> {
 const variantClasses: Record<NonNullable<IslandCardProps["variant"]>, string> = {
   paper: "bg-island-card border-2 border-island-border shadow-[0_4px_0_var(--island-border)]",
   sand: "bg-island-sand border-2 border-island-border shadow-[0_3px_0_var(--island-border)]",
-  leaf: "bg-[#E7F5EC] border-2 border-[#B3DFC0] shadow-[0_4px_0_#B3DFC0]",
-  honey: "bg-[#FEF6DF] border-2 border-[#F2D086] shadow-[0_4px_0_#F2D086]",
+  leaf: "bg-island-leaf-soft border-2 border-island-leaf-soft-border shadow-[0_4px_0_var(--island-leaf-soft-border)]",
+  honey: "bg-island-honey-soft border-2 border-island-honey-soft-border shadow-[0_4px_0_var(--island-honey-soft-border)]",
 };
 
 const paddingClasses: Record<NonNullable<IslandCardProps["padding"]>, string> = {

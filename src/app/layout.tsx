@@ -22,6 +22,11 @@ export const metadata: Metadata = {
   description:
     "Sổ chi tiêu cá nhân không cần đăng nhập: nhập tiền đầu tuần, ghi thu chi, theo dõi khoản cố định và so sánh tháng trước.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/brand-logo.svg", type: "image/svg+xml" }],
+    shortcut: "/brand-logo.svg",
+    apple: "/brand-logo.svg",
+  },
 };
 
 export const viewport: Viewport = {
@@ -36,7 +41,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${baloo.variable} ${nunito.variable}`}>
+    <html
+      lang="vi"
+      data-theme="light"
+      suppressHydrationWarning
+      className={`${baloo.variable} ${nunito.variable}`}
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('island_finance_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="min-h-screen bg-island-cream text-island-bark antialiased selection:bg-island-honey/40">
         <IslandAppProvider>{children}</IslandAppProvider>
       </body>

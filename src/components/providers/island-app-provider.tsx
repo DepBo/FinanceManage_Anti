@@ -28,8 +28,11 @@ interface IslandAppContextValue {
   getCached: <T>(key: string) => T | undefined;
   setCached: <T>(key: string, value: T) => void;
   invalidatePrefix: (prefix: string) => void;
+  theme: "light" | "dark";
+  toggleTheme: () => void;
 }
 
+const THEME_STORAGE_KEY = "island_finance_theme";
 const IslandAppContext = createContext<IslandAppContextValue | null>(null);
 
 export function IslandAppProvider({ children }: { children: ReactNode }) {
@@ -37,7 +40,32 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   const [loadingMe, setLoadingMe] = useState(true);
   const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
   const [pendingRecoveryCode, setPendingRecoveryCode] = useState<string | null>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const cacheRef = useRef<Map<string, unknown>>(new Map());
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      const initial = saved === "dark" ? "dark" : "light";
+      setTheme(initial);
+      document.documentElement.setAttribute("data-theme", initial);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
 
   const clearSession = useCallback((notice: string | null = null) => {
     cacheRef.current.clear();
@@ -113,6 +141,8 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
         getCached,
         setCached,
         invalidatePrefix,
+        theme,
+        toggleTheme,
       }}
     >
       {children}

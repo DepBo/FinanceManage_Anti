@@ -15,11 +15,11 @@ export function MoneyText({
 }: MoneyTextProps) {
   let colorClass = "text-island-bark";
   if (tone === "income") {
-    colorClass = "text-island-leaf-deep";
+    colorClass = "text-island-leaf";
   } else if (tone === "expense") {
     colorClass = "text-island-coral";
   } else if (tone === "auto") {
-    if (amount > 0) colorClass = "text-island-leaf-deep";
+    if (amount > 0) colorClass = "text-island-leaf";
     else if (amount < 0) colorClass = "text-island-coral";
   }
 

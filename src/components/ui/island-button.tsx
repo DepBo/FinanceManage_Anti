@@ -15,9 +15,9 @@ const variantClasses: Record<NonNullable<IslandButtonProps["variant"]>, string> 
   sky:
     "bg-island-sky text-white border-2 border-island-sky-deep shadow-[0_4px_0_var(--island-sky-deep)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_var(--island-sky-deep)]",
   honey:
-    "bg-island-honey text-island-bark border-2 border-island-honey-deep shadow-[0_4px_0_var(--island-honey-deep)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_var(--island-honey-deep)]",
+    "bg-island-honey text-[#4B382A] border-2 border-island-honey-deep shadow-[0_4px_0_var(--island-honey-deep)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_var(--island-honey-deep)]",
   sand:
-    "bg-island-sand text-island-bark border-2 border-island-border shadow-[0_3px_0_var(--island-border)] hover:bg-[#ECE0C4] active:translate-y-[2px] active:shadow-[0_1px_0_var(--island-border)]",
+    "bg-island-sand text-island-bark border-2 border-island-border shadow-[0_3px_0_var(--island-border)] hover:brightness-95 active:translate-y-[2px] active:shadow-[0_1px_0_var(--island-border)]",
   ghost:
     "bg-transparent text-island-bark-muted border-2 border-transparent hover:bg-island-sand/70 hover:text-island-bark",
 };

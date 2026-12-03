@@ -70,7 +70,7 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           <img src="/brand-logo.svg" alt="Logo" className="h-full w-full object-contain" />
         </div>
         <h1 className="font-display text-3xl font-extrabold text-island-bark">
-          Sổ Đảo Xanh
+          Sổ Đảo Capa
         </h1>
         <p className="mt-1.5 text-[15px] font-semibold text-island-bark-muted">
           Không cần mật khẩu — đặt tên là mở sổ ghi chi tiêu ngay.

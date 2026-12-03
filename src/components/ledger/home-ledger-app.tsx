@@ -214,7 +214,7 @@ export function HomeLedgerApp() {
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <IslandCard className="w-full text-center">
           <p className="font-display text-xl font-extrabold text-island-bark">
-            Đang mở Sổ Đảo Xanh...
+            Đang mở Sổ Đảo Capa...
           </p>
         </IslandCard>
       </main>

@@ -18,7 +18,7 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Sổ Đảo Xanh — Quản lý chi tiêu nhẹ nhàng",
+  title: "Sổ Đảo Capa — Quản lý chi tiêu nhẹ nhàng",
   description:
     "Sổ chi tiêu cá nhân không cần đăng nhập: nhập tiền đầu tuần, ghi thu chi, theo dõi khoản cố định và so sánh tháng trước.",
   manifest: "/manifest.webmanifest",

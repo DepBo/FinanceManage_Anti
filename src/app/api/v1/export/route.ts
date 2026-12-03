@@ -182,7 +182,7 @@ export async function GET(request: Request) {
     );
     const netCashflow = sumVnd([totalIncome, -BigInt(totalExpense)]);
 
-    const filenameBase = `so-dao-xanh-${fileSuffix}`;
+    const filenameBase = `so-dao-capa-${fileSuffix}`;
 
     if (format === "json") {
       const payload = {
@@ -247,7 +247,7 @@ export async function GET(request: Request) {
 
     // Native Excel (.xlsx) with 3 styled worksheets
     const wb = new ExcelJS.Workbook();
-    wb.creator = "Sổ Đảo Xanh";
+    wb.creator = "Sổ Đảo Capa";
     wb.created = new Date();
 
     const styleHeader = (row: ExcelJS.Row) => {

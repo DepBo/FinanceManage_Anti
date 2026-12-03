@@ -37,7 +37,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
       const blob = await res.blob();
       const disp = res.headers.get("content-disposition") ?? "";
       const match = /filename="([^"]+)"/.exec(disp);
-      const filename = match?.[1] ?? `so-dao-xanh.${format}`;
+      const filename = match?.[1] ?? `so-dao-capa.${format}`;
 
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");

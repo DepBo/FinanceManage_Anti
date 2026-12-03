@@ -6,7 +6,8 @@ import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { MoneyText } from "@/components/ui/money-text";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { WelcomeScreen, type LedgerCreatedPayload } from "@/components/onboarding/welcome-screen";
+import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
+import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import {
   formatDateShortVi,
@@ -64,41 +65,54 @@ function CategoryBars({ items }: { items: CategoryBreakdownItem[] }) {
 }
 
 export function ReportsView() {
-  const [me, setMe] = useState<{ ledger: { id: string; displayName: string } } | null>(null);
-  const [loadingMe, setLoadingMe] = useState(true);
+  const {
+    me,
+    loadingMe,
+    revokedNotice,
+    onAuthenticated,
+    clearSession,
+    getCached,
+    setCached,
+  } = useIslandApp();
+
   const [tab, setTab] = useState<"monthly" | "weekly">("monthly");
   const [month, setMonth] = useState(getCurrentMonth());
   const [weekStart, setWeekStart] = useState(getWeekStartMonday(getTodayDate()));
 
-  const [monthly, setMonthly] = useState<MonthlyReport | null>(null);
-  const [weekly, setWeekly] = useState<WeeklyReport | null>(null);
+  const [monthly, setMonthly] = useState<MonthlyReport | null>(
+    () => getCached<MonthlyReport>(`report:monthly:${getCurrentMonth()}`) ?? null
+  );
+  const [weekly, setWeekly] = useState<WeeklyReport | null>(
+    () => getCached<WeeklyReport>(`report:weekly:${getWeekStartMonday(getTodayDate())}`) ?? null
+  );
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-
-  useEffect(() => {
-    apiFetch<{ ledger: { id: string; displayName: string } }>("/api/v1/me")
-      .then((res) => setMe(res))
-      .catch(() => setMe(null))
-      .finally(() => setLoadingMe(false));
-  }, []);
 
   const loadData = useCallback(async () => {
     setErrorBanner(null);
     try {
       if (tab === "monthly") {
+        const key = `report:monthly:${month}`;
+        const cached = getCached<MonthlyReport>(key);
+        if (cached) setMonthly(cached);
         const res = await apiFetch<MonthlyReport>(`/api/v1/reports/monthly?month=${month}`);
+        setCached(key, res);
         setMonthly(res);
       } else {
+        const key = `report:weekly:${weekStart}`;
+        const cached = getCached<WeeklyReport>(key);
+        if (cached) setWeekly(cached);
         const res = await apiFetch<WeeklyReport>(`/api/v1/reports/weekly?weekStart=${weekStart}`);
+        setCached(key, res);
         setWeekly(res);
       }
     } catch (err) {
       if (err instanceof ClientApiError && err.status === 401) {
-        setMe(null);
+        clearSession(err.code === "SESSION_REVOKED" ? err.message : null);
       } else {
         setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tải báo cáo.");
       }
     }
-  }, [tab, month, weekStart]);
+  }, [tab, month, weekStart, getCached, setCached, clearSession]);
 
   useEffect(() => {
     if (me) loadData();
@@ -115,11 +129,7 @@ export function ReportsView() {
   }
 
   if (!me) {
-    return (
-      <WelcomeScreen
-        onAuthenticated={(payload: LedgerCreatedPayload) => setMe({ ledger: payload.ledger })}
-      />
-    );
+    return <WelcomeScreen revokedNotice={revokedNotice} onAuthenticated={onAuthenticated} />;
   }
 
   const maxDailyExpense =
@@ -202,7 +212,6 @@ export function ReportsView() {
 
         {tab === "monthly" && monthly ? (
           <>
-            {/* Monthly Totals */}
             <div className="grid grid-cols-3 gap-2.5">
               <IslandCard padding="sm">
                 <p className="text-xs font-bold text-island-leaf-deep">Tổng thu</p>
@@ -224,7 +233,6 @@ export function ReportsView() {
               </IslandCard>
             </div>
 
-            {/* MoM Comparison Card */}
             <IslandCard variant="honey" padding="md">
               <h2 className="font-display text-lg font-extrabold text-island-bark">
                 So với {formatMonthVi(monthly.previousMonth)}
@@ -310,7 +318,6 @@ export function ReportsView() {
               ) : null}
             </IslandCard>
 
-            {/* Category Breakdown */}
             <IslandCard padding="md">
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">
                 Cơ cấu chi tiêu {formatMonthVi(month)}
@@ -341,7 +348,6 @@ export function ReportsView() {
               </IslandCard>
             </div>
 
-            {/* 7-day Cozy Bar Chart */}
             <IslandCard padding="md">
               <h2 className="mb-4 font-display text-lg font-extrabold text-island-bark">
                 Chi tiêu 7 ngày trong tuần

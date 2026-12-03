@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Baloo_2, Nunito } from "next/font/google";
+import { IslandAppProvider } from "@/components/providers/island-app-provider";
 import "./globals.css";
 
 const baloo = Baloo_2({
@@ -37,7 +38,7 @@ export default function RootLayout({
   return (
     <html lang="vi" className={`${baloo.variable} ${nunito.variable}`}>
       <body className="min-h-screen bg-island-cream text-island-bark antialiased selection:bg-island-honey/40">
-        {children}
+        <IslandAppProvider>{children}</IslandAppProvider>
       </body>
     </html>
   );

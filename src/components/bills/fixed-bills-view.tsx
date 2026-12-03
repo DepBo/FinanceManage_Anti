@@ -16,64 +16,124 @@ import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { MoneyText } from "@/components/ui/money-text";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { WelcomeScreen, type LedgerCreatedPayload } from "@/components/onboarding/welcome-screen";
+import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { BillFormModal } from "@/components/bills/bill-form-modal";
+import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import { formatDateShortVi, formatMonthVi, getCurrentMonth, shiftMonth } from "@/lib/dates";
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
 import type { BillOccurrenceItem, MonthlyBillsPayload, RecurringBillItem } from "@/lib/bills";
 
+interface BillsResponseWithCategories extends MonthlyBillsPayload {
+  categories: CategoryOption[];
+}
+
+function recalcBillsSummary(
+  prev: BillsResponseWithCategories,
+  nextOccs: BillOccurrenceItem[]
+): BillsResponseWithCategories {
+  const paid = nextOccs.filter((o) => o.status === "paid");
+  const pending = nextOccs.filter((o) => o.status === "pending");
+  const skipped = nextOccs.filter((o) => o.status === "skipped");
+  const paidTotal = paid.reduce((acc, o) => acc + o.amount, 0);
+  const pendingTotal = pending.reduce((acc, o) => acc + o.amount, 0);
+  return {
+    ...prev,
+    occurrences: nextOccs,
+    summary: {
+      totalPlanned: paidTotal + pendingTotal,
+      paidTotal,
+      pendingTotal,
+      paidCount: paid.length,
+      pendingCount: pending.length,
+      skippedCount: skipped.length,
+    },
+  };
+}
+
 export function FixedBillsView() {
-  const [me, setMe] = useState<{ ledger: { id: string; displayName: string } } | null>(null);
-  const [loadingMe, setLoadingMe] = useState(true);
+  const {
+    me,
+    loadingMe,
+    revokedNotice,
+    onAuthenticated,
+    clearSession,
+    getCached,
+    setCached,
+    invalidatePrefix,
+  } = useIslandApp();
+
   const [month, setMonth] = useState(getCurrentMonth());
-  const [data, setData] = useState<MonthlyBillsPayload | null>(null);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const cacheKey = `bills:${month}`;
+  const [data, setData] = useState<BillsResponseWithCategories | null>(
+    () => getCached<BillsResponseWithCategories>(cacheKey) ?? null
+  );
+  const [categories, setCategories] = useState<CategoryOption[]>(
+    () => getCached<CategoryOption[]>("categories") ?? []
+  );
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<RecurringBillItem | null>(null);
 
-  const loadAll = useCallback(async (targetMonth: string) => {
-    setErrorBanner(null);
-    try {
-      const [billsRes, catsRes] = await Promise.all([
-        apiFetch<MonthlyBillsPayload>(`/api/v1/bills?month=${targetMonth}`),
-        apiFetch<{ categories: CategoryOption[] }>("/api/v1/categories"),
-      ]);
-      setData(billsRes);
-      setCategories(catsRes.categories);
-    } catch (err) {
-      if (err instanceof ClientApiError && err.status === 401) {
-        setMe(null);
-      } else {
-        setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tải khoản cố định.");
+  const loadAll = useCallback(
+    async (targetMonth: string) => {
+      const key = `bills:${targetMonth}`;
+      const cached = getCached<BillsResponseWithCategories>(key);
+      if (cached) {
+        setData(cached);
+        if (cached.categories) setCategories(cached.categories);
       }
-    }
-  }, []);
 
-  useEffect(() => {
-    apiFetch<{ ledger: { id: string; displayName: string } }>("/api/v1/me")
-      .then((res) => setMe(res))
-      .catch(() => setMe(null))
-      .finally(() => setLoadingMe(false));
-  }, []);
+      setErrorBanner(null);
+      try {
+        const res = await apiFetch<BillsResponseWithCategories>(`/api/v1/bills?month=${targetMonth}`);
+        setCached(key, res);
+        if (res.categories) setCached("categories", res.categories);
+        setData(res);
+        setCategories(res.categories ?? []);
+      } catch (err) {
+        if (err instanceof ClientApiError && err.status === 401) {
+          clearSession(err.code === "SESSION_REVOKED" ? err.message : null);
+        } else {
+          setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tải khoản cố định.");
+        }
+      }
+    },
+    [getCached, setCached, clearSession]
+  );
 
   useEffect(() => {
     if (me) loadAll(month);
   }, [me, month, loadAll]);
 
   async function handlePay(occ: BillOccurrenceItem) {
+    const prev = data;
     setBusyId(occ.id);
     setErrorBanner(null);
+
+    if (prev) {
+      const optimistic = recalcBillsSummary(
+        prev,
+        prev.occurrences.map((o) => (o.id === occ.id ? { ...o, status: "paid" } : o))
+      );
+      setData(optimistic);
+      setCached(cacheKey, optimistic);
+    }
+
     try {
       await apiFetch(`/api/v1/bill-occurrences/${occ.id}/pay`, {
         method: "POST",
         body: JSON.stringify({}),
       });
-      await loadAll(month);
+      invalidatePrefix("week:");
+      invalidatePrefix("report:");
     } catch (err) {
+      if (prev) {
+        setData(prev);
+        setCached(cacheKey, prev);
+      }
       setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể thanh toán.");
     } finally {
       setBusyId(null);
@@ -84,11 +144,29 @@ export function FixedBillsView() {
     if (!window.confirm(`Hoàn tác thanh toán "${occ.title}"? Giao dịch tương ứng cũng sẽ bị gỡ.`)) {
       return;
     }
+    const prev = data;
     setBusyId(occ.id);
+
+    if (prev) {
+      const optimistic = recalcBillsSummary(
+        prev,
+        prev.occurrences.map((o) =>
+          o.id === occ.id ? { ...o, status: "pending", paidAt: null, transactionId: null } : o
+        )
+      );
+      setData(optimistic);
+      setCached(cacheKey, optimistic);
+    }
+
     try {
       await apiFetch(`/api/v1/bill-occurrences/${occ.id}/unpay`, { method: "POST" });
-      await loadAll(month);
+      invalidatePrefix("week:");
+      invalidatePrefix("report:");
     } catch (err) {
+      if (prev) {
+        setData(prev);
+        setCached(cacheKey, prev);
+      }
       setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể hoàn tác.");
     } finally {
       setBusyId(null);
@@ -96,14 +174,31 @@ export function FixedBillsView() {
   }
 
   async function handleSkip(occ: BillOccurrenceItem, skipped: boolean) {
+    const prev = data;
     setBusyId(occ.id);
+
+    if (prev) {
+      const optimistic = recalcBillsSummary(
+        prev,
+        prev.occurrences.map((o) =>
+          o.id === occ.id ? { ...o, status: skipped ? "skipped" : "pending" } : o
+        )
+      );
+      setData(optimistic);
+      setCached(cacheKey, optimistic);
+    }
+
     try {
       await apiFetch(`/api/v1/bill-occurrences/${occ.id}/skip`, {
         method: "POST",
         body: JSON.stringify({ skipped }),
       });
-      await loadAll(month);
+      invalidatePrefix("report:");
     } catch (err) {
+      if (prev) {
+        setData(prev);
+        setCached(cacheKey, prev);
+      }
       setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể cập nhật trạng thái.");
     } finally {
       setBusyId(null);
@@ -123,6 +218,8 @@ export function FixedBillsView() {
         method: "POST",
         body: JSON.stringify({ effectiveMonth: month }),
       });
+      invalidatePrefix("bills:");
+      invalidatePrefix("report:");
       await loadAll(month);
     } catch (err) {
       setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể ngừng lặp.");
@@ -140,11 +237,7 @@ export function FixedBillsView() {
   }
 
   if (!me) {
-    return (
-      <WelcomeScreen
-        onAuthenticated={(payload: LedgerCreatedPayload) => setMe({ ledger: payload.ledger })}
-      />
-    );
+    return <WelcomeScreen revokedNotice={revokedNotice} onAuthenticated={onAuthenticated} />;
   }
 
   const pendingOccs = data?.occurrences.filter((o) => o.status === "pending") ?? [];
@@ -153,7 +246,6 @@ export function FixedBillsView() {
   return (
     <IslandShell displayName={me.ledger.displayName}>
       <div className="space-y-4">
-        {/* Header & Month Switcher */}
         <IslandCard padding="md">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -223,7 +315,6 @@ export function FixedBillsView() {
           </IslandCard>
         ) : null}
 
-        {/* Pending occurrences */}
         <section className="space-y-2.5">
           <h2 className="px-1 font-display text-lg font-extrabold text-island-bark">
             Cần đóng trong {formatMonthVi(month)}
@@ -278,7 +369,6 @@ export function FixedBillsView() {
           )}
         </section>
 
-        {/* Paid & Skipped occurrences */}
         {completedOccs.length > 0 ? (
           <section className="space-y-2.5">
             <h2 className="px-1 font-display text-lg font-extrabold text-island-bark">
@@ -326,7 +416,6 @@ export function FixedBillsView() {
           </section>
         ) : null}
 
-        {/* Rules Management */}
         {data && data.rules.length > 0 ? (
           <section className="space-y-2.5 pt-2">
             <h2 className="px-1 font-display text-lg font-extrabold text-island-bark">
@@ -392,7 +481,11 @@ export function FixedBillsView() {
           setFormOpen(false);
           setEditingBill(null);
         }}
-        onSaved={() => loadAll(month)}
+        onSaved={() => {
+          invalidatePrefix("bills:");
+          invalidatePrefix("report:");
+          loadAll(month);
+        }}
       />
     </IslandShell>
   );

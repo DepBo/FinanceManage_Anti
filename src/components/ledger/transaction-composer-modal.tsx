@@ -26,7 +26,7 @@ interface TransactionComposerModalProps {
   categories: CategoryOption[];
   editingTx?: WeekTransactionItem | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (savedTx: WeekTransactionItem, isEdit: boolean) => void;
 }
 
 function formatInputDigits(raw: string): string {
@@ -98,18 +98,22 @@ export function TransactionComposerModal({
     setSaving(true);
     try {
       if (editingTx) {
-        await apiFetch(`/api/v1/transactions/${editingTx.id}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            type,
-            amount: numeric,
-            categoryId,
-            occurredOn,
-            note: note.trim() || null,
-          }),
-        });
+        const res = await apiFetch<{ transaction: WeekTransactionItem }>(
+          `/api/v1/transactions/${editingTx.id}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              type,
+              amount: numeric,
+              categoryId,
+              occurredOn,
+              note: note.trim() || null,
+            }),
+          }
+        );
+        onSaved(res.transaction, true);
       } else {
-        await apiFetch("/api/v1/transactions", {
+        const res = await apiFetch<{ transaction: WeekTransactionItem }>("/api/v1/transactions", {
           method: "POST",
           body: JSON.stringify({
             type,
@@ -119,8 +123,8 @@ export function TransactionComposerModal({
             note: note.trim() || null,
           }),
         });
+        onSaved(res.transaction, false);
       }
-      onSaved();
       onClose();
     } catch (err) {
       setError(err instanceof ClientApiError ? err.message : "Không thể lưu giao dịch.");

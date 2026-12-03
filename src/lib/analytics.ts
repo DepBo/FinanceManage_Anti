@@ -133,6 +133,117 @@ function buildExpenseBreakdown(rows: RawTxWithCat[]): {
   return { totalExpense, items };
 }
 
+export function buildWeeklyReportFromRaw(params: {
+  weekStart: string;
+  weekEnd: string;
+  openingAmount: string | number;
+  rows: RawTxWithCat[];
+}): WeeklyReport {
+  const openingAmount = parseSafeVnd(params.openingAmount);
+  const totalIncome = sumVnd(params.rows.filter((r) => r.type === "income").map((r) => r.amount));
+  const { totalExpense, items: expenseByCategory } = buildExpenseBreakdown(params.rows);
+  const endingBalance = sumVnd([openingAmount, totalIncome, -BigInt(totalExpense)]);
+
+  const dailySeries = WEEKDAY_LABELS.map((label, idx) => {
+    const date = addDays(params.weekStart, idx);
+    const dayRows = params.rows.filter((r) => r.occurred_on === date);
+    return {
+      date,
+      label,
+      income: sumVnd(dayRows.filter((r) => r.type === "income").map((r) => r.amount)),
+      expense: sumVnd(dayRows.filter((r) => r.type === "expense").map((r) => r.amount)),
+    };
+  });
+
+  return {
+    weekStart: params.weekStart,
+    weekEnd: params.weekEnd,
+    openingAmount,
+    totalIncome,
+    totalExpense,
+    endingBalance,
+    dailySeries,
+    expenseByCategory,
+  };
+}
+
+export function buildMonthlyReportFromRaw(params: {
+  month: string;
+  previousMonth: string;
+  curRows: RawTxWithCat[];
+  prevRows: RawTxWithCat[];
+  occs: Array<{ status: string; amount_snapshot: string | number }>;
+}): MonthlyReport {
+  const totalIncome = sumVnd(params.curRows.filter((r) => r.type === "income").map((r) => r.amount));
+  const curBreakdown = buildExpenseBreakdown(params.curRows);
+  const totalExpense = curBreakdown.totalExpense;
+  const netCashflow = sumVnd([totalIncome, -BigInt(totalExpense)]);
+
+  const previousIncome = sumVnd(
+    params.prevRows.filter((r) => r.type === "income").map((r) => r.amount)
+  );
+  const prevBreakdown = buildExpenseBreakdown(params.prevRows);
+  const previousExpense = prevBreakdown.totalExpense;
+  const previousNet = sumVnd([previousIncome, -BigInt(previousExpense)]);
+
+  const paidOccs = params.occs.filter((o) => o.status === "paid");
+  const pendingOccs = params.occs.filter((o) => o.status === "pending");
+
+  const allCatIds = new Set<string>([
+    ...curBreakdown.items.map((i) => i.categoryId),
+    ...prevBreakdown.items.map((i) => i.categoryId),
+  ]);
+  const curMap = new Map(curBreakdown.items.map((i) => [i.categoryId, i]));
+  const prevMap = new Map(prevBreakdown.items.map((i) => [i.categoryId, i]));
+
+  const categoryDeltas: MonthlyCategoryDelta[] = Array.from(allCatIds)
+    .map((catId) => {
+      const c = curMap.get(catId);
+      const p = prevMap.get(catId);
+      const meta = (c ?? p)!;
+      const currentTotal = c?.total ?? 0;
+      const previousTotal = p?.total ?? 0;
+      const delta = sumVnd([currentTotal, -BigInt(previousTotal)]);
+      return {
+        categoryId: catId,
+        name: meta.name,
+        icon: meta.icon,
+        color: meta.color,
+        currentTotal,
+        previousTotal,
+        delta,
+        deltaPercent: calcDeltaPercent(currentTotal, previousTotal),
+      };
+    })
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+
+  return {
+    month: params.month,
+    previousMonth: params.previousMonth,
+    totalIncome,
+    totalExpense,
+    netCashflow,
+    fixedBills: {
+      paidTotal: sumVnd(paidOccs.map((o) => o.amount_snapshot)),
+      pendingTotal: sumVnd(pendingOccs.map((o) => o.amount_snapshot)),
+      paidCount: paidOccs.length,
+      pendingCount: pendingOccs.length,
+    },
+    expenseByCategory: curBreakdown.items,
+    comparison: {
+      previousIncome,
+      previousExpense,
+      previousNet,
+      incomeDelta: sumVnd([totalIncome, -BigInt(previousIncome)]),
+      incomeDeltaPercent: calcDeltaPercent(totalIncome, previousIncome),
+      expenseDelta: sumVnd([totalExpense, -BigInt(previousExpense)]),
+      expenseDeltaPercent: calcDeltaPercent(totalExpense, previousExpense),
+      netDelta: sumVnd([netCashflow, -BigInt(previousNet)]),
+      categoryDeltas,
+    },
+  };
+}
+
 export async function getWeeklyReport(
   ledgerId: string,
   weekStart: string

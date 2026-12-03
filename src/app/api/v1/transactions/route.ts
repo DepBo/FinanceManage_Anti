@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { clearSessionCookie, requireActiveSession } from "@/lib/auth";
+import { clearSessionCookie, mapRpcError, requireTokenHash } from "@/lib/auth";
 import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
 import { assertTxAmount, parseSafeVnd } from "@/lib/money";
 import { getTodayDate, isValidDateString } from "@/lib/dates";
@@ -15,70 +15,35 @@ const createTxSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const session = await requireActiveSession(request);
+    const tokenHash = requireTokenHash(request);
     const body = await request.json().catch(() => null);
     const parsed = createTxSchema.parse(body);
 
     const safeAmount = assertTxAmount(parsed.amount);
-    const occurredOn = parsed.occurredOn ?? getTodayDate(session.timezone);
+    const occurredOn = parsed.occurredOn ?? getTodayDate();
     if (!isValidDateString(occurredOn)) {
       throw new AppError(400, "INVALID_DATE", "Ngày giao dịch không hợp lệ (YYYY-MM-DD).");
     }
 
     const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase.rpc("create_transaction_rpc", {
+      p_token_hash: tokenHash,
+      p_type: parsed.type,
+      p_amount: safeAmount,
+      p_category_id: parsed.categoryId,
+      p_occurred_on: occurredOn,
+      p_note: parsed.note?.trim() ? parsed.note.trim() : null,
+    });
 
-    // Ensure category belongs to this ledger and matches transaction kind
-    const { data: cat, error: catErr } = await supabase
-      .from("categories")
-      .select("id, name, icon, color, kind, is_archived")
-      .eq("id", parsed.categoryId)
-      .eq("ledger_id", session.ledgerId)
-      .maybeSingle();
-
-    if (catErr) {
-      throw new AppError(500, "CATEGORY_LOOKUP_FAILED", "Không thể kiểm tra danh mục.");
-    }
-    if (!cat || cat.is_archived) {
-      throw new AppError(404, "CATEGORY_NOT_FOUND", "Không tìm thấy danh mục hợp lệ trong sổ.");
-    }
-    if (cat.kind !== parsed.type) {
-      throw new AppError(400, "CATEGORY_KIND_MISMATCH", "Danh mục không khớp loại thu/chi.");
-    }
-
-    const { data: inserted, error: insErr } = await supabase
-      .from("transactions")
-      .insert({
-        ledger_id: session.ledgerId,
-        category_id: cat.id,
-        type: parsed.type,
-        amount: safeAmount,
-        occurred_on: occurredOn,
-        note: parsed.note?.trim() ? parsed.note.trim() : null,
-      })
-      .select("id, type, amount, occurred_on, note, bill_occurrence_id, created_at")
-      .single();
-
-    if (insErr || !inserted) {
-      throw new AppError(500, "TRANSACTION_CREATE_FAILED", "Không thể lưu giao dịch.");
+    if (error || !data) {
+      mapRpcError(error, "TRANSACTION_CREATE_FAILED", "Không thể lưu giao dịch.");
     }
 
     return jsonOk(
       {
         transaction: {
-          id: inserted.id,
-          type: inserted.type,
-          amount: parseSafeVnd(inserted.amount),
-          occurredOn: inserted.occurred_on,
-          note: inserted.note,
-          billOccurrenceId: inserted.bill_occurrence_id,
-          createdAt: inserted.created_at,
-          category: {
-            id: cat.id,
-            name: cat.name,
-            icon: cat.icon,
-            color: cat.color,
-            kind: cat.kind,
-          },
+          ...data,
+          amount: parseSafeVnd(data.amount),
         },
       },
       201

@@ -1,10 +1,19 @@
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { clearSessionCookie, requireActiveSession } from "@/lib/auth";
+import {
+  clearSessionCookie,
+  mapRpcError,
+  requireActiveSession,
+  requireTokenHash,
+} from "@/lib/auth";
 import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
-import { assertTxAmount, parseSafeVnd } from "@/lib/money";
+import { assertTxAmount, parseSafeVnd, sumVnd } from "@/lib/money";
 import { getCurrentMonth, isValidMonthString } from "@/lib/dates";
-import { ensureBillOccurrencesUpTo, listBillsForMonth } from "@/lib/bills";
+import {
+  ensureBillOccurrencesUpTo,
+  type BillOccurrenceItem,
+  type RecurringBillItem,
+} from "@/lib/bills";
 
 const createBillSchema = z.object({
   title: z
@@ -21,11 +30,58 @@ const createBillSchema = z.object({
 
 export async function GET(request: Request) {
   try {
-    const session = await requireActiveSession(request);
+    const tokenHash = requireTokenHash(request);
     const url = new URL(request.url);
-    const month = url.searchParams.get("month") ?? getCurrentMonth(session.timezone);
-    const payload = await listBillsForMonth(session.ledgerId, month);
-    return jsonOk(payload);
+    const month = url.searchParams.get("month") ?? getCurrentMonth();
+    if (!isValidMonthString(month)) {
+      throw new AppError(400, "INVALID_MONTH", "Tháng không hợp lệ (YYYY-MM).");
+    }
+
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase.rpc("get_monthly_bills_rpc", {
+      p_token_hash: tokenHash,
+      p_month: month,
+    });
+
+    if (error || !data) {
+      mapRpcError(error, "BILLS_LOAD_FAILED", "Không thể tải danh sách khoản cố định.");
+    }
+
+    const occurrences: BillOccurrenceItem[] = (data.occurrences ?? []).map(
+      (o: Omit<BillOccurrenceItem, "amount"> & { amount: string | number }) => ({
+        ...o,
+        amount: parseSafeVnd(o.amount),
+      })
+    );
+
+    const rules: RecurringBillItem[] = (data.rules ?? []).map(
+      (r: Omit<RecurringBillItem, "amount"> & { amount: string | number }) => ({
+        ...r,
+        amount: parseSafeVnd(r.amount),
+      })
+    );
+
+    const paid = occurrences.filter((o) => o.status === "paid");
+    const pending = occurrences.filter((o) => o.status === "pending");
+    const skipped = occurrences.filter((o) => o.status === "skipped");
+
+    const paidTotal = sumVnd(paid.map((o) => o.amount));
+    const pendingTotal = sumVnd(pending.map((o) => o.amount));
+
+    return jsonOk({
+      month: data.month,
+      summary: {
+        totalPlanned: sumVnd([paidTotal, pendingTotal]),
+        paidTotal,
+        pendingTotal,
+        paidCount: paid.length,
+        pendingCount: pending.length,
+        skippedCount: skipped.length,
+      },
+      occurrences,
+      rules,
+      categories: data.categories ?? [],
+    });
   } catch (err) {
     const res = handleRouteError(err);
     if (err instanceof AppError && err.status === 401) clearSessionCookie(res);

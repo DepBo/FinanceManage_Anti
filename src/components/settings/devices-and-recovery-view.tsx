@@ -5,8 +5,9 @@ import { KeyRound, Laptop, LogOut, RefreshCw, ShieldAlert, Unplug } from "lucide
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
-import { WelcomeScreen, type LedgerCreatedPayload } from "@/components/onboarding/welcome-screen";
+import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { RecoveryCodeModal } from "@/components/onboarding/recovery-code-modal";
+import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 
 interface DeviceItem {
@@ -32,9 +33,19 @@ function formatDateTimeVi(iso: string): string {
 }
 
 export function DevicesAndRecoveryView() {
-  const [me, setMe] = useState<{ ledger: { id: string; displayName: string } } | null>(null);
-  const [loadingMe, setLoadingMe] = useState(true);
-  const [devices, setDevices] = useState<DeviceItem[]>([]);
+  const {
+    me,
+    loadingMe,
+    revokedNotice,
+    onAuthenticated,
+    clearSession,
+    getCached,
+    setCached,
+  } = useIslandApp();
+
+  const [devices, setDevices] = useState<DeviceItem[]>(
+    () => getCached<DeviceItem[]>("devices") ?? []
+  );
   const [busy, setBusy] = useState(false);
   const [revokeOthersOnRotate, setRevokeOthersOnRotate] = useState(false);
   const [newRecoveryCode, setNewRecoveryCode] = useState<string | null>(null);
@@ -44,22 +55,16 @@ export function DevicesAndRecoveryView() {
     setErrorBanner(null);
     try {
       const res = await apiFetch<{ devices: DeviceItem[] }>("/api/v1/devices");
+      setCached("devices", res.devices);
       setDevices(res.devices);
     } catch (err) {
       if (err instanceof ClientApiError && err.status === 401) {
-        setMe(null);
+        clearSession(err.code === "SESSION_REVOKED" ? err.message : null);
       } else {
         setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tải thiết bị.");
       }
     }
-  }, []);
-
-  useEffect(() => {
-    apiFetch<{ ledger: { id: string; displayName: string } }>("/api/v1/me")
-      .then((res) => setMe(res))
-      .catch(() => setMe(null))
-      .finally(() => setLoadingMe(false));
-  }, []);
+  }, [setCached, clearSession]);
 
   useEffect(() => {
     if (me) loadDevices();
@@ -77,7 +82,7 @@ export function DevicesAndRecoveryView() {
     try {
       await apiFetch(`/api/v1/devices/${dev.id}/revoke`, { method: "POST" });
       if (dev.isCurrent) {
-        setMe(null);
+        clearSession(null);
       } else {
         await loadDevices();
       }
@@ -130,7 +135,7 @@ export function DevicesAndRecoveryView() {
     setBusy(true);
     try {
       await apiFetch("/api/v1/sessions/logout", { method: "POST" });
-      setMe(null);
+      clearSession(null);
     } finally {
       setBusy(false);
     }
@@ -147,11 +152,7 @@ export function DevicesAndRecoveryView() {
   }
 
   if (!me) {
-    return (
-      <WelcomeScreen
-        onAuthenticated={(payload: LedgerCreatedPayload) => setMe({ ledger: payload.ledger })}
-      />
-    );
+    return <WelcomeScreen revokedNotice={revokedNotice} onAuthenticated={onAuthenticated} />;
   }
 
   const activeDevices = devices.filter((d) => !d.revokedAt);
@@ -167,7 +168,6 @@ export function DevicesAndRecoveryView() {
           </IslandCard>
         ) : null}
 
-        {/* Recovery Code Section */}
         <IslandCard padding="md">
           <div className="flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F2D086] bg-[#FEF6DF] text-[#B87D14]">
@@ -206,7 +206,6 @@ export function DevicesAndRecoveryView() {
           </div>
         </IslandCard>
 
-        {/* Active Devices Section */}
         <IslandCard padding="md">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>

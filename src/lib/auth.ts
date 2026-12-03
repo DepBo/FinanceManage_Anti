@@ -192,6 +192,40 @@ export async function createDeviceSession(
   };
 }
 
+export function requireTokenHash(request: Request): string {
+  const rawToken = extractSessionToken(request);
+  if (!rawToken) {
+    throw new AppError(401, "UNAUTHORIZED", "Chưa có phiên truy cập sổ.");
+  }
+  return hashOpaqueToken(rawToken);
+}
+
+export function mapRpcError(error: { message?: string } | null, fallbackCode: string, fallbackMsg: string): never {
+  const msg = error?.message ?? "";
+  if (msg.includes("SESSION_REVOKED")) {
+    throw new AppError(401, "SESSION_REVOKED", "Thiết bị này đã bị ngắt kết nối khỏi sổ.");
+  }
+  if (msg.includes("SESSION_EXPIRED")) {
+    throw new AppError(401, "SESSION_EXPIRED", "Phiên thiết bị đã hết hạn.");
+  }
+  if (msg.includes("UNAUTHORIZED")) {
+    throw new AppError(401, "UNAUTHORIZED", "Phiên truy cập không hợp lệ.");
+  }
+  if (msg.includes("INVALID_WEEK_START")) {
+    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần phải là Thứ 2 (YYYY-MM-DD).");
+  }
+  if (msg.includes("INVALID_MONTH")) {
+    throw new AppError(400, "INVALID_MONTH", "Tháng không hợp lệ (YYYY-MM).");
+  }
+  if (msg.includes("CATEGORY_NOT_FOUND")) {
+    throw new AppError(404, "CATEGORY_NOT_FOUND", "Không tìm thấy danh mục hợp lệ trong sổ.");
+  }
+  if (msg.includes("CATEGORY_KIND_MISMATCH")) {
+    throw new AppError(400, "CATEGORY_KIND_MISMATCH", "Danh mục không khớp loại thu/chi.");
+  }
+  throw new AppError(500, fallbackCode, fallbackMsg);
+}
+
 export async function requireActiveSession(request: Request): Promise<ActiveSession> {
   const rawToken = extractSessionToken(request);
   if (!rawToken) {

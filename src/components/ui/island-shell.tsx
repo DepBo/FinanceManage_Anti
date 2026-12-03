@@ -28,33 +28,18 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-4">
           <div className="island-card-surface p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]">
-                  <Leaf className="h-6 w-6" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-lg font-extrabold leading-tight text-island-bark">
-                    Sổ Đảo Xanh
-                  </p>
-                  <p className="truncate text-xs font-bold text-island-bark-muted">
-                    Sổ của {displayName}
-                  </p>
-                </div>
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]">
+                <Leaf className="h-6 w-6" />
               </div>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang Đảo Đêm"}
-                title={theme === "dark" ? "Chế độ sáng" : "Đảo Đêm (Dark Mode)"}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:brightness-95"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4 text-island-honey" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </button>
+              <div className="min-w-0">
+                <p className="whitespace-nowrap font-display text-lg font-extrabold leading-tight text-island-bark">
+                  Sổ Đảo Xanh
+                </p>
+                <p className="truncate text-xs font-bold text-island-bark-muted">
+                  Sổ của {displayName}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -76,6 +61,27 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
                 </Link>
               );
             })}
+
+            <div className="island-dashed-divider my-1" />
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang Đảo Đêm"}
+              className="flex min-h-[42px] w-full cursor-pointer items-center gap-3 rounded-[16px] border-2 border-transparent px-3.5 py-2 text-sm font-bold text-island-bark-muted transition-colors hover:bg-island-sand hover:text-island-bark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
+            >
+              {theme === "dark" ? (
+                <>
+                  <Sun className="h-5 w-5 shrink-0 text-island-honey" />
+                  <span>Chế độ sáng</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="h-5 w-5 shrink-0" />
+                  <span>Đảo Đêm</span>
+                </>
+              )}
+            </button>
           </nav>
         </aside>
 
@@ -88,7 +94,7 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
                 <Leaf className="h-5 w-5" />
               </div>
               <div>
-                <p className="font-display text-lg font-extrabold leading-none text-island-bark">
+                <p className="whitespace-nowrap font-display text-lg font-extrabold leading-none text-island-bark">
                   Sổ Đảo Xanh
                 </p>
                 <p className="mt-0.5 text-xs font-bold text-island-bark-muted">

@@ -1,0 +1,10 @@
+{
+  "name": "Sổ Đảo Xanh — Quản lý chi tiêu",
+  "short_name": "Sổ Đảo Xanh",
+  "description": "Sổ chi tiêu cá nhân không cần đăng nhập theo phong cách Animal Island.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF6E9",
+  "theme_color": "#4E9F68",
+  "lang": "vi"
+}

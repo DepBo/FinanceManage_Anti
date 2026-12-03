@@ -58,6 +58,8 @@ export async function POST(request: Request) {
 
     const deviceName = inferDeviceName(request, parsed.deviceName);
     const session = await createDeviceSession(ledger.id, deviceName);
+    const isMobileClient =
+      request.headers.get("x-client-platform")?.toLowerCase() === "mobile";
 
     const res = jsonOk({
       ledger: {
@@ -70,9 +72,12 @@ export async function POST(request: Request) {
         deviceName,
         expiresAt: session.expiresAt,
       },
+      ...(isMobileClient ? { sessionToken: session.rawToken } : {}),
     });
 
-    attachSessionCookie(res, session.rawToken, session.expiresAt);
+    if (!isMobileClient) {
+      attachSessionCookie(res, session.rawToken, session.expiresAt);
+    }
     return res;
   } catch (err) {
     return handleRouteError(err);

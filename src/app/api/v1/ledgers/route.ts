@@ -63,6 +63,8 @@ export async function POST(request: Request) {
 
     const deviceName = inferDeviceName(request, parsed.deviceName);
     const session = await createDeviceSession(ledger.id, deviceName);
+    const isMobileClient =
+      request.headers.get("x-client-platform")?.toLowerCase() === "mobile";
 
     const res = jsonOk(
       {
@@ -79,11 +81,14 @@ export async function POST(request: Request) {
         },
         // Returned ONCE ONLY at ledger creation; server never stores plaintext.
         recoveryCode,
+        ...(isMobileClient ? { sessionToken: session.rawToken } : {}),
       },
       201
     );
 
-    attachSessionCookie(res, session.rawToken, session.expiresAt);
+    if (!isMobileClient) {
+      attachSessionCookie(res, session.rawToken, session.expiresAt);
+    }
     return res;
   } catch (err) {
     return handleRouteError(err);

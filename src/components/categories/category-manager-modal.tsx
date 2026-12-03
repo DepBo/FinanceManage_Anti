@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Palette, Plus, Trash2 } from "lucide-react";
 import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
@@ -17,7 +17,6 @@ const ISLAND_CATEGORY_COLORS = [
   "#C97B9B",
   "#8C7AE6",
   "#4A95AA",
-  "#9C8470",
 ];
 
 interface CategoryManagerModalProps {
@@ -144,7 +143,12 @@ export function CategoryManagerModal({
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-bold text-island-bark-muted">Chọn màu</p>
+              <div className="mb-1.5 flex items-center justify-between">
+                <p className="text-xs font-bold text-island-bark-muted">Chọn màu</p>
+                <span className="tabular-money text-[11px] font-bold uppercase text-island-bark-muted">
+                  {color}
+                </span>
+              </div>
               <div className="grid grid-cols-8 gap-1.5">
                 {ISLAND_CATEGORY_COLORS.map((hex) => (
                   <button
@@ -153,11 +157,40 @@ export function CategoryManagerModal({
                     onClick={() => setColor(hex)}
                     aria-label={`Màu ${hex}`}
                     className={`mx-auto h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
-                      color === hex ? "scale-110 border-island-bark" : "border-island-card"
+                      color.toLowerCase() === hex.toLowerCase()
+                        ? "scale-110 border-island-bark"
+                        : "border-island-card"
                     }`}
                     style={{ backgroundColor: hex }}
                   />
                 ))}
+                {/* Custom 16-million-color picker */}
+                <label
+                  title="Tự chọn màu bất kỳ (16 triệu màu)"
+                  className={`mx-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 transition-transform ${
+                    !ISLAND_CATEGORY_COLORS.some(
+                      (hex) => hex.toLowerCase() === color.toLowerCase()
+                    )
+                      ? "scale-110 border-island-bark text-white"
+                      : "border-island-card text-white"
+                  }`}
+                  style={{
+                    background: !ISLAND_CATEGORY_COLORS.some(
+                      (hex) => hex.toLowerCase() === color.toLowerCase()
+                    )
+                      ? color
+                      : "conic-gradient(#E56B55, #F2B84B, #4E9F68, #19C8B9, #8C7AE6, #C97B9B, #E56B55)",
+                  }}
+                >
+                  <Palette className="h-3.5 w-3.5 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)]" />
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(e) => setColor(e.target.value)}
+                    aria-label="Tự chọn màu tùy ý"
+                    className="sr-only"
+                  />
+                </label>
               </div>
             </div>
 

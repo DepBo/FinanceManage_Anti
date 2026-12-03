@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Tags } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
+import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen, type LedgerCreatedPayload } from "@/components/onboarding/welcome-screen";
 import { RecoveryCodeModal } from "@/components/onboarding/recovery-code-modal";
 import { WeekBalanceHero } from "@/components/ledger/week-balance-hero";
@@ -12,6 +14,7 @@ import {
   type CategoryOption,
 } from "@/components/ledger/transaction-composer-modal";
 import { TransactionList } from "@/components/ledger/transaction-list";
+import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import { getTodayDate, getWeekStartMonday, shiftWeek } from "@/lib/dates";
 import type { WeekSummary, WeekTransactionItem } from "@/lib/weeks";
@@ -40,6 +43,18 @@ export function HomeLedgerApp() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerType, setComposerType] = useState<"expense" | "income">("expense");
   const [editingTx, setEditingTx] = useState<WeekTransactionItem | null>(null);
+  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<"all" | "expense" | "income">("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+
+  const filteredTransactions = useMemo(() => {
+    if (!weekSummary) return [];
+    return weekSummary.transactions.filter((tx) => {
+      if (typeFilter !== "all" && tx.type !== typeFilter) return false;
+      if (categoryFilter !== "all" && tx.category.id !== categoryFilter) return false;
+      return true;
+    });
+  }, [weekSummary, typeFilter, categoryFilter]);
 
   const loadMe = useCallback(async () => {
     try {
@@ -162,17 +177,73 @@ export function HomeLedgerApp() {
             />
 
             <section aria-label="Danh sách thu chi trong tuần">
-              <div className="mb-2.5 flex items-center justify-between px-1">
+              <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
                 <h2 className="font-display text-xl font-extrabold text-island-bark">
                   Nhật ký tuần này
                 </h2>
-                {loadingWeek ? (
-                  <span className="text-xs font-bold text-island-bark-muted">Đang cập nhật...</span>
-                ) : null}
+                <div className="flex items-center gap-2">
+                  {loadingWeek ? (
+                    <span className="text-xs font-bold text-island-bark-muted">Đang cập nhật...</span>
+                  ) : null}
+                  <IslandButton
+                    variant="sand"
+                    size="sm"
+                    onClick={() => setCategoryManagerOpen(true)}
+                  >
+                    <Tags className="h-4 w-4" />
+                    <span>Danh mục</span>
+                  </IslandButton>
+                </div>
+              </div>
+
+              {/* Filter chips */}
+              <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { key: "all", label: "Tất cả" },
+                    { key: "expense", label: "Chi tiêu" },
+                    { key: "income", label: "Thu nhập" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      setTypeFilter(tab.key);
+                      setCategoryFilter("all");
+                    }}
+                    className={`cursor-pointer rounded-full border-2 px-3 py-1 text-xs font-bold transition-colors ${
+                      typeFilter === tab.key
+                        ? "border-island-leaf-deep bg-island-leaf text-white"
+                        : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+                {categories
+                  .filter((c) => !c.isArchived && (typeFilter === "all" || c.kind === typeFilter))
+                  .slice(0, 6)
+                  .map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() =>
+                        setCategoryFilter((prev) => (prev === cat.id ? "all" : cat.id))
+                      }
+                      className={`cursor-pointer rounded-full border-2 px-3 py-1 text-xs font-bold transition-colors ${
+                        categoryFilter === cat.id
+                          ? "border-island-bark bg-island-sand text-island-bark"
+                          : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/70"
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
               </div>
 
               <TransactionList
-                transactions={weekSummary.transactions}
+                transactions={filteredTransactions}
                 onEdit={(tx) => {
                   setEditingTx(tx);
                   setComposerType(tx.type);
@@ -181,6 +252,13 @@ export function HomeLedgerApp() {
                 onDelete={handleDeleteTransaction}
               />
             </section>
+
+            <CategoryManagerModal
+              open={categoryManagerOpen}
+              categories={categories}
+              onClose={() => setCategoryManagerOpen(false)}
+              onChanged={() => loadWeekAndCategories(weekStart)}
+            />
 
             <OpeningBalanceModal
               open={openingModalOpen}

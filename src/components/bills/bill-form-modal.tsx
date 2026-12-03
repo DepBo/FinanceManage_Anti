@@ -126,6 +126,7 @@ export function BillFormModal({
     <IslandModal
       open={open}
       onClose={onClose}
+      size="lg"
       title={editingBill ? "Sửa khoản chi cố định" : "Thêm khoản bắt buộc mỗi tháng"}
       subtitle={
         editingBill
@@ -133,28 +134,30 @@ export function BillFormModal({
           : "Tự động nhắc theo từng tháng và tự tạo bù kỳ nếu bạn lâu không mở sổ."
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <IslandInput
-          label="Tên khoản chi"
-          placeholder="VD: Tiền phòng, Điện nước, Internet..."
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          maxLength={120}
-          required
-          autoFocus
-        />
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <IslandInput
+            label="Tên khoản chi"
+            placeholder="VD: Tiền phòng, Điện nước, Internet..."
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={120}
+            required
+            autoFocus
+          />
 
-        <IslandInput
-          label="Số tiền mỗi tháng (VNĐ)"
-          inputMode="numeric"
-          placeholder="VD: 3.500.000"
-          value={amountText}
-          onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
-          className="tabular-money text-xl"
-          required
-        />
+          <IslandInput
+            label="Số tiền mỗi tháng (VNĐ)"
+            inputMode="numeric"
+            placeholder="VD: 3.500.000"
+            value={amountText}
+            onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
+            className="tabular-money text-lg"
+            required
+          />
+        </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-end gap-3">
           <IslandInput
             label="Ngày đến hạn (1–31)"
             type="number"
@@ -173,24 +176,27 @@ export function BillFormModal({
               required
             />
           ) : (
-            <div className="flex flex-col justify-end rounded-[16px] border-2 border-dashed border-island-border bg-island-sand/50 px-3 py-2.5 text-xs font-bold text-island-bark-muted">
-              Bắt đầu từ: {editingBill.startMonth}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-bold text-island-bark">Tháng bắt đầu</span>
+              <div className="flex min-h-[46px] items-center rounded-[16px] border-2 border-dashed border-island-border bg-island-sand/50 px-3.5 text-sm font-bold text-island-bark-muted">
+                {editingBill.startMonth}
+              </div>
             </div>
           )}
         </div>
 
         <div>
           <p className="mb-1.5 text-sm font-bold text-island-bark">Danh mục</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {expenseCategories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategoryId(cat.id)}
-                className={`flex min-h-[42px] cursor-pointer items-center gap-2 rounded-[14px] border-2 px-2.5 py-1.5 text-left text-xs font-bold ${
+                className={`flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[14px] border-2 px-2.5 py-1.5 text-left text-xs font-bold transition-colors ${
                   categoryId === cat.id
                     ? "border-island-leaf bg-[#E7F5EC] text-island-bark"
-                    : "border-island-border bg-island-card text-island-bark-muted"
+                    : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/40"
                 }`}
               >
                 <span
@@ -219,7 +225,7 @@ export function BillFormModal({
           </p>
         ) : null}
 
-        <div className="flex gap-2.5">
+        <div className="flex gap-2.5 pt-1">
           <IslandButton variant="sand" fullWidth onClick={onClose}>
             Huỷ
           </IslandButton>

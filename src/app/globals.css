@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  --island-cream: #FBF6E9;
+  --island-sand: #F3E9D2;
+  --island-card: #FFFDF7;
+  --island-leaf: #4E9F68;
+  --island-leaf-deep: #347A4C;
+  --island-sky: #6BBCD1;
+  --island-sky-deep: #4A95AA;
+  --island-honey: #F2B84B;
+  --island-honey-deep: #C98E24;
+  --island-coral: #E56B55;
+  --island-coral-deep: #BC4B37;
+  --island-bark: #4B382A;
+  --island-bark-muted: #7C6655;
+  --island-border: #DFD1B5;
+}
+
+@theme inline {
+  --color-island-cream: var(--island-cream);
+  --color-island-sand: var(--island-sand);
+  --color-island-card: var(--island-card);
+  --color-island-leaf: var(--island-leaf);
+  --color-island-leaf-deep: var(--island-leaf-deep);
+  --color-island-sky: var(--island-sky);
+  --color-island-sky-deep: var(--island-sky-deep);
+  --color-island-honey: var(--island-honey);
+  --color-island-honey-deep: var(--island-honey-deep);
+  --color-island-coral: var(--island-coral);
+  --color-island-coral-deep: var(--island-coral-deep);
+  --color-island-bark: var(--island-bark);
+  --color-island-bark-muted: var(--island-bark-muted);
+  --color-island-border: var(--island-border);
+  --font-display: var(--font-baloo), system-ui, sans-serif;
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--island-cream);
+  color: var(--island-bark);
+  font-family: var(--font-nunito), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100%;
+}
+
+/* Subtle sunlit dotted notebook pattern */
+body {
+  background-image: radial-gradient(rgba(124, 102, 85, 0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-baloo), system-ui, sans-serif;
+}
+
+.tabular-money {
+  font-family: var(--font-baloo), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Animal Island surfaces */
+.island-card-surface {
+  background-color: var(--island-card);
+  border: 2px solid var(--island-border);
+  border-radius: 24px;
+  box-shadow: 0 4px 0 var(--island-border);
+}
+
+.island-sand-surface {
+  background-color: var(--island-sand);
+  border: 2px solid var(--island-border);
+  border-radius: 20px;
+}
+
+.island-dashed-divider {
+  border-top: 2px dashed var(--island-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

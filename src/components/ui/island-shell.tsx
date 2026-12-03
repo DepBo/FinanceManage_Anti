@@ -1,0 +1,115 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { BarChart3, CalendarClock, Leaf, ShieldCheck, Wallet } from "lucide-react";
+
+interface IslandShellProps {
+  displayName: string;
+  children: ReactNode;
+}
+
+const NAV_ITEMS = [
+  { href: "/", label: "Sổ tuần", icon: Wallet },
+  { href: "/fixed-bills", label: "Cố định", icon: CalendarClock },
+  { href: "/reports", label: "Thống kê", icon: BarChart3 },
+  { href: "/settings", label: "Thiết bị", icon: ShieldCheck },
+] as const;
+
+export function IslandShell({ displayName, children }: IslandShellProps) {
+  const pathname = usePathname();
+
+  return (
+    <div className="min-h-screen pb-24 md:pb-10">
+      <div className="mx-auto flex max-w-5xl flex-col md:flex-row md:gap-6 md:px-6 md:pt-6">
+        {/* Desktop Sidebar */}
+        <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-4">
+          <div className="island-card-surface p-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]">
+                <Leaf className="h-6 w-6" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-lg font-extrabold leading-tight text-island-bark">
+                  Sổ Đảo Xanh
+                </p>
+                <p className="truncate text-xs font-bold text-island-bark-muted">
+                  Sổ của {displayName}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <nav aria-label="Điều hướng chính" className="island-card-surface flex flex-col gap-1.5 p-2.5">
+            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={`flex min-h-[44px] items-center gap-3 rounded-[16px] px-3.5 py-2.5 text-[15px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf ${
+                    active
+                      ? "border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]"
+                      : "border-2 border-transparent text-island-bark-muted hover:bg-island-sand hover:text-island-bark"
+                  }`}
+                >
+                  <Icon className="h-5 w-5 shrink-0" />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Main Content */}
+        <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-4 md:max-w-none md:px-0 md:pt-0">
+          {/* Mobile Header */}
+          <header className="mb-4 flex items-center justify-between md:hidden">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]">
+                <Leaf className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-display text-lg font-extrabold leading-none text-island-bark">
+                  Sổ Đảo Xanh
+                </p>
+                <p className="mt-0.5 text-xs font-bold text-island-bark-muted">
+                  Chào {displayName}
+                </p>
+              </div>
+            </div>
+          </header>
+
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Điều hướng di động"
+        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-island-border bg-island-card/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+            const active = pathname === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-xs font-bold transition-colors ${
+                  active
+                    ? "bg-[#E7F5EC] text-island-leaf-deep"
+                    : "text-island-bark-muted hover:bg-island-sand/60"
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

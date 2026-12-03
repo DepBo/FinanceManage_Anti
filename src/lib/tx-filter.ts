@@ -1,4 +1,5 @@
 import type { WeekTransactionItem } from "@/lib/weeks";
+import { formatVnd } from "@/lib/money";
 
 export type TxSortOption = "newest" | "oldest" | "amount_desc" | "amount_asc";
 
@@ -19,18 +20,39 @@ function normalizeVietnamese(str: string): string {
     .trim();
 }
 
+function normalizeAmountQuery(raw: string): string | null {
+  const cleaned = raw.trim().toLowerCase().replace(/[đd\s,._]/g, "");
+  if (!cleaned) return null;
+
+  // Support shorthand like "500k" -> "500000"
+  const kMatch = /^(\d+)k$/.exec(cleaned);
+  if (kMatch) {
+    return `${kMatch[1]}000`;
+  }
+  if (/^\d+$/.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
+}
+
 export function filterAndSortTransactions(
   transactions: ReadonlyArray<WeekTransactionItem>,
   params: TxFilterParams
 ): WeekTransactionItem[] {
   const needle = normalizeVietnamese(params.query);
+  const amountNeedle = normalizeAmountQuery(params.query);
 
   const filtered = transactions.filter((tx) => {
     if (params.typeFilter !== "all" && tx.type !== params.typeFilter) return false;
     if (params.categoryId !== "all" && tx.category.id !== params.categoryId) return false;
     if (needle.length > 0) {
-      const hay = normalizeVietnamese(`${tx.category.name} ${tx.note ?? ""}`);
-      if (!hay.includes(needle)) return false;
+      const textHay = normalizeVietnamese(
+        `${tx.category.name} ${tx.note ?? ""} ${formatVnd(tx.amount)}`
+      );
+      const matchesText = textHay.includes(needle);
+      const matchesAmount =
+        amountNeedle !== null && String(tx.amount).includes(amountNeedle);
+      if (!matchesText && !matchesAmount) return false;
     }
     return true;
   });

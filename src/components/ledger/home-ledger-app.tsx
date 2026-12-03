@@ -5,6 +5,7 @@ import { Plus, Search, Tags } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
+import { IslandSelect } from "@/components/ui/island-select";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { RecoveryCodeModal } from "@/components/onboarding/recovery-code-modal";
 import { WeekBalanceHero } from "@/components/ledger/week-balance-hero";
@@ -283,7 +284,7 @@ export function HomeLedgerApp() {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Tìm ghi chú, danh mục..."
+                    placeholder="Tìm ghi chú, danh mục, số tiền..."
                     aria-label="Tìm kiếm giao dịch"
                     className="min-h-[42px] w-full rounded-full border-2 border-island-border bg-island-card pl-10 pr-10 text-sm font-semibold text-island-bark placeholder:text-island-bark-muted/70 focus:border-island-honey focus:outline-none focus:ring-2 focus:ring-island-honey/35"
                   />
@@ -295,17 +296,18 @@ export function HomeLedgerApp() {
                   </kbd>
                 </div>
 
-                <select
+                <IslandSelect
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as TxSortOption)}
-                  aria-label="Sắp xếp giao dịch"
-                  className="min-h-[42px] cursor-pointer rounded-full border-2 border-island-border bg-island-card px-4 text-sm font-bold text-island-bark focus:border-island-honey focus:outline-none focus:ring-2 focus:ring-island-honey/35"
-                >
-                  <option value="newest">Mới nhất</option>
-                  <option value="amount_desc">Số tiền lớn nhất</option>
-                  <option value="amount_asc">Số tiền nhỏ nhất</option>
-                  <option value="oldest">Cũ nhất</option>
-                </select>
+                  onChange={setSortBy}
+                  ariaLabel="Sắp xếp giao dịch"
+                  className="sm:w-48"
+                  options={[
+                    { value: "newest", label: "Mới nhất" },
+                    { value: "amount_desc", label: "Số tiền lớn nhất" },
+                    { value: "amount_asc", label: "Số tiền nhỏ nhất" },
+                    { value: "oldest", label: "Cũ nhất" },
+                  ]}
+                />
               </div>
 
               <div className="mb-3 flex flex-wrap items-center gap-1.5">

@@ -26,6 +26,11 @@
   --island-coral-soft-border: #F5B4B4;
   --island-dot-primary: rgba(196, 184, 158, 0.28);
   --island-dot-accent: rgba(25, 200, 185, 0.14);
+  --island-select-bg: #FFF1A8;
+  --island-select-border: #F5D266;
+  --island-select-active: #FFE066;
+  --island-select-text: #5B3E26;
+  --island-select-muted: #765D41;
 }
 
 /* Cozy Starry Island Night Mode (warm cocoa synced with SoNoCaNhan, never cold black) */
@@ -54,6 +59,11 @@
   --island-coral-soft-border: rgba(242, 123, 123, 0.4);
   --island-dot-primary: rgba(245, 235, 214, 0.08);
   --island-dot-accent: rgba(42, 212, 197, 0.1);
+  --island-select-bg: #43351F;
+  --island-select-border: #7A6128;
+  --island-select-active: rgba(255, 213, 79, 0.26);
+  --island-select-text: #FFF3D1;
+  --island-select-muted: #D6C7AF;
 }
 
 @theme inline {

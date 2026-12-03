@@ -54,6 +54,35 @@ describe("filterAndSortTransactions", () => {
     expect(byCat.map((t) => t.id)).toEqual(["2"]);
   });
 
+  it("matches transaction amounts by plain digits, dot-formatted VND, and k-shorthand", () => {
+    expect(
+      filterAndSortTransactions(SAMPLE, {
+        typeFilter: "all",
+        categoryId: "all",
+        query: "250000",
+        sortBy: "newest",
+      }).map((t) => t.id)
+    ).toEqual(["2"]);
+
+    expect(
+      filterAndSortTransactions(SAMPLE, {
+        typeFilter: "all",
+        categoryId: "all",
+        query: "45.000",
+        sortBy: "newest",
+      }).map((t) => t.id)
+    ).toEqual(["1"]);
+
+    expect(
+      filterAndSortTransactions(SAMPLE, {
+        typeFilter: "all",
+        categoryId: "all",
+        query: "500k",
+        sortBy: "newest",
+      }).map((t) => t.id)
+    ).toEqual(["3"]);
+  });
+
   it("sorts by amount descending, amount ascending, newest, and oldest", () => {
     const desc = filterAndSortTransactions(SAMPLE, {
       typeFilter: "all",

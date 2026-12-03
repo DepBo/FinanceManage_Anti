@@ -108,8 +108,8 @@ export function CategoryManagerModal({
           </button>
         </div>
 
-        {/* 2-column on md+ so entire modal fits without outer scroll; single seamless scroll on mobile */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+        {/* 2-column equal height on md+ (right card pins to left form's exact height); single scroll on mobile */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-stretch">
           <form
             onSubmit={handleAdd}
             className="space-y-3 rounded-[20px] border-2 border-island-border bg-island-sand/60 p-3.5"
@@ -171,33 +171,35 @@ export function CategoryManagerModal({
             </IslandButton>
           </form>
 
-          <div className="rounded-[20px] border-2 border-island-border bg-island-card">
-            <div className="border-b-2 border-dashed border-island-border px-3.5 py-2.5 text-xs font-bold text-island-bark-muted">
-              Danh mục hiện có ({visible.length})
-            </div>
-            <ul className="island-scroll divide-y-2 divide-dashed divide-island-border/70 px-3 md:max-h-[320px] md:overflow-y-auto">
-              {visible.map((cat) => (
-                <li key={cat.id} className="flex items-center justify-between gap-2 py-2.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white"
-                      style={{ backgroundColor: cat.color }}
+          <div className="md:relative">
+            <div className="flex flex-col overflow-hidden rounded-[20px] border-2 border-island-border bg-island-card md:absolute md:inset-0">
+              <div className="shrink-0 border-b-2 border-dashed border-island-border px-3.5 py-2.5 text-xs font-bold text-island-bark-muted">
+                Danh mục hiện có ({visible.length})
+              </div>
+              <ul className="island-scroll min-h-0 flex-1 divide-y-2 divide-dashed divide-island-border/70 px-3 md:overflow-y-auto">
+                {visible.map((cat) => (
+                  <li key={cat.id} className="flex items-center justify-between gap-2 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white"
+                        style={{ backgroundColor: cat.color }}
+                      >
+                        <CategoryIcon name={cat.icon} className="h-4 w-4" />
+                      </span>
+                      <span className="truncate text-sm font-bold text-island-bark">{cat.name}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(cat)}
+                      aria-label={`Xóa ${cat.name}`}
+                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
                     >
-                      <CategoryIcon name={cat.icon} className="h-4 w-4" />
-                    </span>
-                    <span className="truncate text-sm font-bold text-island-bark">{cat.name}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(cat)}
-                    aria-label={`Xóa ${cat.name}`}
-                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
       </div>

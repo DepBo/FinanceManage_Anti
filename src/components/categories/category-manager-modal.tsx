@@ -12,7 +12,7 @@ import type { CategoryOption } from "@/components/ledger/transaction-composer-mo
 const ISLAND_CATEGORY_COLORS = [
   "#E56B55",
   "#4E9F68",
-  "#6BBCD1",
+  "#19C8B9",
   "#F2B84B",
   "#C97B9B",
   "#8C7AE6",
@@ -77,6 +77,7 @@ export function CategoryManagerModal({
   return (
     <IslandModal
       open={open}
+      size="lg"
       onClose={onClose}
       title="Phân loại thu chi"
       subtitle="Thêm hoặc quản lý danh mục riêng cho sổ của bạn."
@@ -86,10 +87,10 @@ export function CategoryManagerModal({
           <button
             type="button"
             onClick={() => setKind("expense")}
-            className={`min-h-[38px] cursor-pointer rounded-full text-sm font-bold ${
+            className={`min-h-[38px] cursor-pointer rounded-full text-sm font-bold transition-colors ${
               kind === "expense"
                 ? "bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)]"
-                : "text-island-bark-muted"
+                : "text-island-bark-muted hover:text-island-bark"
             }`}
           >
             Danh mục chi
@@ -97,97 +98,108 @@ export function CategoryManagerModal({
           <button
             type="button"
             onClick={() => setKind("income")}
-            className={`min-h-[38px] cursor-pointer rounded-full text-sm font-bold ${
+            className={`min-h-[38px] cursor-pointer rounded-full text-sm font-bold transition-colors ${
               kind === "income"
                 ? "bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)]"
-                : "text-island-bark-muted"
+                : "text-island-bark-muted hover:text-island-bark"
             }`}
           >
             Danh mục thu
           </button>
         </div>
 
-        <form onSubmit={handleAdd} className="space-y-3 rounded-[20px] border-2 border-island-border bg-island-sand/60 p-3.5">
-          <IslandInput
-            label="Tên danh mục mới"
-            placeholder="VD: Trà sữa, Gửi xe, Thú cưng..."
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={40}
-            required
-          />
+        {/* 2-column on md+ so entire modal fits without outer scroll; single seamless scroll on mobile */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+          <form
+            onSubmit={handleAdd}
+            className="space-y-3 rounded-[20px] border-2 border-island-border bg-island-sand/60 p-3.5"
+          >
+            <IslandInput
+              label="Tên danh mục mới"
+              placeholder="VD: Trà sữa, Gửi xe, Thú cưng..."
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={40}
+              required
+            />
 
-          <div>
-            <p className="mb-1.5 text-xs font-bold text-island-bark-muted">Chọn biểu tượng</p>
-            <div className="flex flex-wrap gap-1.5">
-              {AVAILABLE_CATEGORY_ICONS.map((ic) => (
-                <button
-                  key={ic}
-                  type="button"
-                  onClick={() => setIcon(ic)}
-                  className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 ${
-                    icon === ic
-                      ? "border-island-leaf bg-[#E7F5EC] text-island-leaf-deep"
-                      : "border-island-border bg-island-card text-island-bark-muted"
-                  }`}
-                >
-                  <CategoryIcon name={ic} className="h-4 w-4" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-xs font-bold text-island-bark-muted">Chọn màu</p>
-            <div className="flex flex-wrap gap-2">
-              {ISLAND_CATEGORY_COLORS.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  onClick={() => setColor(hex)}
-                  aria-label={`Màu ${hex}`}
-                  className={`h-7 w-7 cursor-pointer rounded-full border-2 ${
-                    color === hex ? "scale-110 border-island-bark" : "border-white"
-                  }`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
-          </div>
-
-          {error ? (
-            <p className="text-xs font-bold text-island-coral-deep">{error}</p>
-          ) : null}
-
-          <IslandButton type="submit" variant="leaf" size="sm" fullWidth disabled={saving}>
-            <Plus className="h-4 w-4" />
-            <span>{saving ? "Đang thêm..." : "Thêm danh mục"}</span>
-          </IslandButton>
-        </form>
-
-        <ul className="max-h-56 divide-y-2 divide-dashed divide-island-border/70 overflow-y-auto rounded-[18px] border-2 border-island-border bg-island-card px-3">
-          {visible.map((cat) => (
-            <li key={cat.id} className="flex items-center justify-between gap-2 py-2.5">
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-white"
-                  style={{ backgroundColor: cat.color }}
-                >
-                  <CategoryIcon name={cat.icon} className="h-4 w-4" />
-                </span>
-                <span className="text-sm font-bold text-island-bark">{cat.name}</span>
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-island-bark-muted">Chọn biểu tượng</p>
+              <div className="flex flex-wrap gap-1.5">
+                {AVAILABLE_CATEGORY_ICONS.map((ic) => (
+                  <button
+                    key={ic}
+                    type="button"
+                    onClick={() => setIcon(ic)}
+                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border-2 transition-colors ${
+                      icon === ic
+                        ? "border-island-leaf bg-island-leaf-soft text-island-leaf"
+                        : "border-island-border bg-island-card text-island-bark-muted hover:text-island-bark"
+                    }`}
+                  >
+                    <CategoryIcon name={ic} className="h-4 w-4" />
+                  </button>
+                ))}
               </div>
-              <button
-                type="button"
-                onClick={() => handleDelete(cat)}
-                aria-label={`Xóa ${cat.name}`}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-[#FDECE9] hover:text-island-coral"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
+            </div>
+
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-island-bark-muted">Chọn màu</p>
+              <div className="flex flex-wrap gap-2">
+                {ISLAND_CATEGORY_COLORS.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => setColor(hex)}
+                    aria-label={`Màu ${hex}`}
+                    className={`h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
+                      color === hex ? "scale-110 border-island-bark" : "border-island-card"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {error ? (
+              <p className="text-xs font-bold text-island-coral">{error}</p>
+            ) : null}
+
+            <IslandButton type="submit" variant="leaf" size="sm" fullWidth disabled={saving}>
+              <Plus className="h-4 w-4" />
+              <span>{saving ? "Đang thêm..." : "Thêm danh mục"}</span>
+            </IslandButton>
+          </form>
+
+          <div className="rounded-[20px] border-2 border-island-border bg-island-card">
+            <div className="border-b-2 border-dashed border-island-border px-3.5 py-2.5 text-xs font-bold text-island-bark-muted">
+              Danh mục hiện có ({visible.length})
+            </div>
+            <ul className="island-scroll divide-y-2 divide-dashed divide-island-border/70 px-3 md:max-h-[320px] md:overflow-y-auto">
+              {visible.map((cat) => (
+                <li key={cat.id} className="flex items-center justify-between gap-2 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white"
+                      style={{ backgroundColor: cat.color }}
+                    >
+                      <CategoryIcon name={cat.icon} className="h-4 w-4" />
+                    </span>
+                    <span className="truncate text-sm font-bold text-island-bark">{cat.name}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(cat)}
+                    aria-label={`Xóa ${cat.name}`}
+                    className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
     </IslandModal>
   );

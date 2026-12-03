@@ -188,7 +188,7 @@ export function WeekBalanceHero({
 
       {/* Quick Action Buttons */}
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <IslandButton variant="coral" size="lg" fullWidth onClick={onQuickAddExpense}>
+        <IslandButton variant="honey" size="lg" fullWidth onClick={onQuickAddExpense}>
           <Plus className="h-5 w-5" />
           <span>Ghi chi tiêu</span>
         </IslandButton>

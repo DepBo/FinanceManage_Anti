@@ -379,7 +379,7 @@ export function HomeLedgerApp() {
                 setComposerOpen(true);
               }}
               aria-label="Ghi chi tiêu nhanh"
-              className="fixed bottom-20 right-4 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-2 border-island-coral-deep bg-island-coral text-white shadow-[0_5px_0_var(--island-coral-deep)] transition-transform active:translate-y-[2px] active:shadow-[0_2px_0_var(--island-coral-deep)] md:hidden"
+              className="fixed bottom-20 right-4 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-2 border-island-honey-deep bg-island-honey text-[#4B382A] shadow-[0_5px_0_var(--island-honey-deep)] transition-transform active:translate-y-[2px] active:shadow-[0_2px_0_var(--island-honey-deep)] md:hidden"
             >
               <Plus className="h-7 w-7 stroke-[2.6]" />
             </button>

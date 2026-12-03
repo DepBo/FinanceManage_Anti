@@ -147,7 +147,7 @@ export function TransactionComposerModal({
             onClick={() => handleSwitchType("expense")}
             className={`min-h-[40px] cursor-pointer rounded-full text-sm font-bold transition-colors ${
               type === "expense"
-                ? "bg-island-coral text-white shadow-[0_2px_0_var(--island-coral-deep)]"
+                ? "bg-island-honey text-[#4B382A] shadow-[0_2px_0_var(--island-honey-deep)]"
                 : "text-island-bark-muted hover:text-island-bark"
             }`}
           >
@@ -236,7 +236,7 @@ export function TransactionComposerModal({
           </IslandButton>
           <IslandButton
             type="submit"
-            variant={type === "expense" ? "coral" : "leaf"}
+            variant={type === "expense" ? "honey" : "leaf"}
             fullWidth
             disabled={saving}
           >

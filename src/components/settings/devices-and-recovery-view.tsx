@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, Laptop, LogOut, RefreshCw, ShieldAlert, Unplug } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Laptop, LogOut, RefreshCw, ShieldAlert, Unplug } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
@@ -42,6 +42,8 @@ export function DevicesAndRecoveryView() {
     clearSession,
     getCached,
     setCached,
+    capaVisible,
+    setCapaVisible,
   } = useIslandApp();
 
   const [devices, setDevices] = useState<DeviceItem[]>(
@@ -278,6 +280,38 @@ export function DevicesAndRecoveryView() {
               </ul>
             </div>
           ) : null}
+        </IslandCard>
+
+        <IslandCard variant="paper" padding="md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-island-bark">
+                Linh vật Capa
+              </h2>
+              <p className="mt-0.5 text-sm font-semibold text-island-bark-muted">
+                {capaVisible
+                  ? "Đang hiển thị trên màn hình (chuột phải vào Capa để chỉnh cỡ hoặc ẩn)."
+                  : "Đang ẩn để tiết kiệm không gian màn hình."}
+              </p>
+            </div>
+            <IslandButton
+              variant={capaVisible ? "sand" : "leaf"}
+              size="sm"
+              onClick={() => setCapaVisible(!capaVisible)}
+            >
+              {capaVisible ? (
+                <>
+                  <EyeOff className="h-4 w-4" />
+                  <span>Ẩn Capa</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="h-4 w-4" />
+                  <span>Hiện Capa</span>
+                </>
+              )}
+            </IslandButton>
+          </div>
         </IslandCard>
 
         <ExportBackupCard />

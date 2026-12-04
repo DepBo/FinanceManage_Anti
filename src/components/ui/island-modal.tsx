@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { X } from "lucide-react";
+import { useIslandApp } from "@/components/providers/island-app-provider";
 
 interface IslandModalProps {
   open: boolean;
@@ -23,6 +24,13 @@ export function IslandModal({
   closable = true,
   children,
 }: IslandModalProps) {
+  const { registerOpenModal } = useIslandApp();
+
+  useEffect(() => {
+    if (!open) return;
+    return registerOpenModal();
+  }, [open, registerOpenModal]);
+
   useEffect(() => {
     if (!open || !closable || !onClose) return;
     const onKeyDown = (e: KeyboardEvent) => {

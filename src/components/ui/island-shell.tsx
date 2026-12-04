@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, Moon, ShieldCheck, Sun, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, Eye, Moon, ShieldCheck, Sun, Wallet } from "lucide-react";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 
 interface IslandShellProps {
@@ -20,7 +20,7 @@ const NAV_ITEMS = [
 
 export function IslandShell({ displayName, children }: IslandShellProps) {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useIslandApp();
+  const { theme, toggleTheme, capaVisible, setCapaVisible } = useIslandApp();
 
   return (
     <div className="min-h-screen pb-24 md:pb-10">
@@ -82,6 +82,18 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
                 </>
               )}
             </button>
+
+            {!capaVisible ? (
+              <button
+                type="button"
+                onClick={() => setCapaVisible(true)}
+                aria-label="Hiện linh vật Capa"
+                className="flex min-h-[42px] w-full cursor-pointer items-center gap-3 rounded-[16px] border-2 border-transparent px-3.5 py-2 text-sm font-bold text-island-leaf transition-colors hover:bg-island-leaf-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
+              >
+                <Eye className="h-5 w-5 shrink-0" />
+                <span>Hiện Capa</span>
+              </button>
+            ) : null}
           </nav>
         </aside>
 

@@ -1,0 +1,548 @@
+.capa-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+}
+
+.capa-anchor {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  --capa-size: 112px;
+  transform: translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0);
+  will-change: transform;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .capa-anchor {
+    right: 24px;
+    bottom: 24px;
+  }
+}
+
+.capa-pet {
+  display: block;
+  position: relative;
+  width: 168px;
+  height: 168px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 24px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  pointer-events: auto;
+  transform: scale(var(--capa-scale, 1));
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.capa-pet:disabled {
+  cursor: wait;
+}
+
+.capa-pet[data-mode="dragging"] {
+  cursor: grabbing;
+}
+
+.capa-pet:focus-visible {
+  outline: 3px solid var(--island-honey, #f2b84b);
+  outline-offset: 2px;
+}
+
+.capa-sprite {
+  position: absolute;
+  left: 12.5%;
+  top: 19.53125%;
+  width: 75%;
+  height: 75%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.capa-sprite-flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.capa-atlas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  image-rendering: pixelated;
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.capa-atlas-96 {
+  width: 600%;
+  height: 100%;
+}
+
+.capa-atlas-288 {
+  width: 300%;
+  height: 200%;
+  visibility: hidden;
+}
+
+.capa-shadow {
+  position: absolute;
+  left: 33%;
+  bottom: 6%;
+  width: 34%;
+  height: 2.8%;
+  background: rgba(139, 119, 92, 0.32);
+  clip-path: polygon(
+    8% 0,
+    92% 0,
+    92% 20%,
+    100% 20%,
+    100% 80%,
+    92% 80%,
+    92% 100%,
+    8% 100%,
+    8% 80%,
+    0 80%,
+    0 20%,
+    8% 20%
+  );
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Exact 2-heart double-click animation from v5 */
+.capa-hearts {
+  --heart-clip: polygon(
+    18.1818% 0%,
+    45.4545% 0%,
+    45.4545% 11.1111%,
+    54.5455% 11.1111%,
+    54.5455% 0%,
+    81.8182% 0%,
+    81.8182% 11.1111%,
+    90.9091% 11.1111%,
+    90.9091% 22.2222%,
+    100% 22.2222%,
+    100% 44.4444%,
+    90.9091% 44.4444%,
+    90.9091% 55.5556%,
+    81.8182% 55.5556%,
+    81.8182% 66.6667%,
+    72.7273% 66.6667%,
+    72.7273% 77.7778%,
+    63.6364% 77.7778%,
+    63.6364% 88.8889%,
+    54.5455% 88.8889%,
+    54.5455% 100%,
+    45.4545% 100%,
+    45.4545% 88.8889%,
+    36.3636% 88.8889%,
+    36.3636% 77.7778%,
+    27.2727% 77.7778%,
+    27.2727% 66.6667%,
+    18.1818% 66.6667%,
+    18.1818% 55.5556%,
+    9.0909% 55.5556%,
+    9.0909% 44.4444%,
+    0% 44.4444%,
+    0% 22.2222%,
+    9.0909% 22.2222%,
+    9.0909% 11.1111%,
+    18.1818% 11.1111%
+  );
+  position: absolute;
+  left: 72%;
+  top: -8%;
+  width: 68px;
+  height: 58px;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 5;
+  transform-origin: 50% 85%;
+}
+
+.capa-heart {
+  position: absolute;
+  width: 42px;
+  height: 34px;
+  transform-origin: 50% 60%;
+  isolation: isolate;
+}
+
+.capa-heart-depth,
+.capa-heart-face {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--heart-clip);
+}
+
+.capa-heart-depth {
+  transform: translate(3px, 2px);
+  background: #9c5360;
+  z-index: 0;
+}
+
+.capa-heart-face {
+  background: #63333f;
+  z-index: 1;
+}
+
+.capa-heart-face::before {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  clip-path: var(--heart-clip);
+  background: var(--heart-fill);
+  box-shadow: inset -4px -3px 0 rgba(124, 38, 55, 0.18);
+}
+
+.capa-heart-face::after {
+  content: "";
+  position: absolute;
+  left: 27%;
+  top: 23%;
+  width: 3px;
+  height: 3px;
+  background: #ffe8e9;
+  box-shadow: 3px 0 #ffe8e9, 0 3px #ffe8e9;
+}
+
+.capa-heart-back {
+  left: 16px;
+  top: 13px;
+  --heart-fill: #ed6b76;
+  transform: rotate(12deg);
+  z-index: 1;
+  filter: drop-shadow(2px 3px 0 rgba(100, 54, 59, 0.2));
+}
+
+.capa-heart-back .capa-heart-depth {
+  background: #a84e56;
+}
+
+.capa-heart-back .capa-heart-face {
+  background: #743842;
+}
+
+.capa-heart-front {
+  left: 0;
+  top: 0;
+  --heart-fill: #fa536d;
+  transform: rotate(12deg);
+  z-index: 3;
+}
+
+.capa-heart-front .capa-heart-depth {
+  background: #a84b5b;
+}
+
+/* Idle-only Speech Bubble positioned via transform (0 reflow) */
+.capa-speech {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 36;
+  width: min(260px, calc(100vw - 24px));
+  padding: 13px 38px 14px 16px;
+  border: 2px solid var(--island-border, #d8c3a1);
+  border-radius: 22px;
+  background: var(--island-card, #fffdf5);
+  color: var(--island-bark, #60432c);
+  box-shadow: 0 4px 0 rgba(173, 142, 94, 0.18);
+  text-align: left;
+  pointer-events: auto;
+  isolation: isolate;
+  will-change: transform;
+}
+
+.capa-speech[hidden] {
+  display: none;
+}
+
+.capa-speech-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--island-leaf, #4a8057);
+}
+
+.capa-speech-name::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--island-honey, #f6c052);
+}
+
+.capa-speech-message {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.capa-speech-close {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--island-bark-muted, #9b8467);
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.capa-speech-close:hover {
+  background: var(--island-sand, #f3ecdd);
+  color: var(--island-bark, #60432c);
+}
+
+.capa-speech-tail {
+  position: absolute;
+  bottom: -9px;
+  left: calc(var(--tail-x, 50%) - 8px);
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  border-right: 2px solid var(--island-border, #d8c3a1);
+  border-bottom: 2px solid var(--island-border, #d8c3a1);
+  background: var(--island-card, #fffdf5);
+  z-index: -1;
+}
+
+.capa-speech[data-side="below"] .capa-speech-tail {
+  bottom: auto;
+  top: -9px;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 2px solid var(--island-border, #d8c3a1);
+  border-top: 2px solid var(--island-border, #d8c3a1);
+}
+
+/* Right-click 2-button Context Menu */
+.capa-context-menu {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 45;
+  min-width: 210px;
+  padding: 6px;
+  border: 2px solid var(--island-border, #d9c8a9);
+  border-radius: 18px;
+  background: var(--island-card, #fffdf5);
+  color: var(--island-bark, #5b3e26);
+  box-shadow: 0 6px 0 rgba(35, 29, 23, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.capa-context-menu[hidden] {
+  display: none;
+}
+
+.capa-menu-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.capa-menu-btn:hover,
+.capa-menu-btn:focus-visible {
+  background: var(--island-sand, #f0e8d8);
+  outline: none;
+}
+
+.capa-menu-btn-danger {
+  color: var(--island-coral, #e05a5a);
+}
+
+/* Size Adjustment Modal (80-224px, default 112px) */
+.capa-size-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100svh - 32px);
+  overflow: auto;
+  margin: min(14vh, 110px) auto auto;
+  padding: 22px;
+  border: 2px solid var(--island-border, #d9c8a9);
+  border-radius: 26px;
+  background: var(--island-card, #fffdf5);
+  color: var(--island-bark, #5b3e26);
+  box-shadow: 0 8px 0 rgba(35, 29, 23, 0.24);
+  text-align: left;
+  pointer-events: auto;
+}
+
+.capa-size-dialog::backdrop {
+  background: rgba(35, 29, 23, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.capa-size-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.capa-size-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.capa-size-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--island-sand, #f0e8d8);
+  color: var(--island-bark, #5b3e26);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.capa-size-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+
+.capa-size-label label {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.capa-size-label p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--island-bark-muted, #8c6f52);
+}
+
+.capa-size-control output {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.capa-size-dialog input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin: 2px 0 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.capa-size-dialog input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 10px;
+  background: linear-gradient(
+    to right,
+    var(--island-leaf, #4e9f68) var(--range-fill, 22.22%),
+    var(--island-border, #d9c8a9) var(--range-fill, 22.22%)
+  );
+}
+
+.capa-size-dialog input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8.5px;
+  border: 3px solid var(--island-card, #fffdf5);
+  border-radius: 50%;
+  background: var(--island-leaf, #4e9f68);
+  box-shadow: 0 0 0 1.5px var(--island-leaf, #4e9f68);
+}
+
+.capa-size-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--island-bark-muted, #8c6f52);
+}
+
+.capa-size-reset {
+  padding: 8px 12px;
+  border: 2px solid var(--island-border, #d9c8a9);
+  border-radius: 14px;
+  background: var(--island-sand, #f0e8d8);
+  color: var(--island-bark, #5b3e26);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.capa-size-reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.capa-size-footnote {
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px dashed var(--island-border, #d9c8a9);
+  font-size: 12px;
+  color: var(--island-bark-muted, #8c6f52);
+}
+
+@media (max-width: 520px) {
+  .capa-size-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .capa-size-label {
+    grid-column: 1 / -1;
+  }
+  .capa-size-control output {
+    text-align: left;
+  }
+}

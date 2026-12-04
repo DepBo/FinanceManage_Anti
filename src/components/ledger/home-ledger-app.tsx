@@ -209,6 +209,21 @@ export function HomeLedgerApp() {
     }
   }
 
+  const handlePrevWeek = useCallback(() => setWeekStart((w) => shiftWeek(w, -1)), []);
+  const handleNextWeek = useCallback(() => setWeekStart((w) => shiftWeek(w, 1)), []);
+  const handleJumpToday = useCallback(() => setWeekStart(currentWeekStart), [currentWeekStart]);
+  const handleEditOpening = useCallback(() => setOpeningModalOpen(true), []);
+  const handleQuickAddExpense = useCallback(() => {
+    setEditingTx(null);
+    setComposerType("expense");
+    setComposerOpen(true);
+  }, []);
+  const handleQuickAddIncome = useCallback(() => {
+    setEditingTx(null);
+    setComposerType("income");
+    setComposerOpen(true);
+  }, []);
+
   if (loadingMe) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
@@ -239,20 +254,12 @@ export function HomeLedgerApp() {
             <WeekBalanceHero
               summary={weekSummary}
               isCurrentWeek={weekStart === currentWeekStart}
-              onPrevWeek={() => setWeekStart((w) => shiftWeek(w, -1))}
-              onNextWeek={() => setWeekStart((w) => shiftWeek(w, 1))}
-              onJumpToday={() => setWeekStart(currentWeekStart)}
-              onEditOpening={() => setOpeningModalOpen(true)}
-              onQuickAddExpense={() => {
-                setEditingTx(null);
-                setComposerType("expense");
-                setComposerOpen(true);
-              }}
-              onQuickAddIncome={() => {
-                setEditingTx(null);
-                setComposerType("income");
-                setComposerOpen(true);
-              }}
+              onPrevWeek={handlePrevWeek}
+              onNextWeek={handleNextWeek}
+              onJumpToday={handleJumpToday}
+              onEditOpening={handleEditOpening}
+              onQuickAddExpense={handleQuickAddExpense}
+              onQuickAddIncome={handleQuickAddIncome}
             />
 
             <section aria-label="Danh sách thu chi trong tuần">

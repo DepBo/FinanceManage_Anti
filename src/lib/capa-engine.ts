@@ -4,6 +4,7 @@ import {
   CAPA_SIZE_STORAGE_KEY,
   CAPA_STATE_LABELS,
   CAPA_STATE_POSES,
+  HAPPY_BLINK_SEQUENCE,
   JUMP_SEQUENCE,
   clamp,
   clampDragOffset,
@@ -224,9 +225,13 @@ export class CapaController {
       return;
     }
     const delay =
-      this.baseState === "happy" || this.baseState === "mild" ? 3000 : 3500;
+      this.baseState === "happy" || this.baseState === "mild" ? 3200 : 3600;
     this.idleTimer = window.setTimeout(() => {
       if (this.busy || this.dragging || this.paused) return;
+      if (this.baseState === "happy") {
+        this.runBlinkStep(0);
+        return;
+      }
       const poses = CAPA_STATE_POSES[this.baseState];
       this.setFrame(poses.blink, this.baseState);
       this.idleTimer = window.setTimeout(() => {
@@ -234,8 +239,24 @@ export class CapaController {
           this.setFrame(poses.normal, this.baseState);
           this.scheduleBlink();
         }
-      }, 170);
+      }, 180);
     }, delay);
+  }
+
+  private runBlinkStep(index: number) {
+    if (this.busy || this.dragging || this.paused || this.baseState !== "happy") {
+      return;
+    }
+    if (index >= HAPPY_BLINK_SEQUENCE.length) {
+      this.setFrame("happy_normal", "happy");
+      this.scheduleBlink();
+      return;
+    }
+    const [pose, ms] = HAPPY_BLINK_SEQUENCE[index];
+    this.setFrame(pose, "happy");
+    this.idleTimer = window.setTimeout(() => {
+      this.runBlinkStep(index + 1);
+    }, ms);
   }
 
   private canShowSpeech(): boolean {

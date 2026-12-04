@@ -3,6 +3,8 @@ export type CapaMoodState = "happy" | "mild" | "worried" | "empty";
 export type CapaPoseId =
   | "happy_normal"
   | "happy_blink"
+  | "happy_three_quarter"
+  | "happy_half"
   | "happy_crouch"
   | "happy_tuck"
   | "walk_a"
@@ -23,12 +25,14 @@ export interface AtlasFrameSpec {
 }
 
 export const ATLAS_FRAMES: Record<CapaPoseId, AtlasFrameSpec> = {
-  happy_normal: { sheet: "96", col: 0, row: 0, cols: 6, rows: 1 },
-  happy_blink: { sheet: "96", col: 1, row: 0, cols: 6, rows: 1 },
-  happy_crouch: { sheet: "96", col: 2, row: 0, cols: 6, rows: 1 },
-  happy_tuck: { sheet: "96", col: 3, row: 0, cols: 6, rows: 1 },
-  walk_a: { sheet: "96", col: 4, row: 0, cols: 6, rows: 1 },
-  walk_b: { sheet: "96", col: 5, row: 0, cols: 6, rows: 1 },
+  happy_normal: { sheet: "96", col: 0, row: 0, cols: 8, rows: 1 },
+  happy_blink: { sheet: "96", col: 1, row: 0, cols: 8, rows: 1 },
+  happy_crouch: { sheet: "96", col: 2, row: 0, cols: 8, rows: 1 },
+  happy_tuck: { sheet: "96", col: 3, row: 0, cols: 8, rows: 1 },
+  walk_a: { sheet: "96", col: 4, row: 0, cols: 8, rows: 1 },
+  walk_b: { sheet: "96", col: 5, row: 0, cols: 8, rows: 1 },
+  happy_three_quarter: { sheet: "96", col: 6, row: 0, cols: 8, rows: 1 },
+  happy_half: { sheet: "96", col: 7, row: 0, cols: 8, rows: 1 },
   mild_normal: { sheet: "288", col: 0, row: 0, cols: 3, rows: 2 },
   mild_blink: { sheet: "288", col: 1, row: 0, cols: 3, rows: 2 },
   worried_normal: { sheet: "288", col: 2, row: 0, cols: 3, rows: 2 },
@@ -36,6 +40,17 @@ export const ATLAS_FRAMES: Record<CapaPoseId, AtlasFrameSpec> = {
   empty_normal: { sheet: "288", col: 1, row: 1, cols: 3, rows: 2 },
   empty_blink: { sheet: "288", col: 2, row: 1, cols: 3, rows: 2 },
 };
+
+// Smooth 4-stage eased blink for happy (0-25%): gentle close, warm hold, slower ease-out open (~470ms total)
+export const HAPPY_BLINK_SEQUENCE: ReadonlyArray<
+  readonly [pose: CapaPoseId, ms: number]
+> = [
+  ["happy_three_quarter", 65],
+  ["happy_half", 70],
+  ["happy_blink", 160],
+  ["happy_half", 80],
+  ["happy_three_quarter", 95],
+];
 
 export const CAPA_STATE_LABELS: Record<CapaMoodState, string> = {
   happy: "Vui vẻ",

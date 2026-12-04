@@ -9,12 +9,14 @@ const srcDir = process.env.CAPA_SRC_DIR || DEFAULT_SRC;
 const outDir = path.resolve(__dirname, "../public/capa");
 
 const FRAMES_96 = [
-  "capybara-happy-user-design-v3-normal.png",
-  "capybara-happy-user-design-v3-happy.png",
+  "capybara-happy-blink-transition-v2-open.png",
+  "capybara-happy-blink-transition-v2-closed.png",
   "capybara-happy-user-design-v3-crouch.png",
   "capybara-happy-tuck-outward-fuller-v2-96.png",
   "pixel-walk-a-96.png",
   "pixel-walk-b-96.png",
+  "capybara-happy-blink-transition-v2-threeQuarter.png",
+  "capybara-happy-blink-transition-v2-half.png",
 ];
 
 const FRAMES_288 = [
@@ -37,7 +39,7 @@ async function main() {
   const sheet96Path = path.join(outDir, "capa-sheet-96.webp");
   const info96 = await sharp({
     create: {
-      width: 96 * 6,
+      width: 96 * FRAMES_96.length,
       height: 96,
       channels: 4,
       background: { r: 0, g: 0, b: 0, alpha: 0 },

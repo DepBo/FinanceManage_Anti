@@ -234,7 +234,7 @@ export class CapaController {
           this.setFrame(poses.normal, this.baseState);
           this.scheduleBlink();
         }
-      }, 100);
+      }, 170);
     }, delay);
   }
 

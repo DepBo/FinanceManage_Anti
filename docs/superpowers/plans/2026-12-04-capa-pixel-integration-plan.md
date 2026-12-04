@@ -114,6 +114,29 @@
 
 ---
 
+## Việc để sau: Mắt tròn cho ba trạng thái còn lại (2026-12-04)
+
+- [x] **Vui nhẹ:** đổi sang mắt tròn có vệt sáng; giữ khung nhắm mắt đã duyệt, màu sắc, viền ngoài, chiều cao và tương tác. Chỉ thay pixel trong hai vùng mắt trên khung mở mắt (2026-12-04).
+- [ ] **Lo lắng và Ví gần cạn:** đổi sang mắt tròn theo hướng đã xem thử; để sau.
+- Giữ chân mày, miệng và biểu cảm riêng của từng trạng thái; giữ màu sắc, chiều cao hiển thị hiện tại, tư thế và tương tác.
+- Giữ vệt sáng cân đối trong hai mắt và các vệt sáng so le trên má hồng.
+- Khi triển khai, cập nhật cả khung mở mắt và các khung chớp mắt, kiểm tra chuyển khung không rung hoặc biến dạng; đóng gói lại atlas và đổi phiên bản cache.
+- Ảnh tham khảo: `C:/Users/Acer/.codex/generated_images/01a23a37-c517-7583-a596-7bf5378266d6/exec-d184b2c6-fa9f-4826-969e-cc25ab330683.png`.
+
+## Việc để sau: Xử lý viền trắng còn sót quanh Capa (2026-12-04)
+
+- [ ] Người dùng phát hiện viền trắng/nhạt còn sót quanh model Capa khi chuyển sang nền sáng; ghi nhận để sửa sau, chưa chỉnh asset hoặc code.
+- Ảnh báo lỗi: `C:/Users/Acer/AppData/Local/Temp/codex-clipboard-399647ce-09e3-4ea7-b3af-6373f7f2ddb0.png` (ảnh đính kèm đang hiển thị trên nền tối; cần kiểm tra lại cả hai chế độ khi xử lý).
+- Khi sửa, kiểm tra alpha, pixel mép ảnh nguồn và atlas để xác định nguyên nhân; làm sạch viền sót nhưng giữ viền nâu, nét pixel và các vệt sáng bên trong nhân vật.
+- Kiểm tra đủ bốn model và các khung chớp mắt/nhảy/di chuyển trên nền sáng và tối, ở kích thước nhỏ, mặc định và lớn. Đóng gói lại atlas và cập nhật phiên bản cache nếu thay đổi asset.
+
+## Optional — Đồng bộ viền ngoài của Vui vẻ (2026-12-04)
+
+- [ ] **Optional, tạm hoãn:** Cân nhắc đồng bộ độ đậm/màu và độ dày đường viền bao ngoài toàn thân của Vui vẻ với ba model còn lại. Người dùng nhận thấy viền ngoài Vui vẻ đậm hơn Vui nhẹ, cả khi đứng và nhảy.
+- Chỉ xét đường bao ngoài nhân vật; không dùng nét mắt, miệng hoặc các nét nội bộ để đánh giá. Khi thực hiện, đối chiếu ở cùng kích thước hiển thị và trên cả nền sáng/tối, giữ chiều cao và tỷ lệ hiện tại.
+- Đây là tùy chọn chỉnh thẩm mỹ, không phải yêu cầu bắt buộc hay việc cần làm ngay. Chưa chỉnh asset hoặc code.
+- Ảnh đối chiếu: `C:/Users/Acer/AppData/Local/Temp/codex-clipboard-547da54d-ed80-4bc3-ba17-f8458238cfb1.png`, `C:/Users/Acer/AppData/Local/Temp/codex-clipboard-2473f803-8bf8-431a-bb95-096e532d1d02.png`, `C:/Users/Acer/AppData/Local/Temp/codex-clipboard-37b9d481-644c-4bd3-9873-c3cbf497dab8.png`.
+
 ## Task 5: Đo Kiểm Chứng Thực Tế Trên Web Thật (`next start`) & Thiết Bị Yếu
 
 **Files:**

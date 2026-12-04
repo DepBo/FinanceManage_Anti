@@ -56,7 +56,9 @@ async function main() {
     .toFile(sheet96Path);
 
   const comp288 = FRAMES_288.map((file, i) => ({
-    input: path.join(srcDir, file),
+    input: i < 2
+      ? path.resolve(__dirname, `../assets/capa/mild/round-eyes-${i === 0 ? "normal" : "blink"}.png`)
+      : path.join(srcDir, file),
     left: (i % 3) * 288,
     top: Math.floor(i / 3) * 288,
   }));

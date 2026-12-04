@@ -4,6 +4,7 @@ import { memo, useEffect, useRef } from "react";
 import { EyeOff, SlidersHorizontal } from "lucide-react";
 import { CapaController } from "@/lib/capa-engine";
 import { CAPA_SIZE_LIMITS } from "@/lib/capa-state";
+import { CAPA_ATLAS_SOURCES } from "@/lib/capa-atlas.generated";
 import "./capa-companion.css";
 
 export interface CapaCompanionProps {
@@ -131,7 +132,7 @@ export const CapaCompanion = memo(function CapaCompanion({
               <img
                 ref={atlas96Ref}
                 className="capa-atlas capa-atlas-96"
-                src="/capa/capa-sheet-96.webp"
+                src={CAPA_ATLAS_SOURCES["96"]}
                 alt="Capa Vui vẻ"
                 draggable={false}
                 decoding="async"
@@ -140,7 +141,7 @@ export const CapaCompanion = memo(function CapaCompanion({
               <img
                 ref={atlas288Ref}
                 className="capa-atlas capa-atlas-288"
-                src="/capa/capa-sheet-288.webp"
+                src={CAPA_ATLAS_SOURCES["288"]}
                 alt=""
                 aria-hidden="true"
                 draggable={false}

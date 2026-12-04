@@ -58,7 +58,9 @@ async function main() {
   const comp288 = FRAMES_288.map((file, i) => ({
     input: i < 2
       ? path.resolve(__dirname, `../assets/capa/mild/round-eyes-${i === 0 ? "normal" : "blink"}.png`)
-      : path.join(srcDir, file),
+      : i < 4
+        ? path.resolve(__dirname, `../assets/capa/worried/round-eyes-${i === 2 ? "normal" : "blink"}.png`)
+        : path.join(srcDir, file),
     left: (i % 3) * 288,
     top: Math.floor(i / 3) * 288,
   }));

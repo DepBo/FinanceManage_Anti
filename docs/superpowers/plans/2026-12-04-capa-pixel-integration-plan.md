@@ -117,7 +117,8 @@
 ## Việc để sau: Mắt tròn cho ba trạng thái còn lại (2026-12-04)
 
 - [x] **Vui nhẹ:** đổi sang mắt tròn có vệt sáng; giữ khung nhắm mắt đã duyệt, màu sắc, viền ngoài, chiều cao và tương tác. Chỉ thay pixel trong hai vùng mắt trên khung mở mắt (2026-12-04).
-- [ ] **Lo lắng và Ví gần cạn:** đổi sang mắt tròn theo hướng đã xem thử; để sau.
+- [x] **Lo lắng:** đổi sang mắt tròn có vệt sáng; chỉ thay hai vùng mắt trên khung mở mắt, giữ khung nhắm mắt đã duyệt, chân mày, miệng, giọt mồ hôi, viền ngoài và kích thước (2026-12-04).
+- [ ] **Ví gần cạn:** đổi sang mắt tròn theo hướng đã xem thử; để sau.
 - Giữ chân mày, miệng và biểu cảm riêng của từng trạng thái; giữ màu sắc, chiều cao hiển thị hiện tại, tư thế và tương tác.
 - Giữ vệt sáng cân đối trong hai mắt và các vệt sáng so le trên má hồng.
 - Khi triển khai, cập nhật cả khung mở mắt và các khung chớp mắt, kiểm tra chuyển khung không rung hoặc biến dạng; đóng gói lại atlas và đổi phiên bản cache.

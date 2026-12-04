@@ -128,7 +128,7 @@
 
 ## Việc để sau: Xử lý viền trắng còn sót quanh Capa (2026-12-04)
 
-- [ ] Người dùng phát hiện viền trắng/nhạt còn sót quanh model Capa khi chuyển sang nền sáng; ghi nhận để sửa sau, chưa chỉnh asset hoặc code.
+- [x] Đã sửa viền trắng/nhạt trong ảnh nguồn của Vui nhẹ, Lo lắng và Sắp cạn ví trên cả bốn khung mắt; phục hồi màu nâu tại rìa, bỏ 39 pixel nền thừa ở kẽ tay Sắp cạn ví. Giữ nguyên nội dung bên trong, kích thước và các tương tác. Vui vẻ/đi ngang không có cùng lỗi theo phép kiểm tra rìa, giữ nguyên (2026-12-04).
 - Ảnh báo lỗi: `C:/Users/Acer/AppData/Local/Temp/codex-clipboard-399647ce-09e3-4ea7-b3af-6373f7f2ddb0.png` (ảnh đính kèm đang hiển thị trên nền tối; cần kiểm tra lại cả hai chế độ khi xử lý).
 - Khi sửa, kiểm tra alpha, pixel mép ảnh nguồn và atlas để xác định nguyên nhân; làm sạch viền sót nhưng giữ viền nâu, nét pixel và các vệt sáng bên trong nhân vật.
 - Kiểm tra đủ bốn model và các khung chớp mắt/nhảy/di chuyển trên nền sáng và tối, ở kích thước nhỏ, mặc định và lớn. Đóng gói lại atlas và cập nhật phiên bản cache nếu thay đổi asset.

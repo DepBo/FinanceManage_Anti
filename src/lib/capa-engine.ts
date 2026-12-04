@@ -6,6 +6,7 @@ import {
   CAPA_STATE_POSES,
   HAPPY_BLINK_SEQUENCE,
   MILD_BLINK_SEQUENCE,
+  WORRIED_BLINK_SEQUENCE,
   JUMP_SEQUENCE,
   clamp,
   clampDragOffset,
@@ -229,7 +230,7 @@ export class CapaController {
       this.baseState === "happy" || this.baseState === "mild" ? 3200 : 3600;
     this.idleTimer = window.setTimeout(() => {
       if (this.busy || this.dragging || this.paused) return;
-      if (this.baseState === "happy" || this.baseState === "mild") {
+      if (this.baseState !== "empty") {
         this.runBlinkStep(0);
         return;
       }
@@ -245,11 +246,13 @@ export class CapaController {
   }
 
   private runBlinkStep(index: number) {
-    if (this.busy || this.dragging || this.paused || (this.baseState !== "happy" && this.baseState !== "mild")) {
+    if (this.busy || this.dragging || this.paused || this.baseState === "empty") {
       return;
     }
     const state = this.baseState;
-    const sequence = state === "mild" ? MILD_BLINK_SEQUENCE : HAPPY_BLINK_SEQUENCE;
+    const sequence = state === "worried"
+      ? WORRIED_BLINK_SEQUENCE
+      : state === "mild" ? MILD_BLINK_SEQUENCE : HAPPY_BLINK_SEQUENCE;
     if (index >= sequence.length) {
       this.setFrame(CAPA_STATE_POSES[state].normal, state);
       this.scheduleBlink();

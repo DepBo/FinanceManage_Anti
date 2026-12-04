@@ -29,6 +29,8 @@ const FRAMES_288 = [
   "capybara-almost-empty-96-100-shine-v1-blink.png",
   "mild-three-quarter",
   "mild-half",
+  "worried-three-quarter",
+  "worried-half",
 ];
 
 async function main() {
@@ -62,6 +64,8 @@ async function main() {
       ? path.resolve(__dirname, `../assets/capa/mild/round-eyes-${i === 0 ? "normal" : "blink"}.png`)
       : i < 4
         ? path.resolve(__dirname, `../assets/capa/worried/round-eyes-${i === 2 ? "normal" : "blink"}.png`)
+        : i >= 8
+          ? path.resolve(__dirname, `../assets/capa/worried/round-eyes-${i === 8 ? "three-quarter" : "half"}.png`)
         : i >= 6
           ? path.resolve(__dirname, `../assets/capa/mild/round-eyes-${i === 6 ? "three-quarter" : "half"}.png`)
           : path.join(srcDir, file),
@@ -72,7 +76,7 @@ async function main() {
   const info288 = await sharp({
     create: {
       width: 288 * 3,
-      height: 288 * 3,
+      height: 288 * 4,
       channels: 4,
       background: { r: 0, g: 0, b: 0, alpha: 0 },
     },

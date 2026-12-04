@@ -22,7 +22,7 @@ describe("Capa atlas cache consistency", () => {
     }
   });
 
-  it("fits every frame into a full-size atlas cell, including the new mild blink row", async () => {
+  it("fits every frame into a full-size atlas cell, including both expanded blink sequences", async () => {
     for (const sheet of ["96", "288"] as const) {
       const image = await sharp(resolve(`public/capa/capa-sheet-${sheet}.webp`)).metadata();
       for (const frame of Object.values(ATLAS_FRAMES).filter(f => f.sheet === sheet)) {
@@ -31,7 +31,7 @@ describe("Capa atlas cache consistency", () => {
       }
     }
     const css = readFileSync(resolve("src/components/capa/capa-companion.css"), "utf8");
-    expect(css).toMatch(/\.capa-atlas-288\s*\{[^}]*height:\s*300%/);
+    expect(css).toMatch(/\.capa-atlas-288\s*\{[^}]*height:\s*400%/);
   });
 
   it("keeps the clipping width consistent with the frame map", () => {

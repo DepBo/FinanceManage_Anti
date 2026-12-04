@@ -9,7 +9,8 @@ aligned to the open-eye centers; every pixel outside the two 17×17 eye boxes
 
 Blink timing is 65/70/160/80/95ms through three-quarter, half, closed, half,
 three-quarter, followed by normal. Idle pause is 3200ms. The 288px atlas now
-has three rows; CSS and frame metadata must match that geometry.
+has four rows after the Worried animation update; CSS and frame metadata must
+match that geometry.
 
 Eye artwork was edited with the built-in image generation tool, then composited
 onto the original sprite. Prompt: replace the two narrow vertical eyes with

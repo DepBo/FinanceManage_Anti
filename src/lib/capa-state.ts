@@ -11,6 +11,8 @@ export type CapaPoseId =
   | "walk_b"
   | "mild_normal"
   | "mild_blink"
+  | "mild_three_quarter"
+  | "mild_half"
   | "worried_normal"
   | "worried_blink"
   | "empty_normal"
@@ -33,12 +35,14 @@ export const ATLAS_FRAMES: Record<CapaPoseId, AtlasFrameSpec> = {
   walk_b: { sheet: "96", col: 5, row: 0, cols: 8, rows: 1 },
   happy_three_quarter: { sheet: "96", col: 6, row: 0, cols: 8, rows: 1 },
   happy_half: { sheet: "96", col: 7, row: 0, cols: 8, rows: 1 },
-  mild_normal: { sheet: "288", col: 0, row: 0, cols: 3, rows: 2 },
-  mild_blink: { sheet: "288", col: 1, row: 0, cols: 3, rows: 2 },
-  worried_normal: { sheet: "288", col: 2, row: 0, cols: 3, rows: 2 },
-  worried_blink: { sheet: "288", col: 0, row: 1, cols: 3, rows: 2 },
-  empty_normal: { sheet: "288", col: 1, row: 1, cols: 3, rows: 2 },
-  empty_blink: { sheet: "288", col: 2, row: 1, cols: 3, rows: 2 },
+  mild_normal: { sheet: "288", col: 0, row: 0, cols: 3, rows: 3 },
+  mild_blink: { sheet: "288", col: 1, row: 0, cols: 3, rows: 3 },
+  mild_three_quarter: { sheet: "288", col: 0, row: 2, cols: 3, rows: 3 },
+  mild_half: { sheet: "288", col: 1, row: 2, cols: 3, rows: 3 },
+  worried_normal: { sheet: "288", col: 2, row: 0, cols: 3, rows: 3 },
+  worried_blink: { sheet: "288", col: 0, row: 1, cols: 3, rows: 3 },
+  empty_normal: { sheet: "288", col: 1, row: 1, cols: 3, rows: 3 },
+  empty_blink: { sheet: "288", col: 2, row: 1, cols: 3, rows: 3 },
 };
 
 // Smooth 4-stage eased blink for happy (0-25%): gentle close, warm hold, slower ease-out open (~470ms total)
@@ -50,6 +54,14 @@ export const HAPPY_BLINK_SEQUENCE: ReadonlyArray<
   ["happy_blink", 160],
   ["happy_half", 80],
   ["happy_three_quarter", 95],
+];
+
+export const MILD_BLINK_SEQUENCE: ReadonlyArray<readonly [pose: CapaPoseId, ms: number]> = [
+  ["mild_three_quarter", 65],
+  ["mild_half", 70],
+  ["mild_blink", 160],
+  ["mild_half", 80],
+  ["mild_three_quarter", 95],
 ];
 
 export const CAPA_STATE_LABELS: Record<CapaMoodState, string> = {

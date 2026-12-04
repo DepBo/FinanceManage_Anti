@@ -116,7 +116,9 @@
 
 ## Việc để sau: Mắt tròn cho ba trạng thái còn lại (2026-12-04)
 
-- [x] **Vui nhẹ:** đổi sang mắt tròn có vệt sáng; giữ khung nhắm mắt đã duyệt, màu sắc, viền ngoài, chiều cao và tương tác. Chỉ thay pixel trong hai vùng mắt trên khung mở mắt (2026-12-04).
+- [x] **Vui nhẹ:** đổi sang mắt tròn có vệt sáng; giữ màu sắc, viền ngoài, chiều cao và tương tác. Khung nhắm mắt được làm lại cùng animation ở mục bên dưới (2026-12-04).
+- [x] **Animation Vui nhẹ:** làm lại khung khép 1/4, khép 1/2 và nhắm hoàn toàn từ mắt tròn; mở lại theo thứ tự ngược, tổng chớp 470ms, nghỉ 3200ms. Giữ nguyên thân, viền, kích thước và tương tác; mở rộng atlas và cập nhật cache (2026-12-04).
+- [ ] **Animation Lo lắng:** làm lại các khung chớp theo mắt tròn sau khi xong Vui nhẹ; hiện còn dùng khung nhắm mắt cũ.
 - [x] **Lo lắng:** đổi sang mắt tròn có vệt sáng; chỉ thay hai vùng mắt trên khung mở mắt, giữ khung nhắm mắt đã duyệt, chân mày, miệng, giọt mồ hôi, viền ngoài và kích thước (2026-12-04).
 - [ ] **Ví gần cạn:** đổi sang mắt tròn theo hướng đã xem thử; để sau.
 - Giữ chân mày, miệng và biểu cảm riêng của từng trạng thái; giữ màu sắc, chiều cao hiển thị hiện tại, tư thế và tương tác.

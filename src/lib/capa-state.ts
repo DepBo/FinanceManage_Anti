@@ -18,6 +18,8 @@ export type CapaPoseId =
   | "worried_three_quarter"
   | "worried_half"
   | "empty_normal"
+  | "empty_three_quarter"
+  | "empty_half"
   | "empty_blink";
 
 export interface AtlasFrameSpec {
@@ -46,6 +48,8 @@ export const ATLAS_FRAMES: Record<CapaPoseId, AtlasFrameSpec> = {
   worried_three_quarter: { sheet: "288", col: 2, row: 2, cols: 3, rows: 4 },
   worried_half: { sheet: "288", col: 0, row: 3, cols: 3, rows: 4 },
   empty_normal: { sheet: "288", col: 1, row: 1, cols: 3, rows: 4 },
+  empty_three_quarter: { sheet: "288", col: 1, row: 3, cols: 3, rows: 4 },
+  empty_half: { sheet: "288", col: 2, row: 3, cols: 3, rows: 4 },
   empty_blink: { sheet: "288", col: 2, row: 1, cols: 3, rows: 4 },
 };
 
@@ -74,6 +78,14 @@ export const WORRIED_BLINK_SEQUENCE: ReadonlyArray<readonly [pose: CapaPoseId, m
   ["worried_blink", 160],
   ["worried_half", 80],
   ["worried_three_quarter", 95],
+];
+
+export const EMPTY_BLINK_SEQUENCE: ReadonlyArray<readonly [pose: CapaPoseId, ms: number]> = [
+  ["empty_three_quarter", 65],
+  ["empty_half", 70],
+  ["empty_blink", 160],
+  ["empty_half", 80],
+  ["empty_three_quarter", 95],
 ];
 
 export const CAPA_STATE_LABELS: Record<CapaMoodState, string> = {

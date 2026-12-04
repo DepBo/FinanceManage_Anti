@@ -120,7 +120,7 @@
 - [x] **Animation Vui nhẹ:** làm lại khung khép 1/4, khép 1/2 và nhắm hoàn toàn từ mắt tròn; mở lại theo thứ tự ngược, tổng chớp 470ms, nghỉ 3200ms. Giữ nguyên thân, viền, kích thước và tương tác; mở rộng atlas và cập nhật cache (2026-12-04).
 - [x] **Animation Lo lắng:** làm lại khung khép nhẹ, khép nửa và nhắm hoàn toàn theo mắt tròn; mở lại theo thứ tự ngược, tổng chớp 470ms, nghỉ 3600ms. Giữ nguyên chân mày, miệng, giọt mồ hôi, thân và viền ngoài; atlas mở rộng bốn hàng, cập nhật cache (2026-12-04).
 - [x] **Lo lắng:** đổi sang mắt tròn có vệt sáng và làm lại animation chớp mắt; giữ chân mày, miệng, giọt mồ hôi, viền ngoài và kích thước (2026-12-04).
-- [ ] **Ví gần cạn:** đổi sang mắt tròn theo hướng đã xem thử; để sau.
+- [x] **Ví gần cạn / Sắp cạn ví:** đổi sang mắt tròn có vệt sáng và làm lại animation 4 tư thế mắt (mở, khép nhẹ, khép nửa, nhắm), chớp 470ms, nghỉ 3600ms. Giữ tai cụp, chân mày, miệng run, ví một đồng, màu sắc, viền và kích thước; chỉ sửa hai vùng mắt (2026-12-04).
 - Giữ chân mày, miệng và biểu cảm riêng của từng trạng thái; giữ màu sắc, chiều cao hiển thị hiện tại, tư thế và tương tác.
 - Giữ vệt sáng cân đối trong hai mắt và các vệt sáng so le trên má hồng.
 - Khi triển khai, cập nhật cả khung mở mắt và các khung chớp mắt, kiểm tra chuyển khung không rung hoặc biến dạng; đóng gói lại atlas và đổi phiên bản cache.

@@ -31,6 +31,8 @@ const FRAMES_288 = [
   "mild-half",
   "worried-three-quarter",
   "worried-half",
+  "empty-three-quarter",
+  "empty-half",
 ];
 
 async function main() {
@@ -64,11 +66,13 @@ async function main() {
       ? path.resolve(__dirname, `../assets/capa/mild/round-eyes-${i === 0 ? "normal" : "blink"}.png`)
       : i < 4
         ? path.resolve(__dirname, `../assets/capa/worried/round-eyes-${i === 2 ? "normal" : "blink"}.png`)
+        : i >= 10
+          ? path.resolve(__dirname, `../assets/capa/empty/round-eyes-${i === 10 ? "three-quarter" : "half"}.png`)
         : i >= 8
           ? path.resolve(__dirname, `../assets/capa/worried/round-eyes-${i === 8 ? "three-quarter" : "half"}.png`)
         : i >= 6
           ? path.resolve(__dirname, `../assets/capa/mild/round-eyes-${i === 6 ? "three-quarter" : "half"}.png`)
-          : path.join(srcDir, file),
+          : path.resolve(__dirname, `../assets/capa/empty/round-eyes-${i === 4 ? "normal" : "blink"}.png`),
     left: (i % 3) * 288,
     top: Math.floor(i / 3) * 288,
   }));

@@ -3,8 +3,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ATLAS_FRAMES } from "@/lib/capa-state";
+import sharp from "sharp";
 
 describe("Capa atlas cache consistency", () => {
+  it("packs all eight happy/walking cells at 288px without changing their map", async () => {
+    const image = await sharp(resolve("public/capa/capa-sheet-96.webp")).metadata();
+    expect(image.width).toBe(8 * 288);
+    expect(image.height).toBe(288);
+  });
+
   it("versions immutable image URLs by their actual content", async () => {
     const { CAPA_ATLAS_SOURCES } = await import("@/lib/capa-atlas.generated");
     for (const sheet of ["96", "288"] as const) {

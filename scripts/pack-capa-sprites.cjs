@@ -32,16 +32,21 @@ const FRAMES_288 = [
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });
 
-  const comp96 = FRAMES_96.map((file, i) => ({
-    input: path.join(srcDir, file),
-    left: i * 96,
+  // Keep the existing eight-column frame map, with finer 288px happy artwork.
+  // Side-view walking poses retain their approved pixel design.
+  const happyFiles = ["open", "closed", "crouch", "tuck", null, null, "three-quarter", "half"];
+  const comp96 = await Promise.all(FRAMES_96.map(async (file, i) => ({
+    input: await sharp(happyFiles[i]
+      ? path.resolve(__dirname, `../assets/capa/happy/${happyFiles[i]}.png`)
+      : path.join(srcDir, file)).resize(288, 288, { kernel: "nearest" }).toBuffer(),
+    left: i * 288,
     top: 0,
-  }));
+  })));
   const sheet96Path = path.join(outDir, "capa-sheet-96.webp");
   const info96 = await sharp({
     create: {
-      width: 96 * FRAMES_96.length,
-      height: 96,
+      width: 288 * FRAMES_96.length,
+      height: 288,
       channels: 4,
       background: { r: 0, g: 0, b: 0, alpha: 0 },
     },

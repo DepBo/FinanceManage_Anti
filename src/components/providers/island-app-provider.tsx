@@ -38,9 +38,11 @@ interface IslandAppContextValue {
   setCached: <T>(key: string, value: T) => void;
   invalidatePrefix: (prefix: string) => void;
   theme: "light" | "dark";
+  themeHydrated: boolean;
   toggleTheme: () => void;
   capaVisible: boolean;
   setCapaVisible: (visible: boolean) => void;
+  isModalOpen: boolean;
   registerOpenModal: () => () => void;
 }
 
@@ -53,6 +55,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   const [revokedNotice, setRevokedNotice] = useState<string | null>(null);
   const [pendingRecoveryCode, setPendingRecoveryCode] = useState<string | null>(null);
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [themeHydrated, setThemeHydrated] = useState(false);
   const [capaVisible, setCapaVisibleState] = useState(true);
   const [capaSpentPercent, setCapaSpentPercent] = useState(0);
   const [openModalCount, setOpenModalCount] = useState(0);
@@ -71,6 +74,8 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       }
     } catch {
       // ignore storage errors
+    } finally {
+      setThemeHydrated(true);
     }
   }, []);
 
@@ -202,9 +207,11 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       setCached,
       invalidatePrefix,
       theme,
+      themeHydrated,
       toggleTheme,
       capaVisible,
       setCapaVisible,
+      isModalOpen: openModalCount > 0,
       registerOpenModal,
     }),
     [
@@ -218,9 +225,11 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       setCached,
       invalidatePrefix,
       theme,
+      themeHydrated,
       toggleTheme,
       capaVisible,
       setCapaVisible,
+      openModalCount,
       registerOpenModal,
     ]
   );

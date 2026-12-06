@@ -8,6 +8,7 @@ import { useIslandApp } from "@/components/providers/island-app-provider";
 
 interface IslandShellProps {
   displayName: string;
+  rightRail?: ReactNode;
   children: ReactNode;
 }
 
@@ -18,13 +19,17 @@ const NAV_ITEMS = [
   { href: "/settings", label: "Thiết bị", icon: ShieldCheck },
 ] as const;
 
-export function IslandShell({ displayName, children }: IslandShellProps) {
+export function IslandShell({ displayName, rightRail, children }: IslandShellProps) {
   const pathname = usePathname();
   const { theme, toggleTheme, capaVisible, setCapaVisible } = useIslandApp();
 
   return (
     <div className="min-h-screen pb-24 md:pb-10">
-      <div className="mx-auto flex max-w-5xl flex-col md:flex-row md:gap-6 md:px-6 md:pt-6">
+      <div
+        className={`mx-auto flex flex-col md:flex-row md:gap-6 md:px-6 md:pt-6 ${
+          rightRail ? "max-w-5xl xl:max-w-[1320px]" : "max-w-5xl"
+        }`}
+      >
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-4">
           <div className="island-card-surface p-4">
@@ -97,40 +102,51 @@ export function IslandShell({ displayName, children }: IslandShellProps) {
           </nav>
         </aside>
 
-        {/* Main Content */}
-        <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-4 md:max-w-none md:px-0 md:pt-0">
-          {/* Mobile Header */}
-          <header className="mb-4 flex items-center justify-between md:hidden">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
-                <img src="/brand-logo.svg" alt="Logo Sổ Đảo Capa" className="h-full w-full object-contain" />
+        {/* Main Content (+ optional Right Companion Rail: sticky at xl >= 1280px, stacked below on < xl) */}
+        <div className="flex min-w-0 flex-1 flex-col xl:flex-row xl:items-start xl:gap-6">
+          <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-4 md:max-w-none md:px-0 md:pt-0 xl:min-w-0">
+            {/* Mobile Header */}
+            <header className="mb-4 flex items-center justify-between md:hidden">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
+                  <img src="/brand-logo.svg" alt="Logo Sổ Đảo Capa" className="h-full w-full object-contain" />
+                </div>
+                <div>
+                  <p className="whitespace-nowrap font-display text-lg font-extrabold leading-none text-island-bark">
+                    Sổ Đảo Capa
+                  </p>
+                  <p className="mt-0.5 text-xs font-bold text-island-bark-muted">
+                    Chào {displayName}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="whitespace-nowrap font-display text-lg font-extrabold leading-none text-island-bark">
-                  Sổ Đảo Capa
-                </p>
-                <p className="mt-0.5 text-xs font-bold text-island-bark-muted">
-                  Chào {displayName}
-                </p>
-              </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Chuyển sang Đảo sáng" : "Chuyển sang Đảo Đêm"}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_3px_0_var(--island-border)]"
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Chuyển sang Đảo sáng" : "Chuyển sang Đảo Đêm"}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_3px_0_var(--island-border)]"
+              >
+                {theme === "dark" ? (
+                  <Sun className="h-5 w-5 text-island-honey" />
+                ) : (
+                  <Moon className="h-5 w-5" />
+                )}
+              </button>
+            </header>
+
+            {children}
+          </main>
+
+          {rightRail ? (
+            <aside
+              aria-label="Đảo và chuỗi ghi sổ"
+              className="mx-auto mt-5 w-full max-w-xl px-4 md:mx-0 md:max-w-none md:px-0 xl:mt-0 xl:w-[328px] xl:shrink-0 2xl:w-[340px]"
             >
-              {theme === "dark" ? (
-                <Sun className="h-5 w-5 text-island-honey" />
-              ) : (
-                <Moon className="h-5 w-5" />
-              )}
-            </button>
-          </header>
-
-          {children}
-        </main>
+              <div className="xl:sticky xl:top-6">{rightRail}</div>
+            </aside>
+          ) : null}
+        </div>
       </div>
 
       {/* Mobile Bottom Navigation */}

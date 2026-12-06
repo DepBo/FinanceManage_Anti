@@ -15,6 +15,7 @@ import {
   type CategoryOption,
 } from "@/components/ledger/transaction-composer-modal";
 import { TransactionList } from "@/components/ledger/transaction-list";
+import { IslandCompanionRail } from "@/components/island/island-companion-rail";
 import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
@@ -61,11 +62,24 @@ export function HomeLedgerApp() {
     getCached,
     setCached,
     invalidatePrefix,
+    theme,
+    themeHydrated,
+    isModalOpen,
   } = useIslandApp();
 
-  const today = getTodayDate();
+  const [today, setToday] = useState<string>(() => getTodayDate());
   const currentWeekStart = getWeekStartMonday(today);
   const [weekStart, setWeekStart] = useState<string>(currentWeekStart);
+
+  useEffect(() => {
+    const syncToday = () => {
+      if (document.hidden) return;
+      const next = getTodayDate();
+      setToday((prev) => (prev === next ? prev : next));
+    };
+    document.addEventListener("visibilitychange", syncToday);
+    return () => document.removeEventListener("visibilitychange", syncToday);
+  }, []);
 
   const cacheKey = `week:${weekStart}`;
   const [weekSummary, setWeekSummary] = useState<WeekSummary | null>(
@@ -224,6 +238,34 @@ export function HomeLedgerApp() {
     setComposerOpen(true);
   }, []);
 
+  const rightRail = useMemo(() => {
+    if (!me) return null;
+    if (!weekSummary) {
+      return (
+        <div className="space-y-4">
+          <div className="island-card-surface overflow-hidden">
+            <div className="aspect-[16/10] w-full bg-island-sand/70" />
+            <div className="space-y-3 p-4">
+              <div className="h-16 rounded-[18px] bg-island-sand/60" />
+              <div className="h-14 rounded-[16px] bg-island-sand/50" />
+            </div>
+          </div>
+          <div className="island-card-surface h-28 bg-island-card" />
+        </div>
+      );
+    }
+    return (
+      <IslandCompanionRail
+        summary={weekSummary}
+        displayName={me.ledger.displayName}
+        today={today}
+        theme={theme}
+        themeHydrated={themeHydrated}
+        isModalOpen={isModalOpen}
+      />
+    );
+  }, [me, weekSummary, today, theme, themeHydrated, isModalOpen]);
+
   if (loadingMe) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
@@ -241,7 +283,7 @@ export function HomeLedgerApp() {
   }
 
   return (
-    <IslandShell displayName={me.ledger.displayName}>
+    <IslandShell displayName={me.ledger.displayName} rightRail={rightRail}>
       <div className="space-y-4">
         {errorBanner ? (
           <IslandCard variant="honey" padding="sm">

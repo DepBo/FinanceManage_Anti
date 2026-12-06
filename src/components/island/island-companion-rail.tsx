@@ -2,6 +2,17 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Check,
+  CloudRain,
+  CloudSun,
+  Flower2,
+  Moon,
+  Sparkles,
+  Sprout,
+  Star,
+  Sunset,
+} from "lucide-react";
+import {
   ISLAND_ASSET_HEIGHT,
   ISLAND_ASSET_WIDTH,
 } from "@/lib/island-assets.generated";
@@ -9,6 +20,7 @@ import {
   computeIslandCompanion,
   computeWeeklyStreak,
   type IslandAllowanceInfo,
+  type IslandPillIcon,
 } from "@/lib/island-companion";
 import type { WeekSummary } from "@/lib/weeks";
 import "./island-companion.css";
@@ -49,6 +61,30 @@ const FIREFLIES = [
   { left: "54%", top: "68%", delay: "2.1s" },
   { left: "84%", top: "42%", delay: "1.2s" },
 ] as const;
+
+function renderPillIcon(icon: IslandPillIcon, dark: boolean) {
+  const cls = "h-3.5 w-3.5 shrink-0";
+  switch (icon) {
+    case "flower":
+      return <Flower2 aria-hidden="true" className={`${cls} text-[#E26584]`} strokeWidth={2.4} />;
+    case "cloud-sun":
+      return <CloudSun aria-hidden="true" className={`${cls} text-[#D98B1C]`} strokeWidth={2.3} />;
+    case "sunset":
+      return <Sunset aria-hidden="true" className={`${cls} text-[#D96B27]`} strokeWidth={2.3} />;
+    case "cloud-rain":
+      return (
+        <CloudRain
+          aria-hidden="true"
+          className={`${cls} ${dark ? "text-[#8EC5EC]" : "text-[#4A86B5]"}`}
+          strokeWidth={2.3}
+        />
+      );
+    case "moon":
+      return <Moon aria-hidden="true" className={`${cls} text-[#FFD54F]`} strokeWidth={2.3} />;
+    case "sparkles":
+      return <Sparkles aria-hidden="true" className={`${cls} text-[#FFD54F]`} strokeWidth={2.3} />;
+  }
+}
 
 function getAllowanceBadgeClasses(
   tone: IslandAllowanceInfo["badgeTone"],
@@ -291,13 +327,14 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
           {/* Mood Pill */}
           <div className="absolute left-3 top-3">
             <span
-              className={`inline-flex items-center rounded-full border-2 px-3 py-1 text-[11px] font-extrabold shadow-xs ${
+              className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[11px] font-extrabold shadow-xs ${
                 dark
                   ? "border-[#9E8239] bg-[#2A221B]/90 text-[#FFD54F]"
                   : "border-[#D9C8A9] bg-[#FFFDF5]/92 text-island-bark"
               }`}
             >
-              {companion.pillText}
+              {renderPillIcon(companion.pillIcon, dark)}
+              <span>{companion.pillText}</span>
             </span>
           </div>
         </div>
@@ -332,8 +369,9 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
       {/* Card 2: Weekly Streak */}
       <section aria-label="Chuỗi ghi sổ tuần này" className="island-card-surface p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-[12px] font-extrabold uppercase tracking-wide text-island-bark">
-            🌿 Chuỗi ghi sổ tuần này
+          <h2 className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wide text-island-bark">
+            <Sprout aria-hidden="true" className="h-4 w-4 shrink-0 text-island-leaf" strokeWidth={2.4} />
+            <span>Chuỗi ghi sổ tuần này</span>
           </h2>
           <span className="shrink-0 rounded-full bg-island-leaf-soft px-2.5 py-0.5 text-[11px] font-extrabold text-island-leaf">
             {streak.badgeText}
@@ -345,23 +383,19 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
             const isToday = day.state === "today_logged" || day.state === "today_empty";
             let circleClasses =
               "border-2 border-dashed border-island-border text-island-bark-muted";
-            let glyph = "·";
             let statusDesc = "Chưa ghi giao dịch";
 
             if (day.state === "logged") {
               circleClasses =
                 "border-2 border-island-leaf-deep bg-island-leaf text-white";
-              glyph = "✓";
               statusDesc = `Đã ghi ${day.txCount} giao dịch`;
             } else if (day.state === "today_logged") {
               circleClasses =
                 "border-2 border-island-honey-deep bg-island-honey text-[#4B382A]";
-              glyph = "★";
               statusDesc = `Hôm nay, đã ghi ${day.txCount} giao dịch`;
             } else if (day.state === "today_empty") {
               circleClasses =
                 "border-2 border-dashed border-island-honey-deep bg-island-honey-soft text-island-honey-ink";
-              glyph = "•";
               statusDesc = "Hôm nay, chưa ghi giao dịch";
             } else if (day.state === "future") {
               statusDesc = "Ngày sắp tới";
@@ -377,7 +411,15 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
                 <div
                   className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-black ${circleClasses}`}
                 >
-                  {glyph}
+                  {day.state === "logged" ? (
+                    <Check aria-hidden="true" className="h-4 w-4" strokeWidth={3} />
+                  ) : day.state === "today_logged" ? (
+                    <Star aria-hidden="true" className="h-3.5 w-3.5 fill-current" strokeWidth={2.2} />
+                  ) : day.state === "today_empty" ? (
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                  ) : (
+                    <span aria-hidden="true" className="h-1 w-1 rounded-full bg-current opacity-60" />
+                  )}
                 </div>
                 <span
                   className={`text-[10px] ${

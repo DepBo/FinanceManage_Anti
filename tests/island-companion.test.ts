@@ -44,6 +44,7 @@ describe("computeIslandCompanion", () => {
     });
 
     expect(model.tier).toBe("bloom");
+    expect(model.pillIcon).toBe("flower");
     expect(model.imageSrc).toBe(ISLAND_ASSET_URLS.bloom);
     expect(model.spentPercent).toBe(20);
     expect(model.showPetals).toBe(true);
@@ -69,6 +70,7 @@ describe("computeIslandCompanion", () => {
     });
 
     expect(model.tier).toBe("afternoon");
+    expect(model.pillIcon).toBe("cloud-sun");
     expect(model.imageSrc).toBe(ISLAND_ASSET_URLS.afternoon);
     expect(model.allowance.badgeText).toBe("Ổn định");
     expect(model.allowance.badgeTone).toBe("sky");
@@ -124,6 +126,7 @@ describe("computeIslandCompanion", () => {
     });
 
     expect(model.imageSrc).toBe(ISLAND_ASSET_URLS.night);
+    expect(model.pillIcon).toBe("sparkles");
     expect(model.showFireflies).toBe(true);
     expect(model.showPetals).toBe(false);
     expect(model.showRain).toBe(false);

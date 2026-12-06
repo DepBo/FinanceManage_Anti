@@ -5,6 +5,14 @@ import type { WeekSummary, WeekTransactionItem } from "@/lib/weeks";
 
 export type IslandTier = "bloom" | "afternoon" | "sunset" | "rain";
 
+export type IslandPillIcon =
+  | "flower"
+  | "cloud-sun"
+  | "sunset"
+  | "cloud-rain"
+  | "sparkles"
+  | "moon";
+
 export interface IslandAllowanceInfo {
   label: string;
   valueText: string;
@@ -16,6 +24,7 @@ export interface IslandCompanionModel {
   tier: IslandTier;
   imageSrc: string;
   spentPercent: number;
+  pillIcon: IslandPillIcon;
   pillText: string;
   quote: string;
   allowance: IslandAllowanceInfo;
@@ -65,28 +74,28 @@ export function resolveIslandTier(
   return "rain";
 }
 
-function buildPillText(tier: IslandTier, dark: boolean): string {
+function buildPill(tier: IslandTier, dark: boolean): { icon: IslandPillIcon; text: string } {
   if (dark) {
     switch (tier) {
       case "bloom":
-        return "✨ 0–25% • Đảo Đêm yên bình";
+        return { icon: "sparkles", text: "0–25% • Đảo Đêm yên bình" };
       case "afternoon":
-        return "✨ 26–75% • Đảo Đêm êm dịu";
+        return { icon: "sparkles", text: "26–75% • Đảo Đêm êm dịu" };
       case "sunset":
-        return "🌙 76–95% • Đảo Đêm nhắc nhẹ";
+        return { icon: "moon", text: "76–95% • Đảo Đêm nhắc nhẹ" };
       case "rain":
-        return "🌧️ 96–100% • Đêm mưa chạm trần";
+        return { icon: "cloud-rain", text: "96–100% • Đêm mưa chạm trần" };
     }
   }
   switch (tier) {
     case "bloom":
-      return "🌸 0–25% • Sáng trong lành";
+      return { icon: "flower", text: "0–25% • Sáng trong lành" };
     case "afternoon":
-      return "🌤️ 26–75% • Nắng chiều dịu";
+      return { icon: "cloud-sun", text: "26–75% • Nắng chiều dịu" };
     case "sunset":
-      return "🌅 76–95% • Hoàng hôn vàng ấm";
+      return { icon: "sunset", text: "76–95% • Hoàng hôn vàng ấm" };
     case "rain":
-      return "🌧️ 96–100% • Trời mưa nhẹ";
+      return { icon: "cloud-rain", text: "96–100% • Trời mưa nhẹ" };
   }
 }
 
@@ -104,26 +113,26 @@ function buildQuote(params: {
   const name = displayName.trim() || "bạn";
 
   if (totalFunds <= 0 && totalExpense <= 0) {
-    return `Chào ${name}! Đặt số dư đầu tuần để đảo bắt đầu theo dõi định mức mỗi ngày nhé 🌸`;
+    return `Chào ${name}! Đặt số dư đầu tuần để đảo bắt đầu theo dõi định mức mỗi ngày nhé.`;
   }
 
   if (currentBalance < 0 || (totalFunds <= 0 && totalExpense > 0)) {
-    return `Tuần này đã vượt nguồn chi tiêu rồi ${name} ơi — ngoài đảo đang mưa nhẹ, tạm nghỉ tay nhé ☂️`;
+    return `Tuần này đã vượt nguồn chi tiêu rồi ${name} ơi — ngoài đảo đang mưa nhẹ, tạm nghỉ tay nhé.`;
   }
 
   if (isPastWeek) {
-    return `Tuần này ${name} đã chi ${spentPercent}% nguồn tuần, giữ lại được ${formatVnd(currentBalance)} cho đảo 🌿`;
+    return `Tuần này ${name} đã chi ${spentPercent}% nguồn tuần, giữ lại được ${formatVnd(currentBalance)} cho đảo.`;
   }
 
   switch (tier) {
     case "bloom":
-      return `Tuyệt quá ${name} ơi! Mới chi ${spentPercent}% nguồn tuần — trời xanh nắng sớm, đảo đang nở đầy hoa anh đào 🌸`;
+      return `Tuyệt quá ${name} ơi! Mới chi ${spentPercent}% nguồn tuần — trời xanh nắng sớm, đảo đang nở đầy hoa anh đào.`;
     case "afternoon":
-      return `Nhịp chi tiêu đang rất đẹp ở mức ${spentPercent}% — chiều nắng nhẹ gió mát, cứ giữ đều tay nhé 🌤️`;
+      return `Nhịp chi tiêu đang rất đẹp ở mức ${spentPercent}% — chiều nắng nhẹ gió mát, cứ giữ đều tay nhé.`;
     case "sunset":
-      return `Đã chi ${spentPercent}% ngân sách tuần rồi nhé — hoàng hôn xuống rồi, giữ nhẹ tay để khỏi chạm trần 🌅`;
+      return `Đã chi ${spentPercent}% ngân sách tuần rồi nhé — hoàng hôn xuống rồi, giữ nhẹ tay để khỏi chạm trần.`;
     case "rain":
-      return `Tuần này chỉ còn ${formatVnd(currentBalance)} thôi! Ngoài đảo đang mưa nhẹ, hạn chế phát sinh chờ sang tuần mới nhé ☂️`;
+      return `Tuần này chỉ còn ${formatVnd(currentBalance)} thôi! Ngoài đảo đang mưa nhẹ, hạn chế phát sinh chờ sang tuần mới nhé.`;
   }
 }
 
@@ -219,12 +228,14 @@ export function computeIslandCompanion(params: {
   const tier = resolveIslandTier(spentPercent, totalFunds, summary.totalExpense);
   const dark = theme === "dark";
   const isPastWeek = today > summary.weekEnd;
+  const pill = buildPill(tier, dark);
 
   return {
     tier,
     imageSrc: dark ? ISLAND_ASSET_URLS.night : ISLAND_ASSET_URLS[tier],
     spentPercent,
-    pillText: buildPillText(tier, dark),
+    pillIcon: pill.icon,
+    pillText: pill.text,
     quote: buildQuote({
       tier,
       displayName,

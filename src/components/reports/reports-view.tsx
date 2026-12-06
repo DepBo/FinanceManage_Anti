@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from "lucide-reac
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { MoneyText } from "@/components/ui/money-text";
-import { CategoryIcon } from "@/components/ui/category-icon";
+import { CategoryPieChart } from "@/components/reports/category-pie-chart";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp } from "@/components/providers/island-app-provider";
@@ -20,50 +20,7 @@ import {
   shiftWeek,
 } from "@/lib/dates";
 import { formatVnd } from "@/lib/money";
-import type { CategoryBreakdownItem, MonthlyReport, WeeklyReport } from "@/lib/analytics";
-
-function CategoryBars({ items }: { items: CategoryBreakdownItem[] }) {
-  if (items.length === 0) {
-    return (
-      <p className="py-4 text-center text-sm font-semibold text-island-bark-muted">
-        Chưa có khoản chi nào trong kỳ này.
-      </p>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      {items.map((item) => (
-        <div key={item.categoryId} className="space-y-1">
-          <div className="flex items-center justify-between gap-2 text-sm">
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"
-                style={{ backgroundColor: item.color }}
-              >
-                <CategoryIcon name={item.icon} className="h-3.5 w-3.5" />
-              </span>
-              <span className="truncate font-bold text-island-bark">{item.name}</span>
-              <span className="text-xs font-bold text-island-bark-muted">
-                ({item.sharePercent}%)
-              </span>
-            </div>
-            <MoneyText amount={item.total} className="shrink-0 text-sm" />
-          </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-island-sand">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.max(4, item.sharePercent)}%`,
-                backgroundColor: item.color,
-              }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
+import type { MonthlyReport, WeeklyReport } from "@/lib/analytics";
 
 export function ReportsView() {
   const {
@@ -323,7 +280,7 @@ export function ReportsView() {
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">
                 Cơ cấu chi tiêu {formatMonthVi(month)}
               </h2>
-              <CategoryBars items={monthly.expenseByCategory} />
+              <CategoryPieChart items={monthly.expenseByCategory} />
             </IslandCard>
           </>
         ) : null}
@@ -381,7 +338,7 @@ export function ReportsView() {
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">
                 Chi theo danh mục trong tuần
               </h2>
-              <CategoryBars items={weekly.expenseByCategory} />
+              <CategoryPieChart items={weekly.expenseByCategory} />
             </IslandCard>
           </>
         ) : null}

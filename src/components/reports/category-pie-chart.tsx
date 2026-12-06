@@ -11,16 +11,21 @@ interface CategoryPieChartProps {
   items: CategoryBreakdownItem[];
 }
 
-const SIZE = 216;
+const SIZE = 228;
 const CX = SIZE / 2;
 const CY = SIZE / 2;
-const OUTER_R = 86;
-const INNER_R = 52;
-const POP_DISTANCE = 6;
+const PLATE_R = 104;
+const CRUST_R = 84;
+const FILLING_R = 73;
+const POP_DISTANCE = 9;
 
 interface PieSlice {
   item: CategoryBreakdownItem;
-  path: string;
+  crustPath: string;
+  fillingPath: string;
+  glossPath: string;
+  crimps: Array<{ x: number; y: number }>;
+  labelPos: { x: number; y: number } | null;
   popX: number;
   popY: number;
   isFullCircle: boolean;
@@ -33,27 +38,45 @@ function polarToCartesian(cx: number, cy: number, r: number, angleRad: number) {
   };
 }
 
-function buildDonutArcPath(
+function buildWedgePath(
   cx: number,
   cy: number,
-  outerR: number,
-  innerR: number,
+  r: number,
   startAngle: number,
   endAngle: number
 ): string {
   const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
-  const p1 = polarToCartesian(cx, cy, outerR, startAngle);
-  const p2 = polarToCartesian(cx, cy, outerR, endAngle);
-  const p3 = polarToCartesian(cx, cy, innerR, endAngle);
-  const p4 = polarToCartesian(cx, cy, innerR, startAngle);
+  const p1 = polarToCartesian(cx, cy, r, startAngle);
+  const p2 = polarToCartesian(cx, cy, r, endAngle);
 
   return [
-    `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
-    `A ${outerR} ${outerR} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
-    `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
-    `A ${innerR} ${innerR} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+    `M ${cx} ${cy}`,
+    `L ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+    `A ${r} ${r} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
     "Z",
   ].join(" ");
+}
+
+function buildArcPath(
+  cx: number,
+  cy: number,
+  r: number,
+  startAngle: number,
+  endAngle: number
+): string {
+  const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+  const p1 = polarToCartesian(cx, cy, r, startAngle);
+  const p2 = polarToCartesian(cx, cy, r, endAngle);
+  return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+}
+
+function buildCrimps(startAngle: number, endAngle: number): Array<{ x: number; y: number }> {
+  const step = 0.24; // ~14 deg per scalloped crust bump
+  const points: Array<{ x: number; y: number }> = [];
+  for (let a = startAngle + step / 2; a < endAngle - 0.04; a += step) {
+    points.push(polarToCartesian(CX, CY, CRUST_R - 4.5, a));
+  }
+  return points;
 }
 
 export const CategoryPieChart = memo(function CategoryPieChart({
@@ -73,7 +96,11 @@ export const CategoryPieChart = memo(function CategoryPieChart({
         slices: [
           {
             item: valid[0],
-            path: "",
+            crustPath: "",
+            fillingPath: "",
+            glossPath: buildArcPath(CX, CY, FILLING_R - 11, -Math.PI * 0.78, -Math.PI * 0.18),
+            crimps: buildCrimps(0, Math.PI * 2),
+            labelPos: { x: CX, y: CY },
             popX: 0,
             popY: 0,
             isFullCircle: true,
@@ -82,18 +109,27 @@ export const CategoryPieChart = memo(function CategoryPieChart({
       };
     }
 
-    // Start from 12 o'clock (-PI / 2)
     let cursor = -Math.PI / 2;
     const computed: PieSlice[] = valid.map((item) => {
-      const sweep = Math.max(0.06, (item.total / sum) * Math.PI * 2);
+      const sweep = Math.max(0.08, (item.total / sum) * Math.PI * 2);
       const start = cursor;
       const end = cursor + sweep;
       cursor = end;
 
       const mid = (start + end) / 2;
+      const glossPad = Math.min(0.14, sweep * 0.22);
+      const hasGloss = sweep > 0.35;
+      const showLabel = sweep >= 0.48; // >= ~8%
+
       return {
         item,
-        path: buildDonutArcPath(CX, CY, OUTER_R, INNER_R, start, end),
+        crustPath: buildWedgePath(CX, CY, CRUST_R, start, end),
+        fillingPath: buildWedgePath(CX, CY, FILLING_R, start, end),
+        glossPath: hasGloss
+          ? buildArcPath(CX, CY, FILLING_R - 10, start + glossPad, end - glossPad)
+          : "",
+        crimps: buildCrimps(start, end),
+        labelPos: showLabel ? polarToCartesian(CX, CY, FILLING_R * 0.58, mid) : null,
         popX: Number((Math.cos(mid) * POP_DISTANCE).toFixed(2)),
         popY: Number((Math.sin(mid) * POP_DISTANCE).toFixed(2)),
         isFullCircle: false,
@@ -121,44 +157,125 @@ export const CategoryPieChart = memo(function CategoryPieChart({
   };
 
   return (
-    <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[224px_minmax(0,1fr)]">
-      {/* Animal Island Tactile Donut Plate */}
-      <div className="relative mx-auto flex h-[220px] w-[220px] shrink-0 items-center justify-center rounded-full border-2 border-island-border bg-island-sand/50 shadow-[0_4px_0_var(--island-border)]">
-        <svg
-          width={SIZE}
-          height={SIZE}
-          viewBox={`0 0 ${SIZE} ${SIZE}`}
-          role="img"
-          aria-label={`Biểu đồ tròn cơ cấu chi tiêu, tổng ${formatVnd(total)}`}
-          className="overflow-visible"
-        >
-          {/* Decorative stitched outer ring */}
-          <circle
-            cx={CX}
-            cy={CY}
-            r={OUTER_R + 10}
-            fill="none"
-            stroke="var(--island-border)"
-            strokeWidth={1.75}
-            strokeDasharray="4 5"
-            opacity={0.85}
-          />
+    <div className="grid grid-cols-1 items-center gap-5 sm:grid-cols-[240px_minmax(0,1fr)]">
+      {/* Animal Island Baked Pie on Ceramic Plate */}
+      <div className="flex flex-col items-center gap-2.5">
+        <div className="relative flex h-[228px] w-[228px] shrink-0 items-center justify-center">
+          <svg
+            width={SIZE}
+            height={SIZE}
+            viewBox={`0 0 ${SIZE} ${SIZE}`}
+            role="img"
+            aria-label={`Bánh pie cơ cấu chi tiêu, tổng ${formatVnd(total)}`}
+            className="overflow-visible"
+          >
+            {/* Soft shadow under the ceramic plate */}
+            <circle cx={CX} cy={CY + 5} r={PLATE_R} fill="var(--island-border)" opacity={0.55} />
 
-          {slices.map((slice) => {
-            const isActive = activeId === slice.item.categoryId;
-            const isDimmed = activeId !== null && !isActive;
+            {/* Ceramic Plate base */}
+            <circle
+              cx={CX}
+              cy={CY}
+              r={PLATE_R}
+              fill="var(--island-card)"
+              stroke="var(--island-border)"
+              strokeWidth={2.5}
+            />
 
-            if (slice.isFullCircle) {
+            {/* Plate inner glaze rim */}
+            <circle
+              cx={CX}
+              cy={CY}
+              r={PLATE_R - 10}
+              fill="var(--island-sand)"
+              fillOpacity={0.45}
+              stroke="var(--island-border)"
+              strokeWidth={1.5}
+              strokeDasharray="4 4"
+            />
+
+            {/* Warm shadow right beneath the baked pie */}
+            <circle cx={CX} cy={CY + 4} r={CRUST_R + 1} fill="#5B3E26" opacity={0.14} />
+
+            {/* Sliced Baked Pie */}
+            {slices.map((slice) => {
+              const isActive = activeId === slice.item.categoryId;
+              const isDimmed = activeId !== null && !isActive;
+
+              if (slice.isFullCircle) {
+                return (
+                  <g
+                    key={slice.item.categoryId}
+                    className="cursor-pointer"
+                    onMouseEnter={() => setHoveredId(slice.item.categoryId)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    onClick={() => togglePin(slice.item.categoryId)}
+                  >
+                    <title>
+                      {slice.item.name}: {formatVnd(slice.item.total)} ({slice.item.sharePercent}%)
+                    </title>
+                    {/* Golden crust */}
+                    <circle
+                      cx={CX}
+                      cy={CY}
+                      r={CRUST_R}
+                      fill="#E5AA58"
+                      stroke="#B97B2E"
+                      strokeWidth={2}
+                    />
+                    {slice.crimps.map((pt, idx) => (
+                      <circle
+                        key={idx}
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={3.2}
+                        fill="#F4C982"
+                        stroke="#C88A3A"
+                        strokeWidth={0.8}
+                      />
+                    ))}
+                    {/* Pie filling */}
+                    <circle
+                      cx={CX}
+                      cy={CY}
+                      r={FILLING_R}
+                      fill={slice.item.color}
+                      stroke="#FFF6E5"
+                      strokeWidth={2.2}
+                    />
+                    <path
+                      d={slice.glossPath}
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth={4}
+                      strokeLinecap="round"
+                      opacity={0.26}
+                    />
+                    <text
+                      x={CX}
+                      y={CY + 5}
+                      textAnchor="middle"
+                      fill="#FFFFFF"
+                      fontSize="16"
+                      fontWeight="800"
+                      style={{ paintOrder: "stroke", stroke: "rgba(59,39,24,0.45)", strokeWidth: 3 }}
+                    >
+                      100%
+                    </text>
+                  </g>
+                );
+              }
+
               return (
-                <circle
+                <g
                   key={slice.item.categoryId}
-                  cx={CX}
-                  cy={CY}
-                  r={(OUTER_R + INNER_R) / 2}
-                  fill="none"
-                  stroke={slice.item.color}
-                  strokeWidth={OUTER_R - INNER_R}
-                  className="cursor-pointer transition-opacity duration-150"
+                  opacity={isDimmed ? 0.45 : 1}
+                  style={{
+                    transform: isActive
+                      ? `translate(${slice.popX}px, ${slice.popY}px)`
+                      : "translate(0px, 0px)",
+                  }}
+                  className="cursor-pointer transition-[transform,opacity] duration-200 ease-out"
                   onMouseEnter={() => setHoveredId(slice.item.categoryId)}
                   onMouseLeave={() => setHoveredId(null)}
                   onClick={() => togglePin(slice.item.categoryId)}
@@ -166,68 +283,108 @@ export const CategoryPieChart = memo(function CategoryPieChart({
                   <title>
                     {slice.item.name}: {formatVnd(slice.item.total)} ({slice.item.sharePercent}%)
                   </title>
-                </circle>
+
+                  {/* Baked golden pie crust wedge */}
+                  <path
+                    d={slice.crustPath}
+                    fill="#E5AA58"
+                    stroke="#B97B2E"
+                    strokeWidth={1.8}
+                    strokeLinejoin="round"
+                  />
+
+                  {/* Scalloped pastry crust crimps */}
+                  {slice.crimps.map((pt, idx) => (
+                    <circle
+                      key={idx}
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={2.9}
+                      fill="#F5CC86"
+                      stroke="#C58636"
+                      strokeWidth={0.75}
+                    />
+                  ))}
+
+                  {/* Colorful fruit/jam filling wedge */}
+                  <path
+                    d={slice.fillingPath}
+                    fill={slice.item.color}
+                    stroke="#FFF6E5"
+                    strokeWidth={2.2}
+                    strokeLinejoin="round"
+                  />
+
+                  {/* Soft glossy glaze sheen */}
+                  {slice.glossPath ? (
+                    <path
+                      d={slice.glossPath}
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth={3.5}
+                      strokeLinecap="round"
+                      opacity={0.25}
+                    />
+                  ) : null}
+
+                  {/* Slice percentage readout */}
+                  {slice.labelPos ? (
+                    <text
+                      x={slice.labelPos.x}
+                      y={slice.labelPos.y + 4}
+                      textAnchor="middle"
+                      fill="#FFFFFF"
+                      fontSize="11.5"
+                      fontWeight="800"
+                      style={{
+                        paintOrder: "stroke",
+                        stroke: "rgba(59,39,24,0.45)",
+                        strokeWidth: 2.8,
+                      }}
+                    >
+                      {slice.item.sharePercent}%
+                    </text>
+                  ) : null}
+                </g>
               );
-            }
+            })}
 
-            return (
-              <path
-                key={slice.item.categoryId}
-                d={slice.path}
-                fill={slice.item.color}
-                stroke="var(--island-card)"
-                strokeWidth={3.2}
-                strokeLinejoin="round"
-                opacity={isDimmed ? 0.42 : 1}
-                style={{
-                  transform: isActive
-                    ? `translate(${slice.popX}px, ${slice.popY}px)`
-                    : "translate(0px, 0px)",
-                }}
-                className="cursor-pointer transition-[transform,opacity] duration-200 ease-out"
-                onMouseEnter={() => setHoveredId(slice.item.categoryId)}
-                onMouseLeave={() => setHoveredId(null)}
-                onClick={() => togglePin(slice.item.categoryId)}
-              >
-                <title>
-                  {slice.item.name}: {formatVnd(slice.item.total)} ({slice.item.sharePercent}%)
-                </title>
-              </path>
-            );
-          })}
-        </svg>
+            {/* Tiny cream pastry center dot where cut lines meet */}
+            {slices.length > 1 ? (
+              <circle
+                cx={CX}
+                cy={CY}
+                r={4.2}
+                fill="#FFF6E5"
+                stroke="#C58636"
+                strokeWidth={1.2}
+                className="pointer-events-none"
+              />
+            ) : null}
+          </svg>
+        </div>
 
-        {/* Cozy Cream Inner Medallion */}
-        <div className="pointer-events-none absolute flex h-[102px] w-[102px] flex-col items-center justify-center rounded-full border-2 border-island-border bg-island-card px-2 text-center shadow-[0_3px_0_var(--island-border)]">
+        {/* Cozy Plate Caption Pill */}
+        <div className="inline-flex max-w-full items-center gap-2 rounded-full border-2 border-island-border bg-island-sand/70 px-3 py-1.5 text-xs font-bold text-island-bark shadow-[0_2px_0_var(--island-border)]">
           {activeSlice ? (
             <>
               <span
-                className="mb-0.5 flex h-6 w-6 items-center justify-center rounded-full text-white shadow-xs"
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white"
                 style={{ backgroundColor: activeSlice.item.color }}
               >
-                <CategoryIcon name={activeSlice.item.icon} className="h-3.5 w-3.5" />
+                <CategoryIcon name={activeSlice.item.icon} className="h-3 w-3" />
               </span>
-              <span className="max-w-[82px] truncate text-[10px] font-extrabold text-island-bark-muted">
-                {activeSlice.item.name}
-              </span>
-              <span className="font-display text-base font-extrabold leading-none tabular-nums text-island-bark">
-                {activeSlice.item.sharePercent}%
-              </span>
-              <span className="mt-0.5 text-[10px] font-extrabold tabular-nums text-island-bark-muted">
+              <span className="max-w-[92px] truncate font-extrabold">{activeSlice.item.name}</span>
+              <span className="tabular-nums text-island-bark-muted">
                 {formatVnd(activeSlice.item.total)}
               </span>
             </>
           ) : (
             <>
-              <span className="mb-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-island-honey-soft text-island-honey-ink">
-                <Sparkles aria-hidden="true" className="h-3 w-3" strokeWidth={2.5} />
-              </span>
-              <span className="text-[10px] font-bold text-island-bark-muted">Tổng chi</span>
-              <span className="max-w-[88px] truncate font-display text-[15px] font-extrabold leading-tight tabular-nums text-island-bark">
+              <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-island-honey-ink" />
+              <span className="text-island-bark-muted">Tổng chi:</span>
+              <span className="font-display text-sm font-extrabold tabular-nums">
                 {formatVnd(total)}
-              </span>
-              <span className="mt-0.5 rounded-full bg-island-sand px-2 py-0.5 text-[9px] font-extrabold text-island-bark-muted">
-                {slices.length} danh mục
               </span>
             </>
           )}

@@ -21,6 +21,7 @@ export interface WeekTransactionItem {
     icon: string;
     color: string;
     kind: "expense" | "income";
+    isDefault?: boolean;
   };
 }
 
@@ -117,7 +118,7 @@ export async function getWeekSummary(ledgerId: string, weekStart: string): Promi
     supabase
       .from("transactions")
       .select(
-        "id, type, amount, occurred_on, note, bill_occurrence_id, created_at, categories!inner(id, name, icon, color, kind)"
+        "id, type, amount, occurred_on, note, bill_occurrence_id, created_at, categories!inner(id, name, icon, color, kind, is_default)"
       )
       .eq("ledger_id", ledgerId)
       .gte("occurred_on", weekStart)
@@ -146,6 +147,7 @@ export async function getWeekSummary(ledgerId: string, weekStart: string): Promi
         icon: cat.icon,
         color: cat.color,
         kind: cat.kind as "expense" | "income",
+        isDefault: Boolean(cat.is_default),
       },
     };
   });

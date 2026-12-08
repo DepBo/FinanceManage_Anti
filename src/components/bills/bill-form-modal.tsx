@@ -6,7 +6,13 @@ import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
 import { QuickAmountChips } from "@/components/ui/quick-amount-chips";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
+import {
+  formatApiErrorMessage,
+  getAppMessages,
+  translateCategoryName,
+} from "@/lib/i18n";
 import { formatVnd, MAX_AMOUNT_VND } from "@/lib/money";
 import { formatInputDigits } from "@/lib/quick-amounts";
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
@@ -29,6 +35,8 @@ export function BillFormModal({
   onClose,
   onSaved,
 }: BillFormModalProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale);
   const expenseCategories = categories.filter((c) => c.kind === "expense" && !c.isArchived);
 
   const [title, setTitle] = useState("");
@@ -70,15 +78,15 @@ export function BillFormModal({
     const numeric = Number(digits);
     const parsedDay = Number(dueDay);
     if (!digits || !Number.isSafeInteger(numeric) || numeric < 1 || numeric > MAX_AMOUNT_VND) {
-      setError(`Số tiền phải từ 1đ đến ${formatVnd(MAX_AMOUNT_VND)}.`);
+      setError(t.billModal.amountError(formatVnd(MAX_AMOUNT_VND)));
       return;
     }
     if (!Number.isInteger(parsedDay) || parsedDay < 1 || parsedDay > 31) {
-      setError("Ngày đến hạn phải từ 1 đến 31.");
+      setError(t.billModal.dueDayError);
       return;
     }
     if (!categoryId) {
-      setError("Vui lòng chọn danh mục.");
+      setError(t.billModal.categoryError);
       return;
     }
 
@@ -112,7 +120,7 @@ export function BillFormModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Không thể lưu khoản cố định.");
+      setError(formatApiErrorMessage(err, locale, t.billModal.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -123,18 +131,16 @@ export function BillFormModal({
       open={open}
       onClose={onClose}
       size="lg"
-      title={editingBill ? "Sửa khoản chi cố định" : "Thêm khoản bắt buộc mỗi tháng"}
+      title={editingBill ? t.billModal.editTitle : t.billModal.newTitle}
       subtitle={
-        editingBill
-          ? `Thay đổi áp dụng từ tháng ${defaultMonth} trở đi (lịch sử các kỳ đã đóng vẫn giữ nguyên).`
-          : "Tự động nhắc theo từng tháng và tự tạo bù kỳ nếu bạn lâu không mở sổ."
+        editingBill ? t.billModal.editSubtitle(defaultMonth) : t.billModal.newSubtitle
       }
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <IslandInput
-            label="Tên khoản chi"
-            placeholder="VD: Tiền phòng, Điện nước, Internet..."
+            label={t.billModal.titleLabel}
+            placeholder={t.billModal.titlePlaceholder}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
@@ -144,9 +150,9 @@ export function BillFormModal({
 
           <div>
             <IslandInput
-              label="Số tiền mỗi tháng (VNĐ)"
+              label={t.billModal.amountLabel}
               inputMode="numeric"
-              placeholder="VD: 3.500.000"
+              placeholder={t.billModal.amountPlaceholder}
               value={amountText}
               onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
               className="tabular-money text-lg"
@@ -158,7 +164,7 @@ export function BillFormModal({
 
         <div className="grid grid-cols-2 items-end gap-3">
           <IslandInput
-            label="Ngày đến hạn (1–31)"
+            label={t.billModal.dueDayLabel}
             type="number"
             min={1}
             max={31}
@@ -168,7 +174,7 @@ export function BillFormModal({
           />
           {!editingBill ? (
             <IslandInput
-              label="Tháng bắt đầu"
+              label={t.billModal.startMonthLabel}
               type="month"
               value={startMonth}
               onChange={(e) => setStartMonth(e.target.value)}
@@ -176,7 +182,9 @@ export function BillFormModal({
             />
           ) : (
             <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-bold text-island-bark">Tháng bắt đầu</span>
+              <span className="text-sm font-bold text-island-bark">
+                {t.billModal.startMonthLabel}
+              </span>
               <div className="flex min-h-[46px] items-center rounded-[16px] border-2 border-dashed border-island-border bg-island-sand/50 px-3.5 text-sm font-bold text-island-bark-muted">
                 {editingBill.startMonth}
               </div>
@@ -185,7 +193,7 @@ export function BillFormModal({
         </div>
 
         <div>
-          <p className="mb-1.5 text-sm font-bold text-island-bark">Danh mục</p>
+          <p className="mb-1.5 text-sm font-bold text-island-bark">{t.billModal.categoryLabel}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {expenseCategories.map((cat) => (
               <button
@@ -204,15 +212,17 @@ export function BillFormModal({
                 >
                   <CategoryIcon name={cat.icon} className="h-3.5 w-3.5" />
                 </span>
-                <span className="truncate">{cat.name}</span>
+                <span className="truncate">
+                  {translateCategoryName(cat.name, locale, cat.isDefault)}
+                </span>
               </button>
             ))}
           </div>
         </div>
 
         <IslandInput
-          label="Ghi chú (tuỳ chọn)"
-          placeholder="VD: Chuyển khoản chủ trọ trước ngày 5"
+          label={t.billModal.noteLabel}
+          placeholder={t.billModal.notePlaceholder}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={240}
@@ -226,10 +236,10 @@ export function BillFormModal({
 
         <div className="flex gap-2.5 pt-1">
           <IslandButton variant="sand" fullWidth onClick={onClose}>
-            Huỷ
+            {t.common.cancel}
           </IslandButton>
           <IslandButton type="submit" variant="leaf" fullWidth disabled={saving}>
-            {saving ? "Đang lưu..." : editingBill ? "Lưu thay đổi" : "Tạo khoản cố định"}
+            {saving ? t.common.saving : editingBill ? t.billModal.saveEditBtn : t.billModal.createBtn}
           </IslandButton>
         </div>
       </form>

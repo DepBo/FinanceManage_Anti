@@ -4,13 +4,18 @@ import { useState } from "react";
 import { Download, FileJson, FileSpreadsheet, FileText } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
+import { useIslandApp } from "@/components/providers/island-app-provider";
 import { getCurrentMonth } from "@/lib/dates";
+import { formatApiErrorMessage, getAppMessages } from "@/lib/i18n";
 
 interface ExportBackupCardProps {
   defaultMonth?: string;
 }
 
 export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale).exportCard;
+
   const curMonth = defaultMonth ?? getCurrentMonth();
   const [scope, setScope] = useState<"all" | "month" | "year">("month");
   const [month, setMonth] = useState(curMonth);
@@ -31,7 +36,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error?.message ?? "Không thể xuất dữ liệu.");
+        throw new Error(formatApiErrorMessage(body?.error, locale, t.exportFailed));
       }
 
       const blob = await res.blob();
@@ -48,7 +53,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
       a.remove();
       URL.revokeObjectURL(objectUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tải tệp sao lưu.");
+      setError(err instanceof Error ? err.message : t.downloadFailed);
     } finally {
       setDownloading(null);
     }
@@ -61,21 +66,17 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
           <Download className="h-5 w-5" />
         </div>
         <div className="flex-1">
-          <h2 className="font-display text-xl font-extrabold text-island-bark">
-            Xuất sao lưu & Excel
-          </h2>
-          <p className="mt-0.5 text-sm font-semibold text-island-bark-muted">
-            Tải toàn bộ lịch sử chi tiêu theo tháng, năm hoặc trọn sổ để lưu trữ hay mở bằng Excel.
-          </p>
+          <h2 className="font-display text-xl font-extrabold text-island-bark">{t.title}</h2>
+          <p className="mt-0.5 text-sm font-semibold text-island-bark-muted">{t.subtitle}</p>
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {(
           [
-            { key: "month", label: "Theo tháng" },
-            { key: "year", label: "Theo năm" },
-            { key: "all", label: "Toàn bộ sổ" },
+            { key: "month", label: t.scopeMonth },
+            { key: "year", label: t.scopeYear },
+            { key: "all", label: t.scopeAll },
           ] as const
         ).map((opt) => (
           <button
@@ -97,7 +98,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
             type="month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            aria-label="Chọn tháng xuất"
+            aria-label={t.selectMonthAria}
             className="min-h-[36px] rounded-full border-2 border-island-border bg-island-card px-3 text-xs font-bold text-island-bark"
           />
         ) : null}
@@ -109,7 +110,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
             max={2100}
             value={year}
             onChange={(e) => setYear(e.target.value)}
-            aria-label="Chọn năm xuất"
+            aria-label={t.selectYearAria}
             className="min-h-[36px] w-24 rounded-full border-2 border-island-border bg-island-card px-3 text-xs font-bold text-island-bark"
           />
         ) : null}
@@ -129,7 +130,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
           onClick={() => handleDownload("xlsx")}
         >
           <FileSpreadsheet className="h-4 w-4" />
-          <span>{downloading === "xlsx" ? "Đang tạo..." : "Excel (.xlsx)"}</span>
+          <span>{downloading === "xlsx" ? t.generating : t.excelBtn}</span>
         </IslandButton>
         <IslandButton
           variant="sky"
@@ -138,7 +139,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
           onClick={() => handleDownload("csv")}
         >
           <FileText className="h-4 w-4" />
-          <span>{downloading === "csv" ? "Đang tạo..." : "CSV (.csv)"}</span>
+          <span>{downloading === "csv" ? t.generating : t.csvBtn}</span>
         </IslandButton>
         <IslandButton
           variant="sand"
@@ -147,7 +148,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
           onClick={() => handleDownload("json")}
         >
           <FileJson className="h-4 w-4" />
-          <span>{downloading === "json" ? "Đang tạo..." : "Sao lưu (.json)"}</span>
+          <span>{downloading === "json" ? t.generating : t.jsonBtn}</span>
         </IslandButton>
       </div>
     </IslandCard>

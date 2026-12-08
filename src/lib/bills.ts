@@ -23,6 +23,7 @@ export interface RecurringBillItem {
     name: string;
     icon: string;
     color: string;
+    isDefault?: boolean;
   };
 }
 
@@ -41,6 +42,7 @@ export interface BillOccurrenceItem {
     name: string;
     icon: string;
     color: string;
+    isDefault?: boolean;
   };
 }
 
@@ -148,7 +150,7 @@ export async function listBillsForMonth(
     supabase
       .from("bill_occurrences")
       .select(
-        "id, bill_id, billing_month, title_snapshot, amount_snapshot, due_date, status, paid_at, transaction_id, categories!inner(id, name, icon, color)"
+        "id, bill_id, billing_month, title_snapshot, amount_snapshot, due_date, status, paid_at, transaction_id, categories!inner(id, name, icon, color, is_default)"
       )
       .eq("ledger_id", ledgerId)
       .eq("billing_month", month)
@@ -157,7 +159,7 @@ export async function listBillsForMonth(
     supabase
       .from("recurring_bills")
       .select(
-        "id, title, amount, due_day, start_month, stopped_from_month, is_active, note, categories!inner(id, name, icon, color)"
+        "id, title, amount, due_day, start_month, stopped_from_month, is_active, note, categories!inner(id, name, icon, color, is_default)"
       )
       .eq("ledger_id", ledgerId)
       .order("is_active", { ascending: false })
@@ -185,6 +187,7 @@ export async function listBillsForMonth(
         name: cat.name,
         icon: cat.icon,
         color: cat.color,
+        isDefault: Boolean(cat.is_default),
       },
     };
   });
@@ -205,6 +208,7 @@ export async function listBillsForMonth(
         name: cat.name,
         icon: cat.icon,
         color: cat.color,
+        isDefault: Boolean(cat.is_default),
       },
     };
   });

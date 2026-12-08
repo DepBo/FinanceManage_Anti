@@ -1,7 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Eye, EyeOff, Laptop, LogOut, ShieldAlert, Trash2, Unplug, UserRound } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Globe,
+  Laptop,
+  LogOut,
+  ShieldAlert,
+  Trash2,
+  Unplug,
+  UserRound,
+} from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
@@ -9,6 +19,12 @@ import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
+import {
+  formatApiErrorMessage,
+  formatDateTimeLocale,
+  getAppMessages,
+  type Locale,
+} from "@/lib/i18n";
 
 interface DeviceItem {
   id: string;
@@ -18,18 +34,6 @@ interface DeviceItem {
   expiresAt: string;
   revokedAt: string | null;
   isCurrent: boolean;
-}
-
-function formatDateTimeVi(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat("vi-VN", {
-      timeZone: "Asia/Ho_Chi_Minh",
-      dateStyle: "short",
-      timeStyle: "short",
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
 }
 
 export function DevicesAndRecoveryView() {
@@ -43,7 +47,11 @@ export function DevicesAndRecoveryView() {
     setCached,
     capaVisible,
     setCapaVisible,
+    locale,
+    setLocale,
   } = useIslandApp();
+
+  const t = getAppMessages(locale).settings;
 
   const [devices, setDevices] = useState<DeviceItem[]>(
     () => getCached<DeviceItem[]>("devices") ?? []
@@ -59,23 +67,21 @@ export function DevicesAndRecoveryView() {
       setDevices(res.devices);
     } catch (err) {
       if (err instanceof ClientApiError && err.status === 401) {
-        clearSession(err.code === "SESSION_REVOKED" ? err.message : null);
+        clearSession(err.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
       } else {
-        setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tải thiết bị.");
+        setErrorBanner(
+          formatApiErrorMessage(err, locale, getAppMessages(locale).settings.loadDevicesFailed)
+        );
       }
     }
-  }, [setCached, clearSession]);
+  }, [setCached, clearSession, locale]);
 
   useEffect(() => {
     if (me) loadDevices();
   }, [me, loadDevices]);
 
   async function handleRevokeDevice(dev: DeviceItem) {
-    if (
-      !window.confirm(
-        `Ngắt kết nối "${dev.deviceName}"? Thiết bị đó sẽ mất quyền xem và ghi ngay lập tức.`
-      )
-    ) {
+    if (!window.confirm(t.revokeConfirm(dev.deviceName))) {
       return;
     }
     setBusy(true);
@@ -87,27 +93,27 @@ export function DevicesAndRecoveryView() {
         await loadDevices();
       }
     } catch (err) {
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể ngắt kết nối.");
+      setErrorBanner(formatApiErrorMessage(err, locale, t.revokeFailed));
     } finally {
       setBusy(false);
     }
   }
 
   async function handleRevokeOthers() {
-    if (!window.confirm("Ngắt kết nối tất cả các thiết bị khác ngay lập tức?")) return;
+    if (!window.confirm(t.revokeOthersConfirm)) return;
     setBusy(true);
     try {
       await apiFetch("/api/v1/devices/revoke-others", { method: "POST" });
       await loadDevices();
     } catch (err) {
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể ngắt các thiết bị khác.");
+      setErrorBanner(formatApiErrorMessage(err, locale, t.revokeOthersFailed));
     } finally {
       setBusy(false);
     }
   }
 
   async function handleLogoutCurrent() {
-    if (!window.confirm("Đăng xuất khỏi thiết bị này?")) return;
+    if (!window.confirm(t.logoutConfirm)) return;
     setBusy(true);
     try {
       await apiFetch("/api/v1/sessions/logout", { method: "POST" });
@@ -118,15 +124,12 @@ export function DevicesAndRecoveryView() {
   }
 
   async function handleDeleteAccount() {
-    if (
-      !window.confirm(
-        "Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu sổ chi tiêu? Hành động này không thể hoàn tác."
-      )
-    ) {
+    if (!window.confirm(t.deleteAccountConfirm)) {
       return;
     }
-    const typed = window.prompt('Nhập chính xác chữ "XOA" để xác nhận xóa tài khoản:');
-    if (typed?.trim().toUpperCase() !== "XOA") return;
+    const typed = window.prompt(t.deleteAccountPrompt);
+    const normalized = typed?.trim().toUpperCase();
+    if (normalized !== "XOA" && normalized !== "DELETE") return;
 
     setBusy(true);
     setErrorBanner(null);
@@ -134,7 +137,7 @@ export function DevicesAndRecoveryView() {
       await apiFetch("/api/v1/account", { method: "DELETE" });
       clearSession(null);
     } catch (err) {
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể xóa tài khoản.");
+      setErrorBanner(formatApiErrorMessage(err, locale, t.deleteAccountFailed));
     } finally {
       setBusy(false);
     }
@@ -144,7 +147,7 @@ export function DevicesAndRecoveryView() {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <IslandCard className="w-full text-center">
-          <p className="font-display text-lg font-extrabold">Đang tải cài đặt thiết bị...</p>
+          <p className="font-display text-lg font-extrabold">{t.loading}</p>
         </IslandCard>
       </main>
     );
@@ -157,6 +160,11 @@ export function DevicesAndRecoveryView() {
   const activeDevices = devices.filter((d) => !d.revokedAt);
   const revokedDevices = devices.filter((d) => Boolean(d.revokedAt));
   const otherActiveCount = activeDevices.filter((d) => !d.isCurrent).length;
+
+  const languageOptions: ReadonlyArray<{ key: Locale; label: string }> = [
+    { key: "vi", label: t.languageVi },
+    { key: "en", label: t.languageEn },
+  ];
 
   return (
     <IslandShell displayName={me.ledger.displayName}>
@@ -174,13 +182,13 @@ export function DevicesAndRecoveryView() {
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-xl font-extrabold text-island-bark">
-                Tài khoản của bạn
+                {t.accountTitle}
               </h1>
               <p className="mt-0.5 text-sm font-bold text-island-bark">
                 {me.ledger.displayName}
               </p>
               <p className="truncate text-xs font-semibold text-island-bark-muted">
-                {me.ledger.email ?? "Chưa liên kết email"}
+                {me.ledger.email ?? t.noEmail}
               </p>
             </div>
           </div>
@@ -188,12 +196,56 @@ export function DevicesAndRecoveryView() {
           <div className="mt-4 flex flex-wrap gap-2.5">
             <IslandButton variant="sand" size="md" disabled={busy} onClick={handleLogoutCurrent}>
               <LogOut className="h-4 w-4" />
-              <span>Đăng xuất</span>
+              <span>{t.logoutBtn}</span>
             </IslandButton>
             <IslandButton variant="coral" size="md" disabled={busy} onClick={handleDeleteAccount}>
               <Trash2 className="h-4 w-4" />
-              <span>Xóa tài khoản</span>
+              <span>{t.deleteAccountBtn}</span>
             </IslandButton>
+          </div>
+        </IslandCard>
+
+        {/* Language Preference Card (Settings only) */}
+        <IslandCard variant="paper" padding="md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-island-border bg-island-sand text-island-bark">
+                <Globe className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-extrabold text-island-bark">
+                  {t.languageTitle}
+                </h2>
+                <p className="mt-0.5 text-xs font-semibold text-island-bark-muted">
+                  {t.languageDesc}
+                </p>
+              </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label={t.languageTitle}
+              className="grid grid-cols-2 gap-1.5 rounded-full border-2 border-island-border bg-island-sand p-1"
+            >
+              {languageOptions.map((opt) => {
+                const active = locale === opt.key;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setLocale(opt.key)}
+                    className={`min-h-[36px] cursor-pointer rounded-full px-3.5 text-xs font-extrabold transition-colors ${
+                      active
+                        ? "border border-island-leaf-deep bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
+                        : "border border-transparent text-island-bark-muted hover:text-island-bark"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </IslandCard>
 
@@ -201,16 +253,14 @@ export function DevicesAndRecoveryView() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-xl font-extrabold text-island-bark">
-                Thiết bị đang truy cập ({activeDevices.length})
+                {t.devicesTitle(activeDevices.length)}
               </h2>
-              <p className="text-xs font-semibold text-island-bark-muted">
-                Khi ngắt một thiết bị, quyền đọc và ghi của thiết bị đó bị chặn ngay lập tức.
-              </p>
+              <p className="text-xs font-semibold text-island-bark-muted">{t.devicesDesc}</p>
             </div>
             {otherActiveCount > 0 ? (
               <IslandButton variant="coral" size="sm" disabled={busy} onClick={handleRevokeOthers}>
                 <Unplug className="h-4 w-4" />
-                <span>Ngắt {otherActiveCount} thiết bị khác</span>
+                <span>{t.revokeOthersBtn(otherActiveCount)}</span>
               </IslandButton>
             ) : null}
           </div>
@@ -227,12 +277,12 @@ export function DevicesAndRecoveryView() {
                       <p className="font-bold text-island-bark">{dev.deviceName}</p>
                       {dev.isCurrent ? (
                         <span className="rounded-full bg-island-leaf-soft px-2 py-0.5 text-[11px] font-extrabold text-island-leaf">
-                          Thiết bị này
+                          {t.thisDeviceBadge}
                         </span>
                       ) : null}
                     </div>
                     <p className="text-xs font-semibold text-island-bark-muted">
-                      Hoạt động gần nhất: {formatDateTimeVi(dev.lastSeenAt)}
+                      {t.lastSeen(formatDateTimeLocale(dev.lastSeenAt, locale))}
                     </p>
                   </div>
                 </div>
@@ -245,7 +295,7 @@ export function DevicesAndRecoveryView() {
                     onClick={() => handleRevokeDevice(dev)}
                   >
                     <Unplug className="h-3.5 w-3.5" />
-                    <span>Ngắt kết nối</span>
+                    <span>{t.disconnectBtn}</span>
                   </IslandButton>
                 ) : null}
               </li>
@@ -256,13 +306,15 @@ export function DevicesAndRecoveryView() {
             <div className="mt-4 border-t-2 border-dashed border-island-border pt-3">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-island-bark-muted">
                 <ShieldAlert className="h-3.5 w-3.5" />
-                <span>Thiết bị đã ngắt kết nối gần đây</span>
+                <span>{t.revokedRecentTitle}</span>
               </p>
               <ul className="space-y-1.5 text-xs font-semibold text-island-bark-muted">
                 {revokedDevices.slice(0, 5).map((dev) => (
                   <li key={dev.id} className="flex items-center justify-between">
                     <span>{dev.deviceName}</span>
-                    <span>Ngắt lúc {dev.revokedAt ? formatDateTimeVi(dev.revokedAt) : ""}</span>
+                    <span>
+                      {dev.revokedAt ? t.revokedAt(formatDateTimeLocale(dev.revokedAt, locale)) : ""}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -274,12 +326,10 @@ export function DevicesAndRecoveryView() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-lg font-extrabold text-island-bark">
-                Linh vật Capa
+                {t.capaTitle}
               </h2>
               <p className="mt-0.5 text-sm font-semibold text-island-bark-muted">
-                {capaVisible
-                  ? "Đang hiển thị trên màn hình (chuột phải vào Capa để chỉnh cỡ hoặc ẩn)."
-                  : "Đang ẩn để tiết kiệm không gian màn hình."}
+                {capaVisible ? t.capaVisibleDesc : t.capaHiddenDesc}
               </p>
             </div>
             <IslandButton
@@ -290,12 +340,12 @@ export function DevicesAndRecoveryView() {
               {capaVisible ? (
                 <>
                   <EyeOff className="h-4 w-4" />
-                  <span>Ẩn Capa</span>
+                  <span>{t.hideCapaBtn}</span>
                 </>
               ) : (
                 <>
                   <Eye className="h-4 w-4" />
-                  <span>Hiện Capa</span>
+                  <span>{t.showCapaBtn}</span>
                 </>
               )}
             </IslandButton>

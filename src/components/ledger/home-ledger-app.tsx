@@ -15,17 +15,17 @@ import {
   type CategoryOption,
 } from "@/components/ledger/transaction-composer-modal";
 import { TransactionList } from "@/components/ledger/transaction-list";
-import { IslandCompanionRail } from "@/components/island/island-companion-rail";
 import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
-import { useIslandApp } from "@/components/providers/island-app-provider";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
-import { getTodayDate, getWeekStartMonday, shiftWeek } from "@/lib/dates";
+import { useIslandApp, type WeekDashboardData } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
+import { shiftWeek } from "@/lib/dates";
+import {
+  formatApiErrorMessage,
+  getAppMessages,
+  translateCategoryName,
+} from "@/lib/i18n";
 import { filterAndSortTransactions, type TxSortOption } from "@/lib/tx-filter";
 import type { WeekSummary, WeekTransactionItem } from "@/lib/weeks";
-
-interface WeekDashboardResponse extends WeekSummary {
-  categories: CategoryOption[];
-}
 
 function recalcSummaryWithTransactions(
   summary: WeekSummary,
@@ -58,32 +58,32 @@ export function HomeLedgerApp() {
     pendingRecoveryCode,
     setPendingRecoveryCode,
     onAuthenticated,
-    clearSession,
     getCached,
     setCached,
     invalidatePrefix,
-    theme,
-    themeHydrated,
-    isModalOpen,
+    fetchWeekDashboard,
+    locale,
+    today,
+    currentWeekStart,
   } = useIslandApp();
 
-  const [today, setToday] = useState<string>(() => getTodayDate());
-  const currentWeekStart = getWeekStartMonday(today);
+  const t = getAppMessages(locale);
   const [weekStart, setWeekStart] = useState<string>(currentWeekStart);
-
+  const activeWeekStartRef = useRef(weekStart);
+  activeWeekStartRef.current = weekStart;
+  const prevCurrentWeekRef = useRef(currentWeekStart);
   useEffect(() => {
-    const syncToday = () => {
-      if (document.hidden) return;
-      const next = getTodayDate();
-      setToday((prev) => (prev === next ? prev : next));
-    };
-    document.addEventListener("visibilitychange", syncToday);
-    return () => document.removeEventListener("visibilitychange", syncToday);
-  }, []);
+    if (prevCurrentWeekRef.current !== currentWeekStart) {
+      if (weekStart === prevCurrentWeekRef.current) {
+        setWeekStart(currentWeekStart);
+      }
+      prevCurrentWeekRef.current = currentWeekStart;
+    }
+  }, [currentWeekStart, weekStart]);
 
   const cacheKey = `week:${weekStart}`;
   const [weekSummary, setWeekSummary] = useState<WeekSummary | null>(
-    () => getCached<WeekDashboardResponse>(cacheKey) ?? null
+    () => getCached<WeekDashboardData>(cacheKey) ?? null
   );
   const [categories, setCategories] = useState<CategoryOption[]>(
     () => getCached<CategoryOption[]>("categories") ?? []
@@ -141,41 +141,48 @@ export function HomeLedgerApp() {
   }, [me, composerOpen, openingModalOpen, categoryManagerOpen, pendingRecoveryCode]);
 
   const loadWeek = useCallback(
-    async (targetWeekStart: string, opts?: { background?: boolean }) => {
+    async (targetWeekStart: string, opts?: { force?: boolean }) => {
       const key = `week:${targetWeekStart}`;
-      const cached = getCached<WeekDashboardResponse>(key);
+      const cached = getCached<WeekDashboardData>(key);
       if (cached) {
         setWeekSummary(cached);
         if (cached.categories) setCategories(cached.categories);
+        if (!opts?.force) {
+          setLoadingWeek(false);
+          setErrorBanner(null);
+          return;
+        }
       }
 
-      if (!opts?.background || !cached) {
+      if (!cached) {
         setLoadingWeek(true);
       }
       setErrorBanner(null);
 
       try {
-        const res = await apiFetch<WeekDashboardResponse>(`/api/v1/weeks/${targetWeekStart}`);
-        setCached(key, res);
-        setCached("categories", res.categories);
-        setWeekSummary(res);
-        setCategories(res.categories);
-      } catch (err) {
-        if (err instanceof ClientApiError && err.status === 401) {
-          clearSession(err.code === "SESSION_REVOKED" ? err.message : null);
-        } else {
-          setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tải dữ liệu tuần.");
+        const res = await fetchWeekDashboard(targetWeekStart, { force: opts?.force });
+        if (targetWeekStart !== activeWeekStartRef.current) return;
+        if (res) {
+          setWeekSummary(res);
+          setCategories(res.categories);
         }
+      } catch (err) {
+        if (targetWeekStart !== activeWeekStartRef.current) return;
+        setErrorBanner(
+          formatApiErrorMessage(err, locale, getAppMessages(locale).ledger.loadWeekFailed)
+        );
       } finally {
-        setLoadingWeek(false);
+        if (targetWeekStart === activeWeekStartRef.current) {
+          setLoadingWeek(false);
+        }
       }
     },
-    [getCached, setCached, clearSession]
+    [getCached, fetchWeekDashboard, locale]
   );
 
   useEffect(() => {
     if (me) {
-      loadWeek(weekStart, { background: true });
+      void loadWeek(weekStart, { force: false });
     }
   }, [me, weekStart, loadWeek]);
 
@@ -190,22 +197,23 @@ export function HomeLedgerApp() {
         ? weekSummary.transactions.map((t) => (t.id === savedTx.id ? savedTx : t))
         : [savedTx, ...weekSummary.transactions];
       const nextSummary = recalcSummaryWithTransactions(weekSummary, nextTxs);
-      const nextCache: WeekDashboardResponse = { ...nextSummary, categories };
+      const nextCache: WeekDashboardData = { ...nextSummary, categories };
       setWeekSummary(nextSummary);
       setCached(cacheKey, nextCache);
     } else {
       invalidatePrefix("week:");
-      loadWeek(weekStart, { background: true });
+      void loadWeek(weekStart, { force: true });
     }
   }
 
   async function handleDeleteTransaction(tx: WeekTransactionItem) {
-    if (!window.confirm(`Xóa giao dịch "${tx.category.name}"?`)) return;
+    const catLabel = translateCategoryName(tx.category.name, locale, tx.category.isDefault);
+    if (!window.confirm(t.ledger.deleteTxConfirm(catLabel))) return;
     const prevSummary = weekSummary;
     if (prevSummary) {
       const nextSummary = recalcSummaryWithTransactions(
         prevSummary,
-        prevSummary.transactions.filter((t) => t.id !== tx.id)
+        prevSummary.transactions.filter((item) => item.id !== tx.id)
       );
       setWeekSummary(nextSummary);
       setCached(cacheKey, { ...nextSummary, categories });
@@ -219,7 +227,7 @@ export function HomeLedgerApp() {
         setWeekSummary(prevSummary);
         setCached(cacheKey, { ...prevSummary, categories });
       }
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể xóa giao dịch.");
+      setErrorBanner(formatApiErrorMessage(err, locale, t.ledger.deleteTxFailed));
     }
   }
 
@@ -238,40 +246,12 @@ export function HomeLedgerApp() {
     setComposerOpen(true);
   }, []);
 
-  const rightRail = useMemo(() => {
-    if (!me) return null;
-    if (!weekSummary) {
-      return (
-        <div className="space-y-4">
-          <div className="island-card-surface overflow-hidden">
-            <div className="aspect-[16/10] w-full bg-island-sand/70" />
-            <div className="space-y-3 p-4">
-              <div className="h-16 rounded-[18px] bg-island-sand/60" />
-              <div className="h-14 rounded-[16px] bg-island-sand/50" />
-            </div>
-          </div>
-          <div className="island-card-surface h-28 bg-island-card" />
-        </div>
-      );
-    }
-    return (
-      <IslandCompanionRail
-        summary={weekSummary}
-        displayName={me.ledger.displayName}
-        today={today}
-        theme={theme}
-        themeHydrated={themeHydrated}
-        isModalOpen={isModalOpen}
-      />
-    );
-  }, [me, weekSummary, today, theme, themeHydrated, isModalOpen]);
-
   if (loadingMe) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <IslandCard className="w-full text-center">
           <p className="font-display text-xl font-extrabold text-island-bark">
-            Đang mở Sổ Đảo Capa...
+            {t.ledger.openingApp}
           </p>
         </IslandCard>
       </main>
@@ -283,7 +263,7 @@ export function HomeLedgerApp() {
   }
 
   return (
-    <IslandShell displayName={me.ledger.displayName} rightRail={rightRail}>
+    <IslandShell displayName={me.ledger.displayName} rightRailSummary={weekSummary}>
       <div className="space-y-4">
         {errorBanner ? (
           <IslandCard variant="honey" padding="sm">
@@ -304,14 +284,16 @@ export function HomeLedgerApp() {
               onQuickAddIncome={handleQuickAddIncome}
             />
 
-            <section aria-label="Danh sách thu chi trong tuần">
+            <section aria-label={t.ledger.listAria}>
               <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
                 <h2 className="font-display text-xl font-extrabold text-island-bark">
-                  Nhật ký tuần này
+                  {t.ledger.journalHeading}
                 </h2>
                 <div className="flex items-center gap-2">
                   {loadingWeek ? (
-                    <span className="text-xs font-bold text-island-bark-muted">Đang cập nhật...</span>
+                    <span className="text-xs font-bold text-island-bark-muted">
+                      {t.common.updating}
+                    </span>
                   ) : null}
                   <IslandButton
                     variant="sand"
@@ -319,7 +301,7 @@ export function HomeLedgerApp() {
                     onClick={() => setCategoryManagerOpen(true)}
                   >
                     <Tags className="h-4 w-4" />
-                    <span>Danh mục</span>
+                    <span>{t.ledger.categoriesBtn}</span>
                   </IslandButton>
                 </div>
               </div>
@@ -333,8 +315,8 @@ export function HomeLedgerApp() {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Tìm ghi chú, danh mục, số tiền..."
-                    aria-label="Tìm kiếm giao dịch"
+                    placeholder={t.ledger.searchPlaceholder}
+                    aria-label={t.ledger.searchAria}
                     className="min-h-[42px] w-full rounded-full border-2 border-island-border bg-island-card pl-10 pr-10 text-sm font-semibold text-island-bark placeholder:text-island-bark-muted/70 focus:border-island-honey focus:outline-none focus:ring-2 focus:ring-island-honey/35"
                   />
                   <kbd
@@ -348,13 +330,13 @@ export function HomeLedgerApp() {
                 <IslandSelect
                   value={sortBy}
                   onChange={setSortBy}
-                  ariaLabel="Sắp xếp giao dịch"
+                  ariaLabel={t.ledger.sortAria}
                   className="sm:w-48"
                   options={[
-                    { value: "newest", label: "Mới nhất" },
-                    { value: "amount_desc", label: "Số tiền lớn nhất" },
-                    { value: "amount_asc", label: "Số tiền nhỏ nhất" },
-                    { value: "oldest", label: "Cũ nhất" },
+                    { value: "newest", label: t.ledger.sortNewest },
+                    { value: "amount_desc", label: t.ledger.sortAmountDesc },
+                    { value: "amount_asc", label: t.ledger.sortAmountAsc },
+                    { value: "oldest", label: t.ledger.sortOldest },
                   ]}
                 />
               </div>
@@ -362,9 +344,9 @@ export function HomeLedgerApp() {
               <div className="mb-3 flex flex-wrap items-center gap-1.5">
                 {(
                   [
-                    { key: "all", label: "Tất cả" },
-                    { key: "expense", label: "Chi tiêu" },
-                    { key: "income", label: "Thu nhập" },
+                    { key: "all", label: t.ledger.filterAll },
+                    { key: "expense", label: t.ledger.filterExpense },
+                    { key: "income", label: t.ledger.filterIncome },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -399,7 +381,7 @@ export function HomeLedgerApp() {
                           : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/70"
                       }`}
                     >
-                      {cat.name}
+                      {translateCategoryName(cat.name, locale, cat.isDefault)}
                     </button>
                   ))}
               </div>
@@ -408,9 +390,7 @@ export function HomeLedgerApp() {
                 transactions={filteredTransactions}
                 flatMode={sortBy === "amount_desc" || sortBy === "amount_asc"}
                 emptyMessage={
-                  searchQuery.trim()
-                    ? `Không tìm thấy giao dịch nào khớp "${searchQuery.trim()}"`
-                    : undefined
+                  searchQuery.trim() ? t.ledger.emptySearch(searchQuery.trim()) : undefined
                 }
                 onEdit={(tx) => {
                   setEditingTx(tx);
@@ -429,7 +409,7 @@ export function HomeLedgerApp() {
                 setComposerType("expense");
                 setComposerOpen(true);
               }}
-              aria-label="Ghi chi tiêu nhanh"
+              aria-label={t.ledger.fabAria}
               className="fixed bottom-20 right-4 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-2 border-island-honey-deep bg-island-honey text-[#4B382A] shadow-[0_5px_0_var(--island-honey-deep)] transition-transform active:translate-y-[2px] active:shadow-[0_2px_0_var(--island-honey-deep)] md:hidden"
             >
               <Plus className="h-7 w-7 stroke-[2.6]" />
@@ -441,7 +421,7 @@ export function HomeLedgerApp() {
               onClose={() => setCategoryManagerOpen(false)}
               onChanged={() => {
                 invalidatePrefix("bills:");
-                loadWeek(weekStart);
+                void loadWeek(weekStart, { force: true });
               }}
             />
 
@@ -455,7 +435,7 @@ export function HomeLedgerApp() {
               onClose={() => setOpeningModalOpen(false)}
               onSaved={() => {
                 invalidatePrefix("report:");
-                loadWeek(weekStart);
+                void loadWeek(weekStart, { force: true });
               }}
             />
 
@@ -474,7 +454,7 @@ export function HomeLedgerApp() {
           </>
         ) : (
           <IslandCard className="text-center">
-            <p className="text-sm font-bold text-island-bark-muted">Đang tải sổ tuần...</p>
+            <p className="text-sm font-bold text-island-bark-muted">{t.ledger.loadingWeek}</p>
           </IslandCard>
         )}
       </div>

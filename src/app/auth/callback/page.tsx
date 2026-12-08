@@ -7,11 +7,16 @@ import { IslandButton } from "@/components/ui/island-button";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import type { LedgerCreatedPayload } from "@/components/onboarding/welcome-screen";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { formatApiErrorMessage, getAppMessages } from "@/lib/i18n";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const { onAuthenticated } = useIslandApp();
+  const { onAuthenticated, locale } = useIslandApp();
+  const t = getAppMessages(locale).authPages;
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+
   const [error, setError] = useState<string | null>(null);
   const startedRef = useRef(false);
   const mountedRef = useRef(true);
@@ -28,10 +33,11 @@ export default function AuthCallbackPage() {
     startedRef.current = true;
 
     async function completeOAuth() {
+      const msgs = getAppMessages(localeRef.current).authPages;
       try {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) {
-          throw new Error("Thiếu cấu hình Supabase trên trình duyệt.");
+          throw new Error(msgs.callbackMissingConfig);
         }
 
         const params = new URLSearchParams(window.location.search);
@@ -41,7 +47,7 @@ export default function AuthCallbackPage() {
         if (code) {
           const { data, error: exErr } = await supabase.auth.exchangeCodeForSession(code);
           if (exErr || !data.session?.access_token) {
-            throw new Error("Không thể xác thực phiên Google. Vui lòng thử lại.");
+            throw new Error(msgs.callbackExchangeFailed);
           }
           accessToken = data.session.access_token;
         } else {
@@ -55,7 +61,7 @@ export default function AuthCallbackPage() {
         }
 
         if (!accessToken) {
-          throw new Error("Không tìm thấy mã xác thực từ Google.");
+          throw new Error(msgs.callbackMissingToken);
         }
 
         const payload = await apiFetch<LedgerCreatedPayload>("/api/v1/auth/oauth/exchange", {
@@ -71,11 +77,11 @@ export default function AuthCallbackPage() {
       } catch (err) {
         if (!mountedRef.current) return;
         if (err instanceof ClientApiError) {
-          setError(err.message);
+          setError(formatApiErrorMessage(err, localeRef.current, msgs.callbackFailedFallback));
         } else if (err instanceof Error) {
           setError(err.message);
         } else {
-          setError("Đăng nhập Google thất bại. Vui lòng thử lại.");
+          setError(msgs.callbackFailedFallback);
         }
       }
     }
@@ -89,21 +95,19 @@ export default function AuthCallbackPage() {
         {error ? (
           <div className="space-y-4">
             <h1 className="font-display text-2xl font-extrabold text-island-bark">
-              Chưa hoàn tất đăng nhập
+              {t.callbackErrorTitle}
             </h1>
             <p className="text-sm font-bold text-island-coral">{error}</p>
             <IslandButton variant="leaf" fullWidth onClick={() => router.replace("/")}>
-              Quay lại màn hình đăng nhập
+              {t.backToLoginBtn}
             </IslandButton>
           </div>
         ) : (
           <div className="space-y-2">
             <h1 className="font-display text-2xl font-extrabold text-island-bark">
-              Đang mở Sổ Đảo Capa...
+              {t.openingLedger}
             </h1>
-            <p className="text-sm font-semibold text-island-bark-muted">
-              Đang xác thực tài khoản Google của bạn.
-            </p>
+            <p className="text-sm font-semibold text-island-bark-muted">{t.verifyingGoogle}</p>
           </div>
         )}
       </IslandCard>

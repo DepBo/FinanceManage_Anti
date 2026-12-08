@@ -6,7 +6,13 @@ import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
 import { AVAILABLE_CATEGORY_ICONS, CategoryIcon } from "@/components/ui/category-icon";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
+import {
+  formatApiErrorMessage,
+  getAppMessages,
+  translateCategoryName,
+} from "@/lib/i18n";
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
 
 const ISLAND_CATEGORY_COLORS = [
@@ -32,6 +38,9 @@ export function CategoryManagerModal({
   onClose,
   onChanged,
 }: CategoryManagerModalProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale).categoryModal;
+
   const [kind, setKind] = useState<"expense" | "income">("expense");
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("coffee");
@@ -54,14 +63,15 @@ export function CategoryManagerModal({
       setName("");
       onChanged();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Không thể tạo danh mục.");
+      setError(formatApiErrorMessage(err, locale, t.createFailed));
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(cat: CategoryOption) {
-    if (!window.confirm(`Xóa hoặc ẩn danh mục "${cat.name}"? (Lịch sử giao dịch cũ vẫn giữ nguyên)`)) {
+    const label = translateCategoryName(cat.name, locale, cat.isDefault);
+    if (!window.confirm(t.deleteConfirm(label))) {
       return;
     }
     setError(null);
@@ -69,7 +79,7 @@ export function CategoryManagerModal({
       await apiFetch(`/api/v1/categories/${cat.id}`, { method: "DELETE" });
       onChanged();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Không thể xóa danh mục.");
+      setError(formatApiErrorMessage(err, locale, t.deleteFailed));
     }
   }
 
@@ -78,8 +88,8 @@ export function CategoryManagerModal({
       open={open}
       size="lg"
       onClose={onClose}
-      title="Phân loại thu chi"
-      subtitle="Thêm hoặc quản lý danh mục riêng cho sổ của bạn."
+      title={t.title}
+      subtitle={t.subtitle}
     >
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-2 rounded-full border-2 border-island-border bg-island-sand p-1">
@@ -92,7 +102,7 @@ export function CategoryManagerModal({
                 : "text-island-bark-muted hover:text-island-bark"
             }`}
           >
-            Danh mục chi
+            {t.expenseTab}
           </button>
           <button
             type="button"
@@ -103,7 +113,7 @@ export function CategoryManagerModal({
                 : "text-island-bark-muted hover:text-island-bark"
             }`}
           >
-            Danh mục thu
+            {t.incomeTab}
           </button>
         </div>
 
@@ -114,8 +124,8 @@ export function CategoryManagerModal({
             className="space-y-3 rounded-[20px] border-2 border-island-border bg-island-sand/60 p-3.5"
           >
             <IslandInput
-              label="Tên danh mục mới"
-              placeholder="VD: Trà sữa, Gửi xe, Thú cưng..."
+              label={t.nameLabel}
+              placeholder={t.namePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={40}
@@ -123,7 +133,7 @@ export function CategoryManagerModal({
             />
 
             <div>
-              <p className="mb-1.5 text-xs font-bold text-island-bark-muted">Chọn biểu tượng</p>
+              <p className="mb-1.5 text-xs font-bold text-island-bark-muted">{t.iconLabel}</p>
               <div className="grid grid-cols-6 gap-1.5">
                 {AVAILABLE_CATEGORY_ICONS.map((ic) => (
                   <button
@@ -144,7 +154,7 @@ export function CategoryManagerModal({
 
             <div>
               <div className="mb-1.5 flex items-center justify-between">
-                <p className="text-xs font-bold text-island-bark-muted">Chọn màu</p>
+                <p className="text-xs font-bold text-island-bark-muted">{t.colorLabel}</p>
                 <span className="tabular-money text-[11px] font-bold uppercase text-island-bark-muted">
                   {color}
                 </span>
@@ -155,7 +165,7 @@ export function CategoryManagerModal({
                     key={hex}
                     type="button"
                     onClick={() => setColor(hex)}
-                    aria-label={`Màu ${hex}`}
+                    aria-label={t.colorAria(hex)}
                     className={`mx-auto h-7 w-7 cursor-pointer rounded-full border-2 transition-transform ${
                       color.toLowerCase() === hex.toLowerCase()
                         ? "scale-110 border-island-bark"
@@ -166,7 +176,7 @@ export function CategoryManagerModal({
                 ))}
                 {/* Custom 16-million-color picker */}
                 <label
-                  title="Tự chọn màu bất kỳ (16 triệu màu)"
+                  title={t.customColorTitle}
                   className={`mx-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 transition-transform ${
                     !ISLAND_CATEGORY_COLORS.some(
                       (hex) => hex.toLowerCase() === color.toLowerCase()
@@ -187,7 +197,7 @@ export function CategoryManagerModal({
                     type="color"
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
-                    aria-label="Tự chọn màu tùy ý"
+                    aria-label={t.customColorAria}
                     className="sr-only"
                   />
                 </label>
@@ -200,37 +210,42 @@ export function CategoryManagerModal({
 
             <IslandButton type="submit" variant="leaf" size="sm" fullWidth disabled={saving}>
               <Plus className="h-4 w-4" />
-              <span>{saving ? "Đang thêm..." : "Thêm danh mục"}</span>
+              <span>{saving ? t.addingBtn : t.addBtn}</span>
             </IslandButton>
           </form>
 
           <div className="md:relative">
             <div className="flex flex-col overflow-hidden rounded-[20px] border-2 border-island-border bg-island-card md:absolute md:inset-0">
               <div className="shrink-0 border-b-2 border-dashed border-island-border px-3.5 py-2.5 text-xs font-bold text-island-bark-muted">
-                Danh mục hiện có ({visible.length})
+                {t.existingHeading(visible.length)}
               </div>
               <ul className="island-scroll min-h-0 flex-1 divide-y-2 divide-dashed divide-island-border/70 px-3 md:overflow-y-auto">
-                {visible.map((cat) => (
-                  <li key={cat.id} className="flex items-center justify-between gap-2 py-2.5">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white"
-                        style={{ backgroundColor: cat.color }}
+                {visible.map((cat) => {
+                  const displayName = translateCategoryName(cat.name, locale, cat.isDefault);
+                  return (
+                    <li key={cat.id} className="flex items-center justify-between gap-2 py-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white"
+                          style={{ backgroundColor: cat.color }}
+                        >
+                          <CategoryIcon name={cat.icon} className="h-4 w-4" />
+                        </span>
+                        <span className="truncate text-sm font-bold text-island-bark">
+                          {displayName}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(cat)}
+                        aria-label={t.deleteAria(displayName)}
+                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
                       >
-                        <CategoryIcon name={cat.icon} className="h-4 w-4" />
-                      </span>
-                      <span className="truncate text-sm font-bold text-island-bark">{cat.name}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(cat)}
-                      aria-label={`Xóa ${cat.name}`}
-                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </li>
-                ))}
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>

@@ -5,22 +5,27 @@ import { EyeOff, SlidersHorizontal } from "lucide-react";
 import { CapaController } from "@/lib/capa-engine";
 import { CAPA_SIZE_LIMITS } from "@/lib/capa-state";
 import { CAPA_ATLAS_SOURCES } from "@/lib/capa-atlas.generated";
+import { getAppMessages, type Locale } from "@/lib/i18n";
 import "./capa-companion.css";
 
 export interface CapaCompanionProps {
   spentPercent: number;
   paused: boolean;
+  locale: Locale;
   onHide: () => void;
 }
 
 export const CapaCompanion = memo(function CapaCompanion({
   spentPercent,
   paused,
+  locale,
   onHide,
 }: CapaCompanionProps) {
+  const t = getAppMessages(locale).capa;
   const controllerRef = useRef<CapaController | null>(null);
   const initialPercentRef = useRef(spentPercent);
   const initialPausedRef = useRef(paused);
+  const initialLocaleRef = useRef(locale);
   const onHideRef = useRef(onHide);
   onHideRef.current = onHide;
 
@@ -90,6 +95,7 @@ export const CapaCompanion = memo(function CapaCompanion({
       },
       initialPercent: initialPercentRef.current,
       initialPaused: initialPausedRef.current,
+      initialLocale: initialLocaleRef.current,
       onHide: () => onHideRef.current(),
     });
 
@@ -108,6 +114,10 @@ export const CapaCompanion = memo(function CapaCompanion({
     controllerRef.current?.setPaused(paused);
   }, [paused]);
 
+  useEffect(() => {
+    controllerRef.current?.setLocale(locale);
+  }, [locale]);
+
   return (
     <div className="capa-overlay" aria-live="off">
       <div className="capa-anchor" ref={anchorRef}>
@@ -116,7 +126,7 @@ export const CapaCompanion = memo(function CapaCompanion({
           type="button"
           className="capa-pet"
           disabled
-          aria-label="Capa: rê chuột để chào, nhấp đúp để thả tim, giữ kéo để di chuyển, chuột phải để tùy chỉnh"
+          aria-label={t.petAria}
           data-ready="false"
           data-base-state="happy"
           data-display-state="happy"
@@ -133,7 +143,7 @@ export const CapaCompanion = memo(function CapaCompanion({
                 ref={atlas96Ref}
                 className="capa-atlas capa-atlas-96"
                 src={CAPA_ATLAS_SOURCES["96"]}
-                alt="Capa Vui vẻ"
+                alt={`Capa ${t.stateLabels.happy}`}
                 draggable={false}
                 decoding="async"
               />
@@ -168,18 +178,18 @@ export const CapaCompanion = memo(function CapaCompanion({
         ref={speechRef}
         className="capa-speech"
         hidden
-        aria-label="Lời nhắn từ Capa"
+        aria-label={t.speechAria}
       >
         <span className="capa-speech-tail" aria-hidden="true" />
         <p className="capa-speech-name">Capa</p>
         <p className="capa-speech-message" role="status" aria-live="polite">
-          Ngày mới của bạn như thế nào?
+          {t.defaultGreeting}
         </p>
         <button
           ref={speechCloseRef}
           type="button"
           className="capa-speech-close"
-          aria-label="Ẩn hội thoại"
+          aria-label={t.hideSpeechAria}
         >
           ×
         </button>
@@ -190,7 +200,7 @@ export const CapaCompanion = memo(function CapaCompanion({
         ref={contextMenuRef}
         className="capa-context-menu"
         role="menu"
-        aria-label="Tùy chọn linh vật Capa"
+        aria-label={t.menuAria}
         hidden
       >
         <button
@@ -200,7 +210,7 @@ export const CapaCompanion = memo(function CapaCompanion({
           className="capa-menu-btn"
         >
           <SlidersHorizontal className="h-4 w-4 shrink-0" />
-          <span>Chỉnh sửa kích thước</span>
+          <span>{t.resizeItem}</span>
         </button>
         <button
           ref={menuHideBtnRef}
@@ -209,7 +219,7 @@ export const CapaCompanion = memo(function CapaCompanion({
           className="capa-menu-btn capa-menu-btn-danger"
         >
           <EyeOff className="h-4 w-4 shrink-0" />
-          <span>Ẩn Capa</span>
+          <span>{t.hideItem}</span>
         </button>
       </div>
 
@@ -221,22 +231,20 @@ export const CapaCompanion = memo(function CapaCompanion({
         aria-describedby="capa-size-dialog-help"
       >
         <div className="capa-size-heading">
-          <h2 id="capa-size-dialog-title">Chỉnh kích thước Capa</h2>
+          <h2 id="capa-size-dialog-title">{t.sizeDialogTitle}</h2>
           <button
             ref={sizeCloseRef}
             type="button"
             className="capa-size-close"
-            aria-label="Đóng chỉnh kích thước"
+            aria-label={t.closeSizeAria}
           >
             ×
           </button>
         </div>
         <div className="capa-size-row">
           <div className="capa-size-label">
-            <label htmlFor="capa-pet-size">Kích thước</label>
-            <p id="capa-size-dialog-help">
-              Thu nhỏ hoặc phóng to bạn đồng hành.
-            </p>
+            <label htmlFor="capa-pet-size">{t.sizeLabel}</label>
+            <p id="capa-size-dialog-help">{t.sizeHelp}</p>
           </div>
           <div className="capa-size-control">
             <output ref={sizeValueRef} htmlFor="capa-pet-size">
@@ -252,8 +260,8 @@ export const CapaCompanion = memo(function CapaCompanion({
               defaultValue={CAPA_SIZE_LIMITS.default}
             />
             <div className="capa-size-ticks" aria-hidden="true">
-              <span>Nhỏ · {CAPA_SIZE_LIMITS.min}</span>
-              <span>Lớn · {CAPA_SIZE_LIMITS.max}</span>
+              <span>{t.sizeSmall(CAPA_SIZE_LIMITS.min)}</span>
+              <span>{t.sizeLarge(CAPA_SIZE_LIMITS.max)}</span>
             </div>
           </div>
           <button
@@ -261,12 +269,11 @@ export const CapaCompanion = memo(function CapaCompanion({
             type="button"
             className="capa-size-reset"
           >
-            Đặt lại
+            {t.resetBtn}
           </button>
         </div>
         <p className="capa-size-footnote">
-          Thay đổi được áp dụng ngay. Đặt lại về kích thước mặc định{" "}
-          {CAPA_SIZE_LIMITS.default} px.
+          {t.sizeFootnote(CAPA_SIZE_LIMITS.default)}
         </p>
       </dialog>
     </div>

@@ -4,7 +4,8 @@ import { CalendarClock, Pencil, Trash2 } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { MoneyText } from "@/components/ui/money-text";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { formatDateShortVi } from "@/lib/dates";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { formatDateShort, getAppMessages, translateCategoryName, type Locale } from "@/lib/i18n";
 import type { WeekTransactionItem } from "@/lib/weeks";
 
 interface TransactionListProps {
@@ -18,14 +19,17 @@ interface TransactionListProps {
 function TransactionRow({
   tx,
   showDate,
+  locale,
   onEdit,
   onDelete,
 }: {
   tx: WeekTransactionItem;
   showDate: boolean;
+  locale: Locale;
   onEdit: (tx: WeekTransactionItem) => void;
   onDelete: (tx: WeekTransactionItem) => void;
 }) {
+  const t = getAppMessages(locale).ledger;
   const signedAmount = tx.type === "expense" ? -tx.amount : tx.amount;
 
   return (
@@ -40,20 +44,22 @@ function TransactionRow({
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <p className="truncate text-[15px] font-bold text-island-bark">
-              {tx.category.name}
+              {translateCategoryName(tx.category.name, locale, tx.category.isDefault)}
             </p>
             {tx.billOccurrenceId ? (
               <span
-                title="Khoản chi cố định hàng tháng"
+                title={t.fixedBadgeTitle}
                 className="inline-flex items-center gap-0.5 rounded-full bg-island-honey-soft px-2 py-0.5 text-[11px] font-extrabold text-island-honey-ink"
               >
                 <CalendarClock className="h-3 w-3" />
-                <span>Cố định</span>
+                <span>{t.fixedBadge}</span>
               </span>
             ) : null}
           </div>
           <p className="truncate text-xs font-semibold text-island-bark-muted">
-            {showDate ? `${formatDateShortVi(tx.occurredOn)}${tx.note ? ` · ${tx.note}` : ""}` : tx.note ?? ""}
+            {showDate
+              ? `${formatDateShort(tx.occurredOn, locale)}${tx.note ? ` · ${tx.note}` : ""}`
+              : tx.note ?? ""}
           </p>
         </div>
       </div>
@@ -70,7 +76,7 @@ function TransactionRow({
             <button
               type="button"
               onClick={() => onEdit(tx)}
-              aria-label="Sửa giao dịch"
+              aria-label={t.editTxAria}
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand hover:text-island-bark"
             >
               <Pencil className="h-4 w-4" />
@@ -78,7 +84,7 @@ function TransactionRow({
             <button
               type="button"
               onClick={() => onDelete(tx)}
-              aria-label="Xóa giao dịch"
+              aria-label={t.deleteTxAria}
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
             >
               <Trash2 className="h-4 w-4" />
@@ -97,14 +103,17 @@ export function TransactionList({
   onEdit,
   onDelete,
 }: TransactionListProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale).ledger;
+
   if (transactions.length === 0) {
     return (
       <IslandCard variant="paper" padding="lg" className="text-center">
         <p className="font-display text-lg font-extrabold text-island-bark">
-          {emptyMessage ?? "Tuần này chưa có khoản thu chi nào"}
+          {emptyMessage ?? t.emptyWeekTitle}
         </p>
         <p className="mt-1 text-sm font-semibold text-island-bark-muted">
-          Bấm “Ghi chi tiêu” (hoặc phím N) để thêm giao dịch mới nhé.
+          {t.emptyWeekHint}
         </p>
       </IslandCard>
     );
@@ -119,6 +128,7 @@ export function TransactionList({
               key={tx.id}
               tx={tx}
               showDate
+              locale={locale}
               onEdit={onEdit}
               onDelete={onDelete}
             />
@@ -141,10 +151,10 @@ export function TransactionList({
         <IslandCard key={dateStr} variant="paper" padding="none">
           <div className="flex items-center justify-between border-b-2 border-dashed border-island-border px-4 py-2.5">
             <span className="font-display text-sm font-extrabold text-island-bark">
-              Ngày {formatDateShortVi(dateStr)}
+              {t.dayGroupLabel(formatDateShort(dateStr, locale))}
             </span>
             <span className="text-xs font-bold text-island-bark-muted">
-              {items.length} giao dịch
+              {t.txCount(items.length)}
             </span>
           </div>
 
@@ -154,6 +164,7 @@ export function TransactionList({
                 key={tx.id}
                 tx={tx}
                 showDate={false}
+                locale={locale}
                 onEdit={onEdit}
                 onDelete={onDelete}
               />

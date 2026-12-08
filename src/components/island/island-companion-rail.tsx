@@ -12,6 +12,7 @@ import {
   Star,
   Sunset,
 } from "lucide-react";
+import { getAppMessages, type Locale } from "@/lib/i18n";
 import {
   ISLAND_ASSET_HEIGHT,
   ISLAND_ASSET_WIDTH,
@@ -32,6 +33,7 @@ export interface IslandCompanionRailProps {
   theme: "light" | "dark";
   themeHydrated: boolean;
   isModalOpen: boolean;
+  locale: Locale;
 }
 
 const PETALS = [
@@ -113,16 +115,19 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
   theme,
   themeHydrated,
   isModalOpen,
+  locale,
 }: IslandCompanionRailProps) {
+  const t = getAppMessages(locale).islandRail;
+
   // Split memos: streak never recomputes on light/dark theme toggle
   const streak = useMemo(
-    () => computeWeeklyStreak(summary.weekStart, summary.transactions, today),
-    [summary.weekStart, summary.transactions, today]
+    () => computeWeeklyStreak(summary.weekStart, summary.transactions, today, locale),
+    [summary.weekStart, summary.transactions, today, locale]
   );
 
   const companion = useMemo(
-    () => computeIslandCompanion({ summary, displayName, today, theme }),
-    [summary, displayName, today, theme]
+    () => computeIslandCompanion({ summary, displayName, today, theme, locale }),
+    [summary, displayName, today, theme, locale]
   );
 
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -133,8 +138,10 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
   const [inViewport, setInViewport] = useState(true);
   const [docHidden, setDocHidden] = useState(false);
 
-  // Race-safe 2-layer crossfade state
-  const [displayedSrc, setDisplayedSrc] = useState<string | null>(null);
+  // Race-safe 2-layer crossfade state; initialize synchronously when already hydrated to prevent flash on route switch
+  const [displayedSrc, setDisplayedSrc] = useState<string | null>(() =>
+    themeHydrated ? companion.imageSrc : null
+  );
   const [incomingSrc, setIncomingSrc] = useState<string | null>(null);
   const [incomingVisible, setIncomingVisible] = useState(false);
 
@@ -258,7 +265,7 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
   return (
     <div className="space-y-4">
       {/* Card 1: Island Status Diorama */}
-      <section aria-label="Trạng thái đảo tuần này" className="island-card-surface overflow-hidden">
+      <section aria-label={t.statusAria} className="island-card-surface overflow-hidden">
         <div
           ref={frameRef}
           className={`relative aspect-[16/10] w-full overflow-hidden border-b-2 border-island-border bg-island-sand/70 ${
@@ -367,11 +374,11 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
       </section>
 
       {/* Card 2: Weekly Streak */}
-      <section aria-label="Chuỗi ghi sổ tuần này" className="island-card-surface p-4">
+      <section aria-label={t.streakAria} className="island-card-surface p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="inline-flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wide text-island-bark">
             <Sprout aria-hidden="true" className="h-4 w-4 shrink-0 text-island-leaf" strokeWidth={2.4} />
-            <span>Chuỗi ghi sổ tuần này</span>
+            <span>{t.streakTitle}</span>
           </h2>
           <span className="shrink-0 rounded-full bg-island-leaf-soft px-2.5 py-0.5 text-[11px] font-extrabold text-island-leaf">
             {streak.badgeText}
@@ -383,22 +390,22 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
             const isToday = day.state === "today_logged" || day.state === "today_empty";
             let circleClasses =
               "border-2 border-dashed border-island-border text-island-bark-muted";
-            let statusDesc = "Chưa ghi giao dịch";
+            let statusDesc: string = t.dayMissed;
 
             if (day.state === "logged") {
               circleClasses =
                 "border-2 border-island-leaf-deep bg-island-leaf text-white";
-              statusDesc = `Đã ghi ${day.txCount} giao dịch`;
+              statusDesc = t.dayLogged(day.txCount);
             } else if (day.state === "today_logged") {
               circleClasses =
                 "border-2 border-island-honey-deep bg-island-honey text-[#4B382A]";
-              statusDesc = `Hôm nay, đã ghi ${day.txCount} giao dịch`;
+              statusDesc = t.dayTodayLogged(day.txCount);
             } else if (day.state === "today_empty") {
               circleClasses =
                 "border-2 border-dashed border-island-honey-deep bg-island-honey-soft text-island-honey-ink";
-              statusDesc = "Hôm nay, chưa ghi giao dịch";
+              statusDesc = t.dayTodayEmpty;
             } else if (day.state === "future") {
-              statusDesc = "Ngày sắp tới";
+              statusDesc = t.dayFuture;
             }
 
             return (

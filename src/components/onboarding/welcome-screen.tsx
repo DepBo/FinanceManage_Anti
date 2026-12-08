@@ -6,7 +6,9 @@ import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
 import { PasswordRulesChecklist } from "@/components/onboarding/password-rules-checklist";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
+import { formatApiErrorMessage, getAppMessages } from "@/lib/i18n";
 import { evaluatePasswordStrength } from "@/lib/password-policy";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
@@ -45,6 +47,9 @@ function GoogleIcon() {
 }
 
 export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale);
+
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -62,13 +67,13 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
     setInfoMessage(null);
 
     if (mode === "register") {
-      const pwCheck = evaluatePasswordStrength(password);
+      const pwCheck = evaluatePasswordStrength(password, locale);
       if (!pwCheck.valid) {
-        setError(pwCheck.errorMessage ?? "Mật khẩu chưa đủ mạnh.");
+        setError(pwCheck.errorMessage ?? t.welcome.weakPasswordFallback);
         return;
       }
       if (password !== confirmPassword) {
-        setError("Mật khẩu xác nhận không khớp.");
+        setError(t.welcome.confirmMismatch);
         return;
       }
     }
@@ -97,14 +102,10 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           method: "POST",
           body: JSON.stringify({ email }),
         });
-        setInfoMessage(res.message);
+        setInfoMessage(locale === "en" ? t.welcome.forgotSentMsg : res.message);
       }
     } catch (err) {
-      if (err instanceof ClientApiError) {
-        setError(err.message);
-      } else {
-        setError("Có lỗi xảy ra, vui lòng thử lại.");
-      }
+      setError(formatApiErrorMessage(err, locale, t.common.retryError));
     } finally {
       setSubmitting(false);
     }
@@ -115,7 +116,7 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
     setInfoMessage(null);
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
-      setError("Chưa cấu hình khóa công khai Supabase để đăng nhập Google.");
+      setError(t.welcome.missingSupabaseKey);
       return;
     }
 
@@ -127,11 +128,11 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
         options: { redirectTo },
       });
       if (oauthErr) {
-        setError("Chưa thể mở đăng nhập Google. Vui lòng kiểm tra Google Provider trên Supabase.");
+        setError(t.welcome.googleOpenFailed);
         setGoogleBusy(false);
       }
     } catch {
-      setError("Không thể kết nối Google lúc này.");
+      setError(t.welcome.googleConnectFailed);
       setGoogleBusy(false);
     }
   }
@@ -147,13 +148,13 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
       {/* Island emblem header */}
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-[24px] border-2 border-[#F8A6B2] bg-[#FFF5F6] p-2 shadow-[0_5px_0_#F8A6B2]">
-          <img src="/brand-logo.svg" alt="Logo Sổ Đảo Capa" className="h-full w-full object-contain" />
+          <img src="/brand-logo.svg" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
         </div>
         <h1 className="font-display text-3xl font-extrabold text-island-bark">
-          Sổ Đảo Capa
+          {t.brand.name}
         </h1>
         <p className="mt-1.5 text-[15px] font-semibold text-island-bark-muted">
-          Đăng nhập để đồng bộ sổ chi tiêu an toàn giữa Web và điện thoại.
+          {t.welcome.subtitle}
         </p>
       </div>
 
@@ -178,7 +179,7 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
                 }`}
               >
                 <LogIn className="h-4 w-4 text-island-leaf" />
-                <span>Đăng nhập</span>
+                <span>{t.welcome.loginTab}</span>
               </button>
               <button
                 type="button"
@@ -190,7 +191,7 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
                 }`}
               >
                 <UserPlus className="h-4 w-4 text-island-sky-deep" />
-                <span>Đăng ký</span>
+                <span>{t.welcome.registerTab}</span>
               </button>
             </div>
 
@@ -202,12 +203,12 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
               className="flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border-2 border-island-border bg-island-card px-4 py-2.5 text-sm font-extrabold text-island-bark shadow-[0_3px_0_var(--island-border)] transition-transform hover:bg-island-sand/50 active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <GoogleIcon />
-              <span>{googleBusy ? "Đang chuyển sang Google..." : "Tiếp tục với Google"}</span>
+              <span>{googleBusy ? t.welcome.googleBusy : t.welcome.continueWithGoogle}</span>
             </button>
 
             <div className="my-4 flex items-center gap-3 text-xs font-bold text-island-bark-muted">
               <span className="h-[2px] flex-1 rounded-full bg-island-border/70" />
-              <span>hoặc dùng Email</span>
+              <span>{t.welcome.orEmail}</span>
               <span className="h-[2px] flex-1 rounded-full bg-island-border/70" />
             </div>
           </>
@@ -216,17 +217,17 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
             <button
               type="button"
               onClick={() => switchMode("login")}
-              aria-label="Quay lại đăng nhập"
+              aria-label={t.welcome.backToLoginAria}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:bg-island-cream"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
               <h2 className="font-display text-xl font-extrabold text-island-bark">
-                Quên mật khẩu
+                {t.welcome.forgotTitle}
               </h2>
               <p className="text-xs font-semibold text-island-bark-muted">
-                Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.
+                {t.welcome.forgotDesc}
               </p>
             </div>
           </div>
@@ -235,8 +236,8 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {mode === "register" ? (
             <IslandInput
-              label="Tên hiển thị"
-              placeholder="Ví dụ: Minh, Lan Anh..."
+              label={t.welcome.displayNameLabel}
+              placeholder={t.welcome.displayNamePlaceholder}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={60}
@@ -246,9 +247,9 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           ) : null}
 
           <IslandInput
-            label="Email"
+            label={t.welcome.emailLabel}
             type="email"
-            placeholder="ban@example.com"
+            placeholder={t.welcome.emailPlaceholder}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             maxLength={120}
@@ -260,9 +261,13 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
             <div>
               <div className="relative">
                 <IslandInput
-                  label="Mật khẩu"
+                  label={t.welcome.passwordLabel}
                   type={showPassword ? "text" : "password"}
-                  placeholder={mode === "register" ? "Tối thiểu 8 ký tự, chữ hoa, số & ký tự đặc biệt" : "Nhập mật khẩu của bạn"}
+                  placeholder={
+                    mode === "register"
+                      ? t.welcome.passwordPlaceholderRegister
+                      : t.welcome.passwordPlaceholderLogin
+                  }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   minLength={mode === "register" ? 8 : 1}
@@ -274,7 +279,7 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-label={showPassword ? t.welcome.hidePasswordAria : t.welcome.showPasswordAria}
                   className="absolute bottom-2.5 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -286,9 +291,9 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
 
           {mode === "register" ? (
             <IslandInput
-              label="Xác nhận mật khẩu"
+              label={t.welcome.confirmPasswordLabel}
               type={showPassword ? "text" : "password"}
-              placeholder="Nhập lại mật khẩu giống ở trên"
+              placeholder={t.welcome.confirmPasswordPlaceholder}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               minLength={8}
@@ -305,7 +310,7 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
                 onClick={() => switchMode("forgot")}
                 className="cursor-pointer text-xs font-extrabold text-island-leaf hover:underline"
               >
-                Quên mật khẩu?
+                {t.welcome.forgotLink}
               </button>
             </div>
           ) : null}
@@ -332,12 +337,12 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
             {mode === "forgot" ? <Mail className="h-4 w-4" /> : null}
             <span>
               {submitting
-                ? "Đang xử lý..."
+                ? t.common.processing
                 : mode === "register"
-                  ? "Tạo tài khoản & mở sổ"
+                  ? t.welcome.submitRegister
                   : mode === "login"
-                    ? "Đăng nhập vào sổ"
-                    : "Gửi email đặt lại mật khẩu"}
+                    ? t.welcome.submitLogin
+                    : t.welcome.submitForgot}
             </span>
           </IslandButton>
         </form>

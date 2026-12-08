@@ -11,14 +11,20 @@ import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import {
-  formatDateShortVi,
-  formatMonthVi,
   getCurrentMonth,
   getTodayDate,
   getWeekStartMonday,
   shiftMonth,
   shiftWeek,
 } from "@/lib/dates";
+import {
+  formatApiErrorMessage,
+  formatDateShort,
+  formatMonthLabel,
+  getAppMessages,
+  translateCategoryName,
+  translateWeekdayShort,
+} from "@/lib/i18n";
 import { formatVnd } from "@/lib/money";
 import type { MonthlyReport, WeeklyReport } from "@/lib/analytics";
 
@@ -31,7 +37,10 @@ export function ReportsView() {
     clearSession,
     getCached,
     setCached,
+    locale,
   } = useIslandApp();
+
+  const t = getAppMessages(locale).reports;
 
   const [tab, setTab] = useState<"monthly" | "weekly">("monthly");
   const [month, setMonth] = useState(getCurrentMonth());
@@ -65,12 +74,14 @@ export function ReportsView() {
       }
     } catch (err) {
       if (err instanceof ClientApiError && err.status === 401) {
-        clearSession(err.code === "SESSION_REVOKED" ? err.message : null);
+        clearSession(err.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
       } else {
-        setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tải báo cáo.");
+        setErrorBanner(
+          formatApiErrorMessage(err, locale, getAppMessages(locale).reports.loadFailed)
+        );
       }
     }
-  }, [tab, month, weekStart, getCached, setCached, clearSession]);
+  }, [tab, month, weekStart, getCached, setCached, clearSession, locale]);
 
   useEffect(() => {
     if (me) loadData();
@@ -80,7 +91,7 @@ export function ReportsView() {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <IslandCard className="w-full text-center">
-          <p className="font-display text-lg font-extrabold">Đang tải thống kê...</p>
+          <p className="font-display text-lg font-extrabold">{t.loading}</p>
         </IslandCard>
       </main>
     );
@@ -99,7 +110,7 @@ export function ReportsView() {
         <IslandCard padding="md">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="font-display text-2xl font-extrabold text-island-bark">
-              Tổng kết & Thống kê
+              {t.title}
             </h1>
             <div className="grid grid-cols-2 gap-1.5 rounded-full border-2 border-island-border bg-island-sand p-1">
               <button
@@ -111,7 +122,7 @@ export function ReportsView() {
                     : "text-island-bark-muted"
                 }`}
               >
-                Theo tháng
+                {t.monthlyTab}
               </button>
               <button
                 type="button"
@@ -122,7 +133,7 @@ export function ReportsView() {
                     : "text-island-bark-muted"
                 }`}
               >
-                Theo tuần
+                {t.weeklyTab}
               </button>
             </div>
           </div>
@@ -135,16 +146,16 @@ export function ReportsView() {
                   ? setMonth((m) => shiftMonth(m, -1))
                   : setWeekStart((w) => shiftWeek(w, -1))
               }
-              aria-label="Kỳ trước"
+              aria-label={t.prevPeriodAria}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-island-card text-island-bark hover:bg-island-cream"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <span className="font-display text-lg font-extrabold text-island-bark">
               {tab === "monthly"
-                ? formatMonthVi(month)
+                ? formatMonthLabel(month, locale)
                 : weekly
-                  ? `${formatDateShortVi(weekly.weekStart)} – ${formatDateShortVi(weekly.weekEnd)}`
+                  ? `${formatDateShort(weekly.weekStart, locale)} – ${formatDateShort(weekly.weekEnd, locale)}`
                   : weekStart}
             </span>
             <button
@@ -154,7 +165,7 @@ export function ReportsView() {
                   ? setMonth((m) => shiftMonth(m, 1))
                   : setWeekStart((w) => shiftWeek(w, 1))
               }
-              aria-label="Kỳ sau"
+              aria-label={t.nextPeriodAria}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-island-card text-island-bark hover:bg-island-cream"
             >
               <ChevronRight className="h-5 w-5" />
@@ -172,19 +183,19 @@ export function ReportsView() {
           <>
             <div className="grid grid-cols-3 gap-2.5">
               <IslandCard padding="sm">
-                <p className="text-xs font-bold text-island-leaf-deep">Tổng thu</p>
+                <p className="text-xs font-bold text-island-leaf-deep">{t.totalIncome}</p>
                 <p className="mt-1 truncate text-base sm:text-lg">
                   <MoneyText amount={monthly.totalIncome} tone="income" />
                 </p>
               </IslandCard>
               <IslandCard padding="sm">
-                <p className="text-xs font-bold text-island-coral">Tổng chi</p>
+                <p className="text-xs font-bold text-island-coral">{t.totalExpense}</p>
                 <p className="mt-1 truncate text-base sm:text-lg">
                   <MoneyText amount={monthly.totalExpense} tone="expense" />
                 </p>
               </IslandCard>
               <IslandCard padding="sm">
-                <p className="text-xs font-bold text-island-bark-muted">Chênh lệch</p>
+                <p className="text-xs font-bold text-island-bark-muted">{t.netCashflow}</p>
                 <p className="mt-1 truncate text-base sm:text-lg">
                   <MoneyText amount={monthly.netCashflow} signed tone="auto" />
                 </p>
@@ -193,11 +204,11 @@ export function ReportsView() {
 
             <IslandCard variant="honey" padding="md">
               <h2 className="font-display text-lg font-extrabold text-island-bark">
-                So với {formatMonthVi(monthly.previousMonth)}
+                {t.comparedTo(formatMonthLabel(monthly.previousMonth, locale))}
               </h2>
               <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div className="rounded-[18px] border-2 border-island-border bg-island-card p-3.5">
-                  <p className="text-xs font-bold text-island-bark-muted">Chi tiêu tháng này</p>
+                  <p className="text-xs font-bold text-island-bark-muted">{t.thisMonthExpense}</p>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <MoneyText
                       amount={monthly.comparison.expenseDelta}
@@ -215,7 +226,7 @@ export function ReportsView() {
                       }`}
                     >
                       {monthly.comparison.expenseDeltaPercent === null ? (
-                        "Mới"
+                        t.newBadge
                       ) : (
                         <>
                           {monthly.comparison.expenseDelta > 0 ? (
@@ -230,19 +241,21 @@ export function ReportsView() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs font-semibold text-island-bark-muted">
-                    Tháng trước: {formatVnd(monthly.comparison.previousExpense)}
+                    {t.lastMonthPrefix} {formatVnd(monthly.comparison.previousExpense)}
                   </p>
                 </div>
 
                 <div className="rounded-[18px] border-2 border-island-border bg-island-card p-3.5">
-                  <p className="text-xs font-bold text-island-bark-muted">Khoản cố định tháng này</p>
+                  <p className="text-xs font-bold text-island-bark-muted">{t.thisMonthFixed}</p>
                   <p className="mt-1 text-base font-bold text-island-bark">
-                    Đã đóng:{" "}
+                    {t.paidLabel}{" "}
                     <MoneyText amount={monthly.fixedBills.paidTotal} tone="income" />
                   </p>
                   <p className="mt-0.5 text-xs font-semibold text-island-bark-muted">
-                    Còn chờ đóng: {formatVnd(monthly.fixedBills.pendingTotal)} (
-                    {monthly.fixedBills.pendingCount} khoản)
+                    {t.pendingLine(
+                      formatVnd(monthly.fixedBills.pendingTotal),
+                      monthly.fixedBills.pendingCount
+                    )}
                   </p>
                 </div>
               </div>
@@ -250,12 +263,14 @@ export function ReportsView() {
               {monthly.comparison.categoryDeltas.length > 0 ? (
                 <div className="mt-3 rounded-[18px] border-2 border-island-border bg-island-card p-3.5">
                   <p className="mb-2 text-xs font-bold text-island-bark-muted">
-                    Biến động theo danh mục so với tháng trước
+                    {t.categoryDeltaHeading}
                   </p>
                   <ul className="space-y-1.5 text-sm">
                     {monthly.comparison.categoryDeltas.slice(0, 5).map((d) => (
                       <li key={d.categoryId} className="flex items-center justify-between gap-2">
-                        <span className="truncate font-bold text-island-bark">{d.name}</span>
+                        <span className="truncate font-bold text-island-bark">
+                          {translateCategoryName(d.name, locale, d.isDefault)}
+                        </span>
                         <span className="flex shrink-0 items-center gap-2">
                           <MoneyText
                             amount={d.delta}
@@ -265,7 +280,7 @@ export function ReportsView() {
                           />
                           <span className="text-xs font-bold text-island-bark-muted">
                             {d.deltaPercent === null
-                              ? "(Mới)"
+                              ? `(${t.newBadge})`
                               : `(${d.deltaPercent > 0 ? "+" : ""}${d.deltaPercent}%)`}
                           </span>
                         </span>
@@ -278,7 +293,7 @@ export function ReportsView() {
 
             <IslandCard padding="md">
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">
-                Cơ cấu chi tiêu {formatMonthVi(month)}
+                {t.expenseStructure(formatMonthLabel(month, locale))}
               </h2>
               <CategoryPieChart items={monthly.expenseByCategory} />
             </IslandCard>
@@ -289,26 +304,26 @@ export function ReportsView() {
           <>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <IslandCard padding="sm">
-                <p className="text-xs font-bold text-island-bark-muted">Đầu tuần</p>
+                <p className="text-xs font-bold text-island-bark-muted">{t.opening}</p>
                 <p className="mt-1 text-base"><MoneyText amount={weekly.openingAmount} /></p>
               </IslandCard>
               <IslandCard padding="sm">
-                <p className="text-xs font-bold text-island-leaf-deep">Thu thêm</p>
+                <p className="text-xs font-bold text-island-leaf-deep">{t.extraIncome}</p>
                 <p className="mt-1 text-base"><MoneyText amount={weekly.totalIncome} tone="income" /></p>
               </IslandCard>
               <IslandCard padding="sm">
-                <p className="text-xs font-bold text-island-coral">Tổng chi</p>
+                <p className="text-xs font-bold text-island-coral">{t.totalExpense}</p>
                 <p className="mt-1 text-base"><MoneyText amount={weekly.totalExpense} tone="expense" /></p>
               </IslandCard>
               <IslandCard padding="sm">
-                <p className="text-xs font-bold text-island-bark-muted">Còn lại</p>
+                <p className="text-xs font-bold text-island-bark-muted">{t.remaining}</p>
                 <p className="mt-1 text-base"><MoneyText amount={weekly.endingBalance} tone="auto" /></p>
               </IslandCard>
             </div>
 
             <IslandCard padding="md">
               <h2 className="mb-4 font-display text-lg font-extrabold text-island-bark">
-                Chi tiêu 7 ngày trong tuần
+                {t.weekly7Days}
               </h2>
               <div className="grid h-40 grid-cols-7 items-end gap-2">
                 {weekly.dailySeries.map((day) => {
@@ -316,17 +331,18 @@ export function ReportsView() {
                     maxDailyExpense > 0
                       ? Math.max(day.expense > 0 ? 10 : 0, Math.round((day.expense / maxDailyExpense) * 100))
                       : 0;
+                  const dayLabel = translateWeekdayShort(day.label, locale);
                   return (
                     <div key={day.date} className="flex h-full flex-col items-center justify-end gap-1.5">
                       <div className="flex w-full flex-1 items-end justify-center">
                         <div
-                          title={`${day.label} (${formatDateShortVi(day.date)}): ${formatVnd(day.expense)}`}
+                          title={`${dayLabel} (${formatDateShort(day.date, locale)}): ${formatVnd(day.expense)}`}
                           className="w-full max-w-[32px] rounded-t-xl border-2 border-island-coral-deep bg-island-coral transition-all"
                           style={{ height: `${pct}%`, minHeight: day.expense > 0 ? "10px" : "0px" }}
                         />
                       </div>
                       <span className="text-xs font-extrabold text-island-bark-muted">
-                        {day.label}
+                        {dayLabel}
                       </span>
                     </div>
                   );
@@ -336,7 +352,7 @@ export function ReportsView() {
 
             <IslandCard padding="md">
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">
-                Chi theo danh mục trong tuần
+                {t.weeklyByCategory}
               </h2>
               <CategoryPieChart items={weekly.expenseByCategory} />
             </IslandCard>

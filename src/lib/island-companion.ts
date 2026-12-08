@@ -1,4 +1,5 @@
 import { addDays, getIsoDayOfWeek } from "@/lib/dates";
+import type { Locale } from "@/lib/i18n";
 import { ISLAND_ASSET_URLS } from "@/lib/island-assets.generated";
 import { formatVnd } from "@/lib/money";
 import type { WeekSummary, WeekTransactionItem } from "@/lib/weeks";
@@ -50,7 +51,7 @@ export interface WeeklyStreakModel {
   badgeText: string;
 }
 
-const DAY_LABELS = [
+const DAY_LABELS_VI = [
   { short: "T2", full: "Thứ 2" },
   { short: "T3", full: "Thứ 3" },
   { short: "T4", full: "Thứ 4" },
@@ -58,6 +59,16 @@ const DAY_LABELS = [
   { short: "T6", full: "Thứ 6" },
   { short: "T7", full: "Thứ 7" },
   { short: "CN", full: "Chủ Nhật" },
+] as const;
+
+const DAY_LABELS_EN = [
+  { short: "Mon", full: "Monday" },
+  { short: "Tue", full: "Tuesday" },
+  { short: "Wed", full: "Wednesday" },
+  { short: "Thu", full: "Thursday" },
+  { short: "Fri", full: "Friday" },
+  { short: "Sat", full: "Saturday" },
+  { short: "Sun", full: "Sunday" },
 ] as const;
 
 export function resolveIslandTier(
@@ -74,7 +85,36 @@ export function resolveIslandTier(
   return "rain";
 }
 
-function buildPill(tier: IslandTier, dark: boolean): { icon: IslandPillIcon; text: string } {
+function buildPill(
+  tier: IslandTier,
+  dark: boolean,
+  locale: Locale
+): { icon: IslandPillIcon; text: string } {
+  if (locale === "en") {
+    if (dark) {
+      switch (tier) {
+        case "bloom":
+          return { icon: "sparkles", text: "0–25% • Calm Night Island" };
+        case "afternoon":
+          return { icon: "sparkles", text: "26–75% • Gentle Night Island" };
+        case "sunset":
+          return { icon: "moon", text: "76–95% • Night Reminder" };
+        case "rain":
+          return { icon: "cloud-rain", text: "96–100% • Rainy Limit Night" };
+      }
+    }
+    switch (tier) {
+      case "bloom":
+        return { icon: "flower", text: "0–25% • Bright Morning" };
+      case "afternoon":
+        return { icon: "cloud-sun", text: "26–75% • Gentle Afternoon" };
+      case "sunset":
+        return { icon: "sunset", text: "76–95% • Warm Sunset" };
+      case "rain":
+        return { icon: "cloud-rain", text: "96–100% • Light Drizzle" };
+    }
+  }
+
   if (dark) {
     switch (tier) {
       case "bloom":
@@ -107,9 +147,42 @@ function buildQuote(params: {
   totalExpense: number;
   currentBalance: number;
   isPastWeek: boolean;
+  locale: Locale;
 }): string {
-  const { tier, displayName, spentPercent, totalFunds, totalExpense, currentBalance, isPastWeek } =
-    params;
+  const {
+    tier,
+    displayName,
+    spentPercent,
+    totalFunds,
+    totalExpense,
+    currentBalance,
+    isPastWeek,
+    locale,
+  } = params;
+
+  if (locale === "en") {
+    const name = displayName.trim() || "friend";
+    if (totalFunds <= 0 && totalExpense <= 0) {
+      return `Hi ${name}! Set your weekly starting balance so the island can track your daily allowance.`;
+    }
+    if (currentBalance < 0 || (totalFunds <= 0 && totalExpense > 0)) {
+      return `You've gone over this week's funds, ${name} — light rain on the island, time to slow down.`;
+    }
+    if (isPastWeek) {
+      return `That week you spent ${spentPercent}% of your weekly funds and kept ${formatVnd(currentBalance)} for the island.`;
+    }
+    switch (tier) {
+      case "bloom":
+        return `Great pace, ${name}! Only ${spentPercent}% spent so far — clear skies and cherry blossoms all over the island.`;
+      case "afternoon":
+        return `Nice steady rhythm at ${spentPercent}% spent — breezy warm afternoon, keep it balanced.`;
+      case "sunset":
+        return `You've used ${spentPercent}% of this week's budget — sunset is settling in, spend gently from here.`;
+      case "rain":
+        return `Only ${formatVnd(currentBalance)} left for this week! Light drizzle outside — hold off on extras until next week.`;
+    }
+  }
+
   const name = displayName.trim() || "bạn";
 
   if (totalFunds <= 0 && totalExpense <= 0) {
@@ -144,8 +217,10 @@ function buildAllowance(params: {
   weekStart: string;
   weekEnd: string;
   today: string;
+  locale: Locale;
 }): IslandAllowanceInfo {
-  const { tier, totalFunds, totalExpense, currentBalance, weekStart, weekEnd, today } = params;
+  const { tier, totalFunds, totalExpense, currentBalance, weekStart, weekEnd, today, locale } =
+    params;
   const isPastWeek = today > weekEnd;
   const isFutureWeek = today < weekStart;
   const isOverspent = currentBalance < 0 || (totalFunds <= 0 && totalExpense > 0);
@@ -154,32 +229,36 @@ function buildAllowance(params: {
   let badgeText: string;
   let badgeTone: IslandAllowanceInfo["badgeTone"];
   if (noFundsYet) {
-    badgeText = "Chưa đặt nguồn";
+    badgeText = locale === "en" ? "No budget set" : "Chưa đặt nguồn";
     badgeTone = "muted";
   } else if (isOverspent) {
-    badgeText = "Vượt ngân sách";
+    badgeText = locale === "en" ? "Over budget" : "Vượt ngân sách";
     badgeTone = "coral";
   } else if (tier === "bloom") {
-    badgeText = "Rất an toàn";
+    badgeText = locale === "en" ? "Very safe" : "Rất an toàn";
     badgeTone = "leaf";
   } else if (tier === "afternoon") {
-    badgeText = "Ổn định";
+    badgeText = locale === "en" ? "On track" : "Ổn định";
     badgeTone = "sky";
   } else if (tier === "sunset") {
-    badgeText = "Cẩn thận";
+    badgeText = locale === "en" ? "Careful" : "Cẩn thận";
     badgeTone = "honey";
   } else {
-    badgeText = "Chạm trần";
+    badgeText = locale === "en" ? "Near limit" : "Chạm trần";
     badgeTone = "coral";
   }
 
   if (isPastWeek) {
     return {
-      label: "Tổng kết tuần đã qua",
+      label: locale === "en" ? "Past week summary" : "Tổng kết tuần đã qua",
       valueText:
         currentBalance >= 0
-          ? `Còn ${formatVnd(currentBalance)}`
-          : `Âm ${formatVnd(Math.abs(currentBalance))}`,
+          ? locale === "en"
+            ? `Left ${formatVnd(currentBalance)}`
+            : `Còn ${formatVnd(currentBalance)}`
+          : locale === "en"
+            ? `Over ${formatVnd(Math.abs(currentBalance))}`
+            : `Âm ${formatVnd(Math.abs(currentBalance))}`,
       badgeText,
       badgeTone,
     };
@@ -187,21 +266,30 @@ function buildAllowance(params: {
 
   const remainingDays = isFutureWeek ? 7 : Math.max(1, 7 - getIsoDayOfWeek(today) + 1);
   const label = isFutureWeek
-    ? "Dự kiến 7 ngày tới"
-    : `Định mức ${remainingDays} ngày còn lại`;
+    ? locale === "en"
+      ? "Projected 7 days"
+      : "Dự kiến 7 ngày tới"
+    : locale === "en"
+      ? `Daily limit (${remainingDays} ${remainingDays === 1 ? "day" : "days"} left)`
+      : `Định mức ${remainingDays} ngày còn lại`;
 
   if (noFundsYet) {
     return { label, valueText: "—", badgeText, badgeTone };
   }
 
   if (currentBalance <= 0) {
-    return { label, valueText: "0đ/ngày", badgeText, badgeTone };
+    return {
+      label,
+      valueText: locale === "en" ? "0đ/day" : "0đ/ngày",
+      badgeText,
+      badgeTone,
+    };
   }
 
   const perDay = Math.floor(currentBalance / remainingDays);
   return {
     label,
-    valueText: `≤ ${formatVnd(perDay)}/ngày`,
+    valueText: locale === "en" ? `≤ ${formatVnd(perDay)}/day` : `≤ ${formatVnd(perDay)}/ngày`,
     badgeText,
     badgeTone,
   };
@@ -215,8 +303,9 @@ export function computeIslandCompanion(params: {
   displayName: string;
   today: string;
   theme: "light" | "dark";
+  locale?: Locale;
 }): IslandCompanionModel {
-  const { summary, displayName, today, theme } = params;
+  const { summary, displayName, today, theme, locale = "vi" } = params;
   const totalFunds = Math.max(0, summary.openingAmount + summary.totalIncome);
   const spentPercent =
     totalFunds > 0
@@ -228,7 +317,7 @@ export function computeIslandCompanion(params: {
   const tier = resolveIslandTier(spentPercent, totalFunds, summary.totalExpense);
   const dark = theme === "dark";
   const isPastWeek = today > summary.weekEnd;
-  const pill = buildPill(tier, dark);
+  const pill = buildPill(tier, dark, locale);
 
   return {
     tier,
@@ -244,6 +333,7 @@ export function computeIslandCompanion(params: {
       totalExpense: summary.totalExpense,
       currentBalance: summary.currentBalance,
       isPastWeek,
+      locale,
     }),
     allowance: buildAllowance({
       tier,
@@ -253,6 +343,7 @@ export function computeIslandCompanion(params: {
       weekStart: summary.weekStart,
       weekEnd: summary.weekEnd,
       today,
+      locale,
     }),
     showPetals: !dark && tier !== "rain",
     showRain: !dark && tier === "rain",
@@ -263,7 +354,8 @@ export function computeIslandCompanion(params: {
 export function computeWeeklyStreak(
   weekStart: string,
   transactions: ReadonlyArray<Pick<WeekTransactionItem, "occurredOn">>,
-  today: string
+  today: string,
+  locale: Locale = "vi"
 ): WeeklyStreakModel {
   // Single pass over transactions to count entries per date
   const counts = new Map<string, number>();
@@ -272,6 +364,7 @@ export function computeWeeklyStreak(
     counts.set(d, (counts.get(d) ?? 0) + 1);
   }
 
+  const dayLabels = locale === "en" ? DAY_LABELS_EN : DAY_LABELS_VI;
   const days: WeeklyStreakDay[] = [];
   let loggedDaysCount = 0;
   let todayIdx = -1;
@@ -294,8 +387,8 @@ export function computeWeeklyStreak(
 
     days.push({
       date,
-      shortLabel: DAY_LABELS[i].short,
-      fullLabel: DAY_LABELS[i].full,
+      shortLabel: dayLabels[i].short,
+      fullLabel: dayLabels[i].full,
       state,
       txCount,
     });
@@ -323,7 +416,13 @@ export function computeWeeklyStreak(
   }
 
   const badgeText =
-    consecutiveDays > 0 ? `${consecutiveDays} ngày liên tiếp` : "Bắt đầu hôm nay";
+    locale === "en"
+      ? consecutiveDays > 0
+        ? `${consecutiveDays}-day streak`
+        : "Start today"
+      : consecutiveDays > 0
+        ? `${consecutiveDays} ngày liên tiếp`
+        : "Bắt đầu hôm nay";
 
   return {
     days,

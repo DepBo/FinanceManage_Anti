@@ -10,7 +10,19 @@ export class ClientApiError extends Error {
   }
 }
 
+let clientSessionGeneration = 0;
+
+export function bumpClientSessionGeneration(): number {
+  clientSessionGeneration += 1;
+  return clientSessionGeneration;
+}
+
+export function getClientSessionGeneration(): number {
+  return clientSessionGeneration;
+}
+
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const reqSessionGen = clientSessionGeneration;
   const res = await fetch(url, {
     ...init,
     credentials: "include",
@@ -24,9 +36,18 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const code = payload?.error?.code ?? "REQUEST_FAILED";
-    const message = payload?.error?.message ?? "Không thể kết nối máy chủ.";
-    if (res.status === 401 && code === "SESSION_REVOKED" && typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("island:session-revoked", { detail: { message } }));
+    const message = payload?.error?.message ?? "";
+    if (
+      res.status === 401 &&
+      code === "SESSION_REVOKED" &&
+      reqSessionGen === clientSessionGeneration &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("island:session-revoked", {
+          detail: { message, sessionGen: reqSessionGen },
+        })
+      );
     }
     throw new ClientApiError(res.status, code, message);
   }

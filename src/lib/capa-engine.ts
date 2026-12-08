@@ -1,3 +1,4 @@
+import { getAppMessages, type Locale } from "@/lib/i18n";
 import {
   ATLAS_FRAMES,
   CAPA_SIZE_LIMITS,
@@ -43,6 +44,7 @@ export interface CapaControllerOptions {
   elements: CapaElements;
   initialPercent: number;
   initialPaused: boolean;
+  initialLocale?: Locale;
   onHide: () => void;
 }
 
@@ -64,6 +66,7 @@ export class CapaController {
 
   private ready = false;
   private paused = false;
+  private locale: Locale = "vi";
   private baseState: CapaMoodState = "happy";
   private busy = false;
   private dragging = false;
@@ -101,6 +104,7 @@ export class CapaController {
     this.onHide = options.onHide;
     this.baseState = getCapaStateForPercent(options.initialPercent);
     this.paused = options.initialPaused;
+    this.locale = options.initialLocale ?? "vi";
     this.motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     this.loadStoredSize();
@@ -195,7 +199,10 @@ export class CapaController {
 
     this.el.pet.dataset.pose = pose;
     this.el.pet.dataset.displayState = displayState;
-    this.el.atlas96.alt = `Capa ${CAPA_STATE_LABELS[displayState]}`;
+    const stateLabel =
+      getAppMessages(this.locale).capa.stateLabels[displayState] ??
+      CAPA_STATE_LABELS[displayState];
+    this.el.atlas96.alt = `Capa ${stateLabel}`;
   }
 
   private setFacing(dir: "front" | "left" | "right") {
@@ -633,6 +640,15 @@ export class CapaController {
     if (document.hidden || this.paused) {
       this.stopIdle();
     }
+  }
+
+  public setLocale(locale: Locale) {
+    if (this.locale === locale) return;
+    this.locale = locale;
+    const stateLabel =
+      getAppMessages(this.locale).capa.stateLabels[this.baseState] ??
+      CAPA_STATE_LABELS[this.baseState];
+    this.el.atlas96.alt = `Capa ${stateLabel}`;
   }
 
   public setSpentPercent(percent: number) {

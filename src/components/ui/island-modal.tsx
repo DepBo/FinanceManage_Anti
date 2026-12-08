@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { useIslandApp } from "@/components/providers/island-app-provider";
+import { getAppMessages } from "@/lib/i18n";
 
 interface IslandModalProps {
   open: boolean;
@@ -24,7 +25,8 @@ export function IslandModal({
   closable = true,
   children,
 }: IslandModalProps) {
-  const { registerOpenModal } = useIslandApp();
+  const { registerOpenModal, locale } = useIslandApp();
+  const t = getAppMessages(locale).common;
 
   useEffect(() => {
     if (!open) return;
@@ -72,7 +74,7 @@ export function IslandModal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={t.close}
               className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
             >
               <X className="h-5 w-5" />

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { getAppMessages } from "@/lib/i18n";
 import {
   formatInputDigits,
   getQuickAmountSuggestions,
@@ -12,6 +14,7 @@ interface QuickAmountChipsProps {
 }
 
 export function QuickAmountChips({ value, onSelect }: QuickAmountChipsProps) {
+  const { locale } = useIslandApp();
   const [pickedDigits, setPickedDigits] = useState<string | null>(null);
   const currentDigits = value.replace(/\D/g, "");
 
@@ -28,7 +31,7 @@ export function QuickAmountChips({ value, onSelect }: QuickAmountChipsProps) {
     <div
       className="mt-2 grid grid-cols-3 gap-2"
       role="group"
-      aria-label="Gợi ý số tiền nhanh"
+      aria-label={getAppMessages(locale).common.quickAmountGroupAria}
     >
       {suggestions.map((amount) => {
         const formatted = formatInputDigits(String(amount));

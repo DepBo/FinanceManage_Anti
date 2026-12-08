@@ -247,4 +247,36 @@ describe("computeWeeklyStreak", () => {
     expect(streak.consecutiveDays).toBe(5);
     expect(streak.days.every((d) => d.state !== "future")).toBe(true);
   });
+
+  it("renders English island companion copy and Mon-Sun streak labels when locale is en", () => {
+    const model = computeIslandCompanion({
+      summary: {
+        weekStart: "2026-11-30",
+        weekEnd: "2026-12-06",
+        openingAmount: 700_000,
+        totalIncome: 0,
+        totalExpense: 140_000,
+        currentBalance: 560_000,
+      },
+      displayName: "Minh1",
+      today: "2026-12-03",
+      theme: "light",
+      locale: "en",
+    });
+
+    expect(model.pillText).toBe("0–25% • Bright Morning");
+    expect(model.allowance.label).toBe("Daily limit (4 days left)");
+    expect(model.allowance.valueText).toBe("≤ 140.000đ/day");
+    expect(model.allowance.badgeText).toBe("Very safe");
+
+    const streak = computeWeeklyStreak(
+      weekStart,
+      [{ occurredOn: "2026-11-30" }, { occurredOn: "2026-12-01" }],
+      "2026-12-01",
+      "en"
+    );
+    expect(streak.days[0].shortLabel).toBe("Mon");
+    expect(streak.days[6].shortLabel).toBe("Sun");
+    expect(streak.badgeText).toBe("2-day streak");
+  });
 });

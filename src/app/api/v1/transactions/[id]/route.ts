@@ -58,7 +58,7 @@ export async function PATCH(
 
     const { data: cat } = await supabase
       .from("categories")
-      .select("id, name, icon, color, kind")
+      .select("id, name, icon, color, kind, is_default")
       .eq("id", nextCategoryId)
       .eq("ledger_id", session.ledgerId)
       .maybeSingle();
@@ -101,7 +101,14 @@ export async function PATCH(
         note: updated.note,
         billOccurrenceId: updated.bill_occurrence_id,
         createdAt: updated.created_at,
-        category: cat,
+        category: {
+          id: cat.id,
+          name: cat.name,
+          icon: cat.icon,
+          color: cat.color,
+          kind: cat.kind,
+          isDefault: Boolean(cat.is_default),
+        },
       },
     });
   } catch (err) {

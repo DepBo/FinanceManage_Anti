@@ -1,20 +1,25 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { getAppMessages } from "@/lib/i18n";
 import { evaluatePasswordStrength } from "@/lib/password-policy";
 
 export function PasswordRulesChecklist({ password }: { password: string }) {
-  const { checks } = evaluatePasswordStrength(password);
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale).passwordRules;
+  const { checks } = evaluatePasswordStrength(password, locale);
+
   const rules = [
     {
       key: "length",
-      label: "8–72 ký tự",
+      label: t.length,
       ok: checks.minLength && checks.maxLength,
     },
-    { key: "hasUpper", label: "Chữ hoa (A–Z)", ok: checks.hasUpper },
-    { key: "hasLower", label: "Chữ thường (a–z)", ok: checks.hasLower },
-    { key: "hasNumber", label: "Số (0–9)", ok: checks.hasNumber },
-    { key: "hasSpecial", label: "Ký tự đặc biệt (!@#)", ok: checks.hasSpecial },
+    { key: "hasUpper", label: t.upper, ok: checks.hasUpper },
+    { key: "hasLower", label: t.lower, ok: checks.hasLower },
+    { key: "hasNumber", label: t.number, ok: checks.hasNumber },
+    { key: "hasSpecial", label: t.special, ok: checks.hasSpecial },
   ];
 
   return (
@@ -29,7 +34,7 @@ export function PasswordRulesChecklist({ password }: { password: string }) {
           }`}
         >
           {r.ok ? <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} /> : null}
-          <span className="sr-only">{r.ok ? "Đạt: " : "Chưa đạt: "}</span>
+          <span className="sr-only">{r.ok ? t.metSr : t.unmetSr}</span>
           <span>{r.label}</span>
         </span>
       ))}

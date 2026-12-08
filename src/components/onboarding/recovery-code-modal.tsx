@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Check, Copy, KeyRound, ShieldAlert } from "lucide-react";
 import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { getAppMessages } from "@/lib/i18n";
 
 interface RecoveryCodeModalProps {
   open: boolean;
@@ -18,6 +20,9 @@ export function RecoveryCodeModal({
   mode,
   onConfirmSaved,
 }: RecoveryCodeModalProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale).recoveryModal;
+
   const [copied, setCopied] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
@@ -35,16 +40,17 @@ export function RecoveryCodeModal({
     <IslandModal
       open={open}
       closable={false}
-      title={mode === "create" ? "Lưu mã khôi phục sổ của bạn" : "Mã khôi phục mới đã sẵn sàng"}
-      subtitle="Mã này chỉ hiển thị duy nhất một lần ngay lúc này."
+      title={mode === "create" ? t.createTitle : t.rotateTitle}
+      subtitle={t.subtitle}
     >
       <div className="space-y-4">
         <div className="rounded-[20px] border-2 border-[#F2D086] bg-[#FEF6DF] p-4">
           <div className="flex items-start gap-2.5">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B87D14]" />
             <p className="text-sm font-semibold leading-relaxed text-island-bark">
-              Máy chủ chỉ lưu bản băm bảo mật nên <strong>không thể xem lại mã này</strong> sau khi
-              bạn đóng cửa sổ. Hãy lưu lại để mở sổ trên điện thoại hoặc máy khác.
+              {t.warningPrefix}
+              <strong>{t.warningStrong}</strong>
+              {t.warningSuffix}
             </p>
           </div>
         </div>
@@ -52,7 +58,7 @@ export function RecoveryCodeModal({
         <div className="rounded-[20px] border-2 border-dashed border-island-border bg-island-sand p-4 text-center">
           <div className="mb-1.5 flex items-center justify-center gap-1.5 text-xs font-bold text-island-bark-muted">
             <KeyRound className="h-4 w-4" />
-            <span>Mã khôi phục 16 ký tự</span>
+            <span>{t.codeLabel}</span>
           </div>
           <p
             data-testid="recovery-code-display"
@@ -65,12 +71,12 @@ export function RecoveryCodeModal({
               {copied ? (
                 <>
                   <Check className="h-4 w-4 text-island-leaf-deep" />
-                  <span>Đã sao chép</span>
+                  <span>{t.copied}</span>
                 </>
               ) : (
                 <>
                   <Copy className="h-4 w-4" />
-                  <span>Sao chép mã</span>
+                  <span>{t.copyCode}</span>
                 </>
               )}
             </IslandButton>
@@ -84,9 +90,7 @@ export function RecoveryCodeModal({
             onChange={(e) => setConfirmed(e.target.checked)}
             className="mt-0.5 h-5 w-5 shrink-0 accent-[#4E9F68]"
           />
-          <span className="text-sm font-bold text-island-bark">
-            Tôi đã lưu mã khôi phục này ở nơi an toàn và hiểu hệ thống sẽ không hiển thị lại.
-          </span>
+          <span className="text-sm font-bold text-island-bark">{t.confirmCheck}</span>
         </label>
 
         <IslandButton
@@ -99,7 +103,7 @@ export function RecoveryCodeModal({
             onConfirmSaved();
           }}
         >
-          Vào sổ chi tiêu
+          {t.enterLedger}
         </IslandButton>
       </div>
     </IslandModal>

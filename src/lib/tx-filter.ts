@@ -1,5 +1,6 @@
 import type { WeekTransactionItem } from "@/lib/weeks";
 import { formatVnd } from "@/lib/money";
+import { translateCategoryName } from "@/lib/i18n";
 
 export type TxSortOption = "newest" | "oldest" | "amount_desc" | "amount_asc";
 
@@ -46,8 +47,13 @@ export function filterAndSortTransactions(
     if (params.typeFilter !== "all" && tx.type !== params.typeFilter) return false;
     if (params.categoryId !== "all" && tx.category.id !== params.categoryId) return false;
     if (needle.length > 0) {
+      const enCategory = translateCategoryName(
+        tx.category.name,
+        "en",
+        tx.category.isDefault
+      );
       const textHay = normalizeVietnamese(
-        `${tx.category.name} ${tx.note ?? ""} ${formatVnd(tx.amount)}`
+        `${tx.category.name} ${enCategory} ${tx.note ?? ""} ${formatVnd(tx.amount)}`
       );
       const matchesText = textHay.includes(needle);
       const matchesAmount =

@@ -1,55 +1,93 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, CalendarClock, Eye, Moon, ShieldCheck, Sun, Wallet } from "lucide-react";
+import { IslandCompanionRail } from "@/components/island/island-companion-rail";
 import { useIslandApp } from "@/components/providers/island-app-provider";
+import { getAppMessages } from "@/lib/i18n";
+import type { WeekSummary } from "@/lib/weeks";
 
 interface IslandShellProps {
   displayName: string;
-  rightRail?: ReactNode;
+  /** Optional override (used on Weekly page when browsing past/future weeks). Omit on other pages to automatically display the persistent current-week companion rail. */
+  rightRailSummary?: WeekSummary | null;
   children: ReactNode;
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Sổ tuần", icon: Wallet },
-  { href: "/fixed-bills", label: "Cố định", icon: CalendarClock },
-  { href: "/reports", label: "Thống kê", icon: BarChart3 },
-  { href: "/settings", label: "Thiết bị", icon: ShieldCheck },
-] as const;
+function IslandRailSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="island-card-surface overflow-hidden">
+        <div className="aspect-[16/10] w-full bg-island-sand/70" />
+        <div className="space-y-3 p-4">
+          <div className="h-16 rounded-[18px] bg-island-sand/60" />
+          <div className="h-14 rounded-[16px] bg-island-sand/50" />
+        </div>
+      </div>
+      <div className="island-card-surface h-28 bg-island-card" />
+    </div>
+  );
+}
 
-export function IslandShell({ displayName, rightRail, children }: IslandShellProps) {
+export function IslandShell({ displayName, rightRailSummary, children }: IslandShellProps) {
   const pathname = usePathname();
-  const { theme, toggleTheme, capaVisible, setCapaVisible } = useIslandApp();
+  const {
+    theme,
+    themeHydrated,
+    toggleTheme,
+    locale,
+    today,
+    railWeekSummary,
+    ensureCurrentWeekSummary,
+    capaVisible,
+    setCapaVisible,
+    isModalOpen,
+  } = useIslandApp();
+
+  const t = getAppMessages(locale);
+
+  // If the page did not pass an explicit week summary override, ensure current week is loaded once for the persistent right rail.
+  const usesSharedRail = rightRailSummary === undefined;
+  useEffect(() => {
+    if (usesSharedRail) {
+      ensureCurrentWeekSummary();
+    }
+  }, [usesSharedRail, ensureCurrentWeekSummary]);
+
+  const effectiveRailSummary = usesSharedRail ? railWeekSummary : rightRailSummary;
+
+  const navItems = [
+    { href: "/", label: t.nav.weekly, icon: Wallet },
+    { href: "/fixed-bills", label: t.nav.fixedBills, icon: CalendarClock },
+    { href: "/reports", label: t.nav.reports, icon: BarChart3 },
+    { href: "/settings", label: t.nav.settings, icon: ShieldCheck },
+  ] as const;
 
   return (
     <div className="min-h-screen pb-24 md:pb-10">
-      <div
-        className={`mx-auto flex flex-col md:flex-row md:gap-6 md:px-6 md:pt-6 ${
-          rightRail ? "max-w-5xl xl:max-w-[1320px]" : "max-w-5xl"
-        }`}
-      >
+      <div className="mx-auto flex max-w-5xl flex-col md:flex-row md:gap-6 md:px-6 md:pt-6 xl:max-w-[1320px]">
         {/* Desktop Sidebar */}
         <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-4">
           <div className="island-card-surface p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
-                <img src="/brand-logo.svg" alt="Logo Sổ Đảo Capa" className="h-full w-full object-contain" />
+                <img src="/brand-logo.svg" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0">
                 <p className="whitespace-nowrap font-display text-lg font-extrabold leading-tight text-island-bark">
-                  Sổ Đảo Capa
+                  {t.brand.name}
                 </p>
                 <p className="truncate text-xs font-bold text-island-bark-muted">
-                  Sổ của {displayName}
+                  {t.brand.ledgerOf(displayName)}
                 </p>
               </div>
             </div>
           </div>
 
-          <nav aria-label="Điều hướng chính" className="island-card-surface flex flex-col gap-1.5 p-2.5">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          <nav aria-label={t.nav.mainAria} className="island-card-surface flex flex-col gap-1.5 p-2.5">
+            {navItems.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
               return (
                 <Link
@@ -72,18 +110,18 @@ export function IslandShell({ displayName, rightRail, children }: IslandShellPro
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label={theme === "dark" ? "Chuyển sang Đảo sáng" : "Chuyển sang Đảo Đêm"}
+              aria-label={theme === "dark" ? t.nav.switchToDay : t.nav.switchToNight}
               className="flex min-h-[42px] w-full cursor-pointer items-center gap-3 rounded-[16px] border-2 border-transparent px-3.5 py-2 text-sm font-bold text-island-bark-muted transition-colors hover:bg-island-sand hover:text-island-bark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
             >
               {theme === "dark" ? (
                 <>
                   <Sun className="h-5 w-5 shrink-0 text-island-honey" />
-                  <span>Đảo sáng</span>
+                  <span>{t.nav.dayIsland}</span>
                 </>
               ) : (
                 <>
                   <Moon className="h-5 w-5 shrink-0" />
-                  <span>Đảo Đêm</span>
+                  <span>{t.nav.nightIsland}</span>
                 </>
               )}
             </button>
@@ -92,31 +130,31 @@ export function IslandShell({ displayName, rightRail, children }: IslandShellPro
               <button
                 type="button"
                 onClick={() => setCapaVisible(true)}
-                aria-label="Hiện linh vật Capa"
+                aria-label={t.nav.showCapaAria}
                 className="flex min-h-[42px] w-full cursor-pointer items-center gap-3 rounded-[16px] border-2 border-transparent px-3.5 py-2 text-sm font-bold text-island-leaf transition-colors hover:bg-island-leaf-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
               >
                 <Eye className="h-5 w-5 shrink-0" />
-                <span>Hiện Capa</span>
+                <span>{t.nav.showCapa}</span>
               </button>
             ) : null}
           </nav>
         </aside>
 
-        {/* Main Content (+ optional Right Companion Rail: sticky at xl >= 1280px, stacked below on < xl) */}
+        {/* Main Content + Persistent Right Companion Rail (sticky at xl >= 1280px, stacked below on < xl) */}
         <div className="flex min-w-0 flex-1 flex-col xl:flex-row xl:items-start xl:gap-6">
           <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-4 md:max-w-none md:px-0 md:pt-0 xl:min-w-0">
             {/* Mobile Header */}
             <header className="mb-4 flex items-center justify-between md:hidden">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
-                  <img src="/brand-logo.svg" alt="Logo Sổ Đảo Capa" className="h-full w-full object-contain" />
+                  <img src="/brand-logo.svg" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
                 </div>
                 <div>
                   <p className="whitespace-nowrap font-display text-lg font-extrabold leading-none text-island-bark">
-                    Sổ Đảo Capa
+                    {t.brand.name}
                   </p>
                   <p className="mt-0.5 text-xs font-bold text-island-bark-muted">
-                    Chào {displayName}
+                    {t.brand.greeting(displayName)}
                   </p>
                 </div>
               </div>
@@ -124,7 +162,7 @@ export function IslandShell({ displayName, rightRail, children }: IslandShellPro
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label={theme === "dark" ? "Chuyển sang Đảo sáng" : "Chuyển sang Đảo Đêm"}
+                aria-label={theme === "dark" ? t.nav.switchToDay : t.nav.switchToNight}
                 className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_3px_0_var(--island-border)]"
               >
                 {theme === "dark" ? (
@@ -138,24 +176,36 @@ export function IslandShell({ displayName, rightRail, children }: IslandShellPro
             {children}
           </main>
 
-          {rightRail ? (
-            <aside
-              aria-label="Đảo và chuỗi ghi sổ"
-              className="mx-auto mt-5 w-full max-w-xl px-4 md:mx-0 md:max-w-none md:px-0 xl:mt-0 xl:w-[328px] xl:shrink-0 2xl:w-[340px]"
-            >
-              <div className="xl:sticky xl:top-6">{rightRail}</div>
-            </aside>
-          ) : null}
+          <aside
+            aria-label={t.nav.railAria}
+            className="mx-auto mt-5 w-full max-w-xl px-4 md:mx-0 md:max-w-none md:px-0 xl:mt-0 xl:w-[328px] xl:shrink-0 2xl:w-[340px]"
+          >
+            <div className="xl:sticky xl:top-6">
+              {effectiveRailSummary ? (
+                <IslandCompanionRail
+                  summary={effectiveRailSummary}
+                  displayName={displayName}
+                  today={today}
+                  theme={theme}
+                  themeHydrated={themeHydrated}
+                  isModalOpen={isModalOpen}
+                  locale={locale}
+                />
+              ) : (
+                <IslandRailSkeleton />
+              )}
+            </div>
+          </aside>
         </div>
       </div>
 
       {/* Mobile Bottom Navigation */}
       <nav
-        aria-label="Điều hướng di động"
+        aria-label={t.nav.mobileAria}
         className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-island-border bg-island-card/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          {navItems.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
               <Link

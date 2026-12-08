@@ -12,7 +12,8 @@ import {
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { MoneyText } from "@/components/ui/money-text";
-import { formatDateShortVi } from "@/lib/dates";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { formatDateShort, getAppMessages } from "@/lib/i18n";
 import { formatVnd } from "@/lib/money";
 import type { WeekSummary } from "@/lib/weeks";
 
@@ -37,6 +38,9 @@ export function WeekBalanceHero({
   onQuickAddExpense,
   onQuickAddIncome,
 }: WeekBalanceHeroProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale).ledger;
+
   const totalAvailable = summary.openingAmount + summary.totalIncome;
   const spendRatio =
     totalAvailable > 0
@@ -53,7 +57,7 @@ export function WeekBalanceHero({
         <button
           type="button"
           onClick={onPrevWeek}
-          aria-label="Tuần trước"
+          aria-label={t.prevWeekAria}
           className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:brightness-95"
         >
           <ChevronLeft className="h-5 w-5" />
@@ -62,11 +66,11 @@ export function WeekBalanceHero({
         <div className="flex flex-col items-center text-center">
           <div className="flex items-center gap-2">
             <span className="font-display text-lg font-extrabold text-island-bark">
-              {formatDateShortVi(summary.weekStart)} – {formatDateShortVi(summary.weekEnd)}
+              {formatDateShort(summary.weekStart, locale)} – {formatDateShort(summary.weekEnd, locale)}
             </span>
             {isCurrentWeek ? (
               <span className="rounded-full bg-island-leaf-soft px-2.5 py-0.5 text-xs font-extrabold text-island-leaf">
-                Tuần này
+                {t.thisWeekBadge}
               </span>
             ) : (
               <button
@@ -74,19 +78,19 @@ export function WeekBalanceHero({
                 onClick={onJumpToday}
                 className="cursor-pointer rounded-full bg-island-sand px-2.5 py-0.5 text-xs font-extrabold text-island-sky hover:underline"
               >
-                Về tuần này
+                {t.jumpThisWeek}
               </button>
             )}
           </div>
           <span className="text-xs font-semibold text-island-bark-muted">
-            Thứ 2 → Chủ Nhật
+            {t.weekSpanCaption}
           </span>
         </div>
 
         <button
           type="button"
           onClick={onNextWeek}
-          aria-label="Tuần sau"
+          aria-label={t.nextWeekAria}
           className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:brightness-95"
         >
           <ChevronRight className="h-5 w-5" />
@@ -99,23 +103,23 @@ export function WeekBalanceHero({
           <div className="flex items-center gap-2.5">
             <Sparkles className="h-5 w-5 shrink-0 text-island-honey-ink" />
             <div className="text-sm font-bold text-island-bark">
-              Bạn chưa nhập số tiền đầu tuần này
+              {t.noOpeningPrompt}
               {summary.suggestedCarryOver ? (
                 <span className="block text-xs font-semibold text-island-bark-muted">
-                  Tuần trước còn dư {formatVnd(summary.suggestedCarryOver)}
+                  {t.prevWeekCarryOver(formatVnd(summary.suggestedCarryOver))}
                 </span>
               ) : null}
             </div>
           </div>
           <IslandButton variant="honey" size="sm" onClick={onEditOpening}>
-            Nhập ngay
+            {t.enterNowBtn}
           </IslandButton>
         </div>
       ) : null}
 
       {/* Main Balance Display */}
       <div className="rounded-[22px] border-2 border-island-border bg-island-sand/70 p-4 text-center">
-        <p className="text-sm font-bold text-island-bark-muted">Số dư còn lại trong tuần</p>
+        <p className="text-sm font-bold text-island-bark-muted">{t.remainingBalanceLabel}</p>
         <p className="mt-1">
           <MoneyText
             amount={summary.currentBalance}
@@ -139,11 +143,13 @@ export function WeekBalanceHero({
             />
           </div>
           <div className="mt-1.5 flex items-center justify-between text-xs font-bold text-island-bark-muted">
-            <span>Đã chi {spendRatio}% nguồn tuần</span>
+            <span>{t.spentPercentText(spendRatio)}</span>
             {isOverBudget ? (
-              <span className="text-island-coral">Vượt {formatVnd(Math.abs(summary.currentBalance))}</span>
+              <span className="text-island-coral">
+                {t.overBudgetText(formatVnd(Math.abs(summary.currentBalance)))}
+              </span>
             ) : (
-              <span>Tổng nguồn: {formatVnd(totalAvailable)}</span>
+              <span>{t.totalFundsText(formatVnd(totalAvailable))}</span>
             )}
           </div>
         </div>
@@ -157,7 +163,7 @@ export function WeekBalanceHero({
           className="cursor-pointer rounded-[18px] border-2 border-island-border bg-island-card p-3 text-left transition-colors hover:border-island-sky hover:bg-[#F5FBFD]"
         >
           <div className="flex items-center justify-between text-xs font-bold text-island-bark-muted">
-            <span>Đầu tuần</span>
+            <span>{t.openingChip}</span>
             <Pencil className="h-3.5 w-3.5 text-island-sky-deep" />
           </div>
           <div className="mt-1 truncate text-base">
@@ -168,7 +174,7 @@ export function WeekBalanceHero({
         <div className="rounded-[18px] border-2 border-island-border bg-island-card p-3">
           <div className="flex items-center gap-1 text-xs font-bold text-island-leaf-deep">
             <ArrowDownLeft className="h-3.5 w-3.5" />
-            <span>Thu thêm</span>
+            <span>{t.incomeChip}</span>
           </div>
           <div className="mt-1 truncate text-base">
             <MoneyText amount={summary.totalIncome} tone="income" />
@@ -178,7 +184,7 @@ export function WeekBalanceHero({
         <div className="rounded-[18px] border-2 border-island-border bg-island-card p-3">
           <div className="flex items-center gap-1 text-xs font-bold text-island-coral">
             <ArrowUpRight className="h-3.5 w-3.5" />
-            <span>Đã chi</span>
+            <span>{t.expenseChip}</span>
           </div>
           <div className="mt-1 truncate text-base">
             <MoneyText amount={summary.totalExpense} tone="expense" />
@@ -190,11 +196,11 @@ export function WeekBalanceHero({
       <div className="mt-5 grid grid-cols-2 gap-3">
         <IslandButton variant="honey" size="lg" fullWidth onClick={onQuickAddExpense}>
           <Plus className="h-5 w-5" />
-          <span>Ghi chi tiêu</span>
+          <span>{t.addExpenseBtn}</span>
         </IslandButton>
         <IslandButton variant="leaf" size="lg" fullWidth onClick={onQuickAddIncome}>
           <Plus className="h-5 w-5" />
-          <span>Nhận thêm tiền</span>
+          <span>{t.addIncomeBtn}</span>
         </IslandButton>
       </div>
     </IslandCard>

@@ -6,12 +6,17 @@ import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
 import { PasswordRulesChecklist } from "@/components/onboarding/password-rules-checklist";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
+import { formatApiErrorMessage, getAppMessages } from "@/lib/i18n";
 import { evaluatePasswordStrength } from "@/lib/password-policy";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale);
+
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);
   const [password, setPassword] = useState("");
@@ -64,16 +69,16 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setError(null);
     if (!accessToken) {
-      setError("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
+      setError(t.authPages.resetInvalid);
       return;
     }
-    const pwCheck = evaluatePasswordStrength(password);
+    const pwCheck = evaluatePasswordStrength(password, locale);
     if (!pwCheck.valid) {
-      setError(pwCheck.errorMessage ?? "Mật khẩu mới chưa đủ mạnh.");
+      setError(pwCheck.errorMessage ?? t.welcome.weakPasswordFallback);
       return;
     }
     if (password !== confirmPassword) {
-      setError("Mật khẩu xác nhận không khớp.");
+      setError(t.welcome.confirmMismatch);
       return;
     }
 
@@ -87,7 +92,7 @@ export default function ResetPasswordPage() {
       if (supabase) await supabase.auth.signOut().catch(() => {});
       setDone(true);
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Không thể cập nhật mật khẩu.");
+      setError(formatApiErrorMessage(err, locale, t.authPages.resetUpdateFailed));
     } finally {
       setSubmitting(false);
     }
@@ -97,38 +102,36 @@ export default function ResetPasswordPage() {
     <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
       <IslandCard padding="lg" className="w-full">
         <h1 className="font-display text-2xl font-extrabold text-island-bark">
-          Đặt lại mật khẩu
+          {t.authPages.resetTitle}
         </h1>
 
         {checking ? (
           <p className="mt-3 text-sm font-semibold text-island-bark-muted">
-            Đang kiểm tra liên kết...
+            {t.authPages.resetChecking}
           </p>
         ) : done ? (
           <div className="mt-4 space-y-4">
             <p className="rounded-[16px] border-2 border-island-leaf-soft-border bg-island-leaf-soft px-3.5 py-2.5 text-sm font-bold text-island-leaf">
-              Đã cập nhật mật khẩu mới thành công! Bạn có thể đăng nhập lại ngay bây giờ.
+              {t.authPages.resetSuccess}
             </p>
             <IslandButton variant="leaf" fullWidth onClick={() => router.replace("/")}>
-              Về trang đăng nhập
+              {t.authPages.resetGoLogin}
             </IslandButton>
           </div>
         ) : !accessToken ? (
           <div className="mt-4 space-y-4">
-            <p className="text-sm font-bold text-island-coral">
-              Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ.
-            </p>
+            <p className="text-sm font-bold text-island-coral">{t.authPages.resetExpired}</p>
             <IslandButton variant="sand" fullWidth onClick={() => router.replace("/")}>
-              Quay lại đăng nhập
+              {t.authPages.resetBackLogin}
             </IslandButton>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
             <div>
               <IslandInput
-                label="Mật khẩu mới"
+                label={t.authPages.resetNewPasswordLabel}
                 type="password"
-                placeholder="Tối thiểu 8 ký tự, chữ hoa, số & ký tự đặc biệt"
+                placeholder={t.welcome.passwordPlaceholderRegister}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 minLength={8}
@@ -139,9 +142,9 @@ export default function ResetPasswordPage() {
               <PasswordRulesChecklist password={password} />
             </div>
             <IslandInput
-              label="Xác nhận mật khẩu mới"
+              label={t.authPages.resetConfirmLabel}
               type="password"
-              placeholder="Nhập lại mật khẩu mới"
+              placeholder={t.authPages.resetConfirmPlaceholder}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               minLength={8}
@@ -155,7 +158,7 @@ export default function ResetPasswordPage() {
               </div>
             ) : null}
             <IslandButton type="submit" variant="leaf" size="lg" fullWidth disabled={submitting}>
-              {submitting ? "Đang lưu..." : "Lưu mật khẩu mới"}
+              {submitting ? t.common.saving : t.authPages.resetSaveBtn}
             </IslandButton>
           </form>
         )}

@@ -16,6 +16,7 @@ export interface CategoryBreakdownItem {
   name: string;
   icon: string;
   color: string;
+  isDefault?: boolean;
   total: number;
   sharePercent: number;
 }
@@ -41,6 +42,7 @@ export interface MonthlyCategoryDelta {
   name: string;
   icon: string;
   color: string;
+  isDefault?: boolean;
   currentTotal: number;
   previousTotal: number;
   delta: number;
@@ -80,8 +82,8 @@ interface RawTxWithCat {
   amount: string | number;
   occurred_on: string;
   categories:
-    | { id: string; name: string; icon: string; color: string }
-    | Array<{ id: string; name: string; icon: string; color: string }>;
+    | { id: string; name: string; icon: string; color: string; is_default?: boolean }
+    | Array<{ id: string; name: string; icon: string; color: string; is_default?: boolean }>;
 }
 
 function buildExpenseBreakdown(rows: RawTxWithCat[]): {
@@ -90,7 +92,14 @@ function buildExpenseBreakdown(rows: RawTxWithCat[]): {
 } {
   const map = new Map<
     string,
-    { categoryId: string; name: string; icon: string; color: string; amounts: Array<string | number> }
+    {
+      categoryId: string;
+      name: string;
+      icon: string;
+      color: string;
+      isDefault: boolean;
+      amounts: Array<string | number>;
+    }
   >();
 
   const allExpenses: Array<string | number> = [];
@@ -108,6 +117,7 @@ function buildExpenseBreakdown(rows: RawTxWithCat[]): {
         name: cat.name,
         icon: cat.icon,
         color: cat.color,
+        isDefault: Boolean(cat.is_default),
         amounts: [row.amount],
       });
     }
@@ -124,6 +134,7 @@ function buildExpenseBreakdown(rows: RawTxWithCat[]): {
         name: entry.name,
         icon: entry.icon,
         color: entry.color,
+        isDefault: entry.isDefault,
         total,
         sharePercent,
       };
@@ -209,6 +220,7 @@ export function buildMonthlyReportFromRaw(params: {
         name: meta.name,
         icon: meta.icon,
         color: meta.color,
+        isDefault: meta.isDefault,
         currentTotal,
         previousTotal,
         delta,
@@ -264,7 +276,7 @@ export async function getWeeklyReport(
       .maybeSingle(),
     supabase
       .from("transactions")
-      .select("type, amount, occurred_on, categories!inner(id, name, icon, color)")
+      .select("type, amount, occurred_on, categories!inner(id, name, icon, color, is_default)")
       .eq("ledger_id", ledgerId)
       .gte("occurred_on", weekStart)
       .lte("occurred_on", weekEnd),
@@ -321,13 +333,13 @@ export async function getMonthlyReport(
   const [curTxRes, prevTxRes, occRes] = await Promise.all([
     supabase
       .from("transactions")
-      .select("type, amount, occurred_on, categories!inner(id, name, icon, color)")
+      .select("type, amount, occurred_on, categories!inner(id, name, icon, color, is_default)")
       .eq("ledger_id", ledgerId)
       .gte("occurred_on", curRange.start)
       .lte("occurred_on", curRange.end),
     supabase
       .from("transactions")
-      .select("type, amount, occurred_on, categories!inner(id, name, icon, color)")
+      .select("type, amount, occurred_on, categories!inner(id, name, icon, color, is_default)")
       .eq("ledger_id", ledgerId)
       .gte("occurred_on", prevRange.start)
       .lte("occurred_on", prevRange.end),
@@ -380,6 +392,7 @@ export async function getMonthlyReport(
         name: meta.name,
         icon: meta.icon,
         color: meta.color,
+        isDefault: meta.isDefault,
         currentTotal,
         previousTotal,
         delta,

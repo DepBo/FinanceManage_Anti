@@ -6,7 +6,13 @@ import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
 import { QuickAmountChips } from "@/components/ui/quick-amount-chips";
 import { CategoryIcon } from "@/components/ui/category-icon";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
+import {
+  formatApiErrorMessage,
+  getAppMessages,
+  translateCategoryName,
+} from "@/lib/i18n";
 import { formatVnd, MAX_AMOUNT_VND } from "@/lib/money";
 import { formatInputDigits } from "@/lib/quick-amounts";
 import type { WeekTransactionItem } from "@/lib/weeks";
@@ -40,6 +46,9 @@ export function TransactionComposerModal({
   onClose,
   onSaved,
 }: TransactionComposerModalProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale);
+
   const [type, setType] = useState<"expense" | "income">(initialType);
   const [amountText, setAmountText] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -83,16 +92,17 @@ export function TransactionComposerModal({
     const digits = amountText.replace(/\D/g, "");
     const numeric = Number(digits);
     if (!digits || !Number.isSafeInteger(numeric) || numeric < 1 || numeric > MAX_AMOUNT_VND) {
-      setError(`Số tiền phải từ 1đ đến ${formatVnd(MAX_AMOUNT_VND)}.`);
+      setError(t.txModal.amountError(formatVnd(MAX_AMOUNT_VND)));
       return;
     }
     if (!categoryId) {
-      setError("Vui lòng chọn một danh mục.");
+      setError(t.txModal.categoryError);
       return;
     }
 
     setSaving(true);
     try {
+      const pickedCat = categories.find((c) => c.id === categoryId);
       if (editingTx) {
         const res = await apiFetch<{ transaction: WeekTransactionItem }>(
           `/api/v1/transactions/${editingTx.id}`,
@@ -107,7 +117,14 @@ export function TransactionComposerModal({
             }),
           }
         );
-        onSaved(res.transaction, true);
+        const enriched: WeekTransactionItem = {
+          ...res.transaction,
+          category: {
+            ...res.transaction.category,
+            isDefault: res.transaction.category.isDefault ?? pickedCat?.isDefault,
+          },
+        };
+        onSaved(enriched, true);
       } else {
         const res = await apiFetch<{ transaction: WeekTransactionItem }>("/api/v1/transactions", {
           method: "POST",
@@ -119,11 +136,18 @@ export function TransactionComposerModal({
             note: note.trim() || null,
           }),
         });
-        onSaved(res.transaction, false);
+        const enriched: WeekTransactionItem = {
+          ...res.transaction,
+          category: {
+            ...res.transaction.category,
+            isDefault: res.transaction.category.isDefault ?? pickedCat?.isDefault,
+          },
+        };
+        onSaved(enriched, false);
       }
       onClose();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Không thể lưu giao dịch.");
+      setError(formatApiErrorMessage(err, locale, t.txModal.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -133,7 +157,13 @@ export function TransactionComposerModal({
     <IslandModal
       open={open}
       onClose={onClose}
-      title={editingTx ? "Sửa giao dịch" : type === "expense" ? "Ghi khoản chi mới" : "Ghi khoản thu mới"}
+      title={
+        editingTx
+          ? t.txModal.editTitle
+          : type === "expense"
+            ? t.txModal.newExpenseTitle
+            : t.txModal.newIncomeTitle
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Expense / Income toggle */}
@@ -147,7 +177,7 @@ export function TransactionComposerModal({
                 : "text-island-bark-muted hover:text-island-bark"
             }`}
           >
-            Chi tiêu (-)
+            {t.txModal.expenseToggle}
           </button>
           <button
             type="button"
@@ -158,15 +188,15 @@ export function TransactionComposerModal({
                 : "text-island-bark-muted hover:text-island-bark"
             }`}
           >
-            Nhận thêm (+)
+            {t.txModal.incomeToggle}
           </button>
         </div>
 
         <div>
           <IslandInput
-            label="Số tiền (VNĐ)"
+            label={t.txModal.amountLabel}
             inputMode="numeric"
-            placeholder="Ví dụ: 45.000"
+            placeholder={t.txModal.amountPlaceholder}
             value={amountText}
             onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
             className="tabular-money text-2xl"
@@ -178,7 +208,7 @@ export function TransactionComposerModal({
 
         {/* Category Picker */}
         <div>
-          <p className="mb-2 text-sm font-bold text-island-bark">Danh mục</p>
+          <p className="mb-2 text-sm font-bold text-island-bark">{t.txModal.categoryLabel}</p>
           <div className="grid grid-cols-2 gap-2">
             {visibleCategories.map((cat) => {
               const selected = cat.id === categoryId;
@@ -199,7 +229,9 @@ export function TransactionComposerModal({
                   >
                     <CategoryIcon name={cat.icon} className="h-4 w-4" />
                   </span>
-                  <span className="truncate">{cat.name}</span>
+                  <span className="truncate">
+                    {translateCategoryName(cat.name, locale, cat.isDefault)}
+                  </span>
                 </button>
               );
             })}
@@ -208,15 +240,15 @@ export function TransactionComposerModal({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <IslandInput
-            label="Ngày"
+            label={t.txModal.dateLabel}
             type="date"
             value={occurredOn}
             onChange={(e) => setOccurredOn(e.target.value)}
             required
           />
           <IslandInput
-            label="Ghi chú"
-            placeholder="VD: Cà phê sáng..."
+            label={t.txModal.noteLabel}
+            placeholder={t.txModal.notePlaceholder}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={240}
@@ -231,7 +263,7 @@ export function TransactionComposerModal({
 
         <div className="flex gap-2.5 pt-1">
           <IslandButton variant="sand" fullWidth onClick={onClose}>
-            Huỷ
+            {t.common.cancel}
           </IslandButton>
           <IslandButton
             type="submit"
@@ -239,7 +271,7 @@ export function TransactionComposerModal({
             fullWidth
             disabled={saving}
           >
-            {saving ? "Đang lưu..." : editingTx ? "Lưu thay đổi" : "Lưu giao dịch"}
+            {saving ? t.common.saving : editingTx ? t.txModal.saveEditBtn : t.txModal.saveNewBtn}
           </IslandButton>
         </div>
       </form>

@@ -4,6 +4,8 @@ import { memo, useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { MoneyText } from "@/components/ui/money-text";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { getAppMessages, translateCategoryName } from "@/lib/i18n";
 import { formatVnd } from "@/lib/money";
 import type { CategoryBreakdownItem } from "@/lib/analytics";
 
@@ -82,6 +84,8 @@ function buildCrimps(startAngle: number, endAngle: number): Array<{ x: number; y
 export const CategoryPieChart = memo(function CategoryPieChart({
   items,
 }: CategoryPieChartProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale).reports;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
 
@@ -142,7 +146,7 @@ export const CategoryPieChart = memo(function CategoryPieChart({
   if (slices.length === 0 || total <= 0) {
     return (
       <p className="py-4 text-center text-sm font-semibold text-island-bark-muted">
-        Chưa có khoản chi nào trong kỳ này.
+        {t.pieEmpty}
       </p>
     );
   }
@@ -167,7 +171,7 @@ export const CategoryPieChart = memo(function CategoryPieChart({
             height={SIZE}
             viewBox={`0 0 ${SIZE} ${SIZE}`}
             role="img"
-            aria-label={`Bánh pie cơ cấu chi tiêu, tổng ${formatVnd(total)}`}
+            aria-label={t.pieAria(formatVnd(total))}
             className="overflow-visible"
           >
             {/* Soft shadow under the ceramic plate */}
@@ -213,7 +217,7 @@ export const CategoryPieChart = memo(function CategoryPieChart({
                     onClick={() => togglePin(slice.item.categoryId)}
                   >
                     <title>
-                      {slice.item.name}: {formatVnd(slice.item.total)} ({slice.item.sharePercent}%)
+                      {translateCategoryName(slice.item.name, locale, slice.item.isDefault)}: {formatVnd(slice.item.total)} ({slice.item.sharePercent}%)
                     </title>
                     {/* Golden crust */}
                     <circle
@@ -282,7 +286,7 @@ export const CategoryPieChart = memo(function CategoryPieChart({
                   onClick={() => togglePin(slice.item.categoryId)}
                 >
                   <title>
-                    {slice.item.name}: {formatVnd(slice.item.total)} ({slice.item.sharePercent}%)
+                    {translateCategoryName(slice.item.name, locale, slice.item.isDefault)}: {formatVnd(slice.item.total)} ({slice.item.sharePercent}%)
                   </title>
 
                   {/* Baked golden pie crust wedge */}
@@ -375,7 +379,9 @@ export const CategoryPieChart = memo(function CategoryPieChart({
               >
                 <CategoryIcon name={activeSlice.item.icon} className="h-3 w-3" />
               </span>
-              <span className="max-w-[92px] truncate font-extrabold">{activeSlice.item.name}</span>
+              <span className="max-w-[92px] truncate font-extrabold">
+                {translateCategoryName(activeSlice.item.name, locale, activeSlice.item.isDefault)}
+              </span>
               <span className="tabular-nums text-island-bark-muted">
                 {formatVnd(activeSlice.item.total)}
               </span>
@@ -383,7 +389,7 @@ export const CategoryPieChart = memo(function CategoryPieChart({
           ) : (
             <>
               <Sparkles aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-island-honey-ink" />
-              <span className="text-island-bark-muted">Tổng chi:</span>
+              <span className="text-island-bark-muted">{t.pieTotalPrefix}</span>
               <span className="font-display text-sm font-extrabold tabular-nums">
                 {formatVnd(total)}
               </span>
@@ -421,7 +427,9 @@ export const CategoryPieChart = memo(function CategoryPieChart({
                   >
                     <CategoryIcon name={item.icon} className="h-3.5 w-3.5" />
                   </span>
-                  <span className="truncate font-bold text-island-bark">{item.name}</span>
+                  <span className="truncate font-bold text-island-bark">
+                    {translateCategoryName(item.name, locale, item.isDefault)}
+                  </span>
                   <span className="rounded-full bg-island-card px-2 py-0.5 text-[11px] font-extrabold text-island-bark-muted">
                     {item.sharePercent}%
                   </span>

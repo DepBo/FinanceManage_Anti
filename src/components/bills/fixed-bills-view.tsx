@@ -20,7 +20,14 @@ import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { BillFormModal } from "@/components/bills/bill-form-modal";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
-import { formatDateShortVi, formatMonthVi, getCurrentMonth, shiftMonth } from "@/lib/dates";
+import { getCurrentMonth, shiftMonth } from "@/lib/dates";
+import {
+  formatApiErrorMessage,
+  formatDateShort,
+  formatMonthLabel,
+  getAppMessages,
+  translateCategoryName,
+} from "@/lib/i18n";
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
 import type { BillOccurrenceItem, MonthlyBillsPayload, RecurringBillItem } from "@/lib/bills";
 
@@ -61,7 +68,11 @@ export function FixedBillsView() {
     getCached,
     setCached,
     invalidatePrefix,
+    refreshCurrentWeekSummary,
+    locale,
   } = useIslandApp();
+
+  const t = getAppMessages(locale).bills;
 
   const [month, setMonth] = useState(getCurrentMonth());
   const cacheKey = `bills:${month}`;
@@ -95,13 +106,15 @@ export function FixedBillsView() {
         setCategories(res.categories ?? []);
       } catch (err) {
         if (err instanceof ClientApiError && err.status === 401) {
-          clearSession(err.code === "SESSION_REVOKED" ? err.message : null);
+          clearSession(err.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
         } else {
-          setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tải khoản cố định.");
+          setErrorBanner(
+            formatApiErrorMessage(err, locale, getAppMessages(locale).bills.loadFailed)
+          );
         }
       }
     },
-    [getCached, setCached, clearSession]
+    [getCached, setCached, clearSession, locale]
   );
 
   useEffect(() => {
@@ -129,19 +142,20 @@ export function FixedBillsView() {
       });
       invalidatePrefix("week:");
       invalidatePrefix("report:");
+      void refreshCurrentWeekSummary();
     } catch (err) {
       if (prev) {
         setData(prev);
         setCached(cacheKey, prev);
       }
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể thanh toán.");
+      setErrorBanner(formatApiErrorMessage(err, locale, t.payFailed));
     } finally {
       setBusyId(null);
     }
   }
 
   async function handleUnpay(occ: BillOccurrenceItem) {
-    if (!window.confirm(`Hoàn tác thanh toán "${occ.title}"? Giao dịch tương ứng cũng sẽ bị gỡ.`)) {
+    if (!window.confirm(t.unpayConfirm(occ.title))) {
       return;
     }
     const prev = data;
@@ -162,12 +176,13 @@ export function FixedBillsView() {
       await apiFetch(`/api/v1/bill-occurrences/${occ.id}/unpay`, { method: "POST" });
       invalidatePrefix("week:");
       invalidatePrefix("report:");
+      void refreshCurrentWeekSummary();
     } catch (err) {
       if (prev) {
         setData(prev);
         setCached(cacheKey, prev);
       }
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể hoàn tác.");
+      setErrorBanner(formatApiErrorMessage(err, locale, t.unpayFailed));
     } finally {
       setBusyId(null);
     }
@@ -199,18 +214,14 @@ export function FixedBillsView() {
         setData(prev);
         setCached(cacheKey, prev);
       }
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể cập nhật trạng thái.");
+      setErrorBanner(formatApiErrorMessage(err, locale, t.skipFailed));
     } finally {
       setBusyId(null);
     }
   }
 
   async function handleStopRule(rule: RecurringBillItem) {
-    if (
-      !window.confirm(
-        `Ngừng lặp "${rule.title}" từ ${formatMonthVi(month)}? Toàn bộ lịch sử đã thanh toán trước đó vẫn được giữ nguyên.`
-      )
-    ) {
+    if (!window.confirm(t.stopConfirm(rule.title, formatMonthLabel(month, locale)))) {
       return;
     }
     try {
@@ -222,7 +233,7 @@ export function FixedBillsView() {
       invalidatePrefix("report:");
       await loadAll(month);
     } catch (err) {
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể ngừng lặp.");
+      setErrorBanner(formatApiErrorMessage(err, locale, t.stopFailed));
     }
   }
 
@@ -230,7 +241,7 @@ export function FixedBillsView() {
     return (
       <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
         <IslandCard className="w-full text-center">
-          <p className="font-display text-lg font-extrabold">Đang tải khoản cố định...</p>
+          <p className="font-display text-lg font-extrabold">{t.loading}</p>
         </IslandCard>
       </main>
     );
@@ -250,11 +261,9 @@ export function FixedBillsView() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="font-display text-2xl font-extrabold text-island-bark">
-                Chi tiêu cố định
+                {t.title}
               </h1>
-              <p className="text-sm font-semibold text-island-bark-muted">
-                Thanh toán 1 lần mỗi kỳ, tự trừ vào số dư tuần khi bấm Đã đóng.
-              </p>
+              <p className="text-sm font-semibold text-island-bark-muted">{t.subtitle}</p>
             </div>
             <IslandButton
               variant="leaf"
@@ -265,7 +274,7 @@ export function FixedBillsView() {
               }}
             >
               <Plus className="h-4 w-4" />
-              <span>Thêm khoản cố định</span>
+              <span>{t.addBtn}</span>
             </IslandButton>
           </div>
 
@@ -273,18 +282,18 @@ export function FixedBillsView() {
             <button
               type="button"
               onClick={() => setMonth((m) => shiftMonth(m, -1))}
-              aria-label="Tháng trước"
+              aria-label={t.prevMonthAria}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-island-card text-island-bark hover:bg-island-cream"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <span className="font-display text-lg font-extrabold text-island-bark">
-              {formatMonthVi(month)}
+              {formatMonthLabel(month, locale)}
             </span>
             <button
               type="button"
               onClick={() => setMonth((m) => shiftMonth(m, 1))}
-              aria-label="Tháng sau"
+              aria-label={t.nextMonthAria}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-island-card text-island-bark hover:bg-island-cream"
             >
               <ChevronRight className="h-5 w-5" />
@@ -294,13 +303,17 @@ export function FixedBillsView() {
           {data ? (
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <div className="rounded-[16px] border-2 border-island-honey-soft-border bg-island-honey-soft p-3">
-                <p className="text-xs font-bold text-island-honey-ink">Còn cần đóng ({data.summary.pendingCount})</p>
+                <p className="text-xs font-bold text-island-honey-ink">
+                  {t.pendingBox(data.summary.pendingCount)}
+                </p>
                 <p className="mt-0.5 text-lg">
                   <MoneyText amount={data.summary.pendingTotal} tone="expense" />
                 </p>
               </div>
               <div className="rounded-[16px] border-2 border-island-leaf-soft-border bg-island-leaf-soft p-3">
-                <p className="text-xs font-bold text-island-leaf">Đã thanh toán ({data.summary.paidCount})</p>
+                <p className="text-xs font-bold text-island-leaf">
+                  {t.paidBox(data.summary.paidCount)}
+                </p>
                 <p className="mt-0.5 text-lg">
                   <MoneyText amount={data.summary.paidTotal} tone="income" />
                 </p>
@@ -317,17 +330,19 @@ export function FixedBillsView() {
 
         <section className="space-y-2.5">
           <h2 className="px-1 font-display text-lg font-extrabold text-island-bark">
-            Cần đóng trong {formatMonthVi(month)}
+            {t.dueInMonth(formatMonthLabel(month, locale))}
           </h2>
           {pendingOccs.length === 0 ? (
             <IslandCard padding="md" className="text-center">
-              <p className="text-sm font-bold text-island-bark-muted">
-                Không còn khoản cố định nào chưa đóng trong tháng này.
-              </p>
+              <p className="text-sm font-bold text-island-bark-muted">{t.allClear}</p>
             </IslandCard>
           ) : (
             pendingOccs.map((occ) => (
-              <IslandCard key={occ.id} padding="sm" className="flex flex-wrap items-center justify-between gap-3">
+              <IslandCard
+                key={occ.id}
+                padding="sm"
+                className="flex flex-wrap items-center justify-between gap-3"
+              >
                 <div className="flex min-w-0 items-center gap-3">
                   <span
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white"
@@ -338,7 +353,8 @@ export function FixedBillsView() {
                   <div className="min-w-0">
                     <p className="truncate font-bold text-island-bark">{occ.title}</p>
                     <p className="text-xs font-semibold text-island-bark-muted">
-                      Hạn {formatDateShortVi(occ.dueDate)} • {occ.category.name}
+                      {t.duePrefix} {formatDateShort(occ.dueDate, locale)} •{" "}
+                      {translateCategoryName(occ.category.name, locale, occ.category.isDefault)}
                     </p>
                   </div>
                 </div>
@@ -352,11 +368,12 @@ export function FixedBillsView() {
                     onClick={() => handlePay(occ)}
                   >
                     <CheckCircle2 className="h-4 w-4" />
-                    <span>Đã đóng</span>
+                    <span>{t.markPaidBtn}</span>
                   </IslandButton>
                   <button
                     type="button"
-                    title="Bỏ qua kỳ này"
+                    title={t.skipTitle}
+                    aria-label={t.skipTitle}
                     disabled={busyId === occ.id}
                     onClick={() => handleSkip(occ, true)}
                     className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark-muted hover:text-island-bark"
@@ -372,7 +389,7 @@ export function FixedBillsView() {
         {completedOccs.length > 0 ? (
           <section className="space-y-2.5">
             <h2 className="px-1 font-display text-lg font-extrabold text-island-bark">
-              Đã xong trong tháng
+              {t.completedHeading}
             </h2>
             {completedOccs.map((occ) => (
               <IslandCard
@@ -384,8 +401,8 @@ export function FixedBillsView() {
                 <div className="min-w-0">
                   <p className="truncate font-bold text-island-bark">{occ.title}</p>
                   <p className="text-xs font-semibold text-island-bark-muted">
-                    {occ.status === "paid" ? "Đã thanh toán" : "Đã bỏ qua kỳ này"} • Hạn{" "}
-                    {formatDateShortVi(occ.dueDate)}
+                    {occ.status === "paid" ? t.statusPaid : t.statusSkipped} • {t.duePrefix}{" "}
+                    {formatDateShort(occ.dueDate, locale)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -398,7 +415,7 @@ export function FixedBillsView() {
                       onClick={() => handleUnpay(occ)}
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
-                      <span>Hoàn tác</span>
+                      <span>{t.undoBtn}</span>
                     </IslandButton>
                   ) : (
                     <IslandButton
@@ -407,7 +424,7 @@ export function FixedBillsView() {
                       disabled={busyId === occ.id}
                       onClick={() => handleSkip(occ, false)}
                     >
-                      <span>Mở lại</span>
+                      <span>{t.reopenBtn}</span>
                     </IslandButton>
                   )}
                 </div>
@@ -419,7 +436,7 @@ export function FixedBillsView() {
         {data && data.rules.length > 0 ? (
           <section className="space-y-2.5 pt-2">
             <h2 className="px-1 font-display text-lg font-extrabold text-island-bark">
-              Danh sách khoản lặp định kỳ
+              {t.rulesHeading}
             </h2>
             <IslandCard padding="none">
               <ul className="divide-y-2 divide-dashed divide-island-border/70">
@@ -430,12 +447,12 @@ export function FixedBillsView() {
                         <p className="truncate font-bold text-island-bark">{rule.title}</p>
                         {!rule.isActive ? (
                           <span className="rounded-full bg-island-sand px-2 py-0.5 text-[11px] font-bold text-island-bark-muted">
-                            Đã ngừng từ {rule.stoppedFromMonth}
+                            {t.stoppedFrom(rule.stoppedFromMonth ?? "")}
                           </span>
                         ) : null}
                       </div>
                       <p className="text-xs font-semibold text-island-bark-muted">
-                        Ngày {rule.dueDay} hàng tháng • Từ {rule.startMonth}
+                        {t.ruleSchedule(rule.dueDay, rule.startMonth)}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -444,7 +461,7 @@ export function FixedBillsView() {
                         <>
                           <button
                             type="button"
-                            aria-label={`Sửa ${rule.title}`}
+                            aria-label={t.editRuleAria(rule.title)}
                             onClick={() => {
                               setEditingBill(rule);
                               setFormOpen(true);
@@ -455,7 +472,7 @@ export function FixedBillsView() {
                           </button>
                           <button
                             type="button"
-                            aria-label={`Ngừng lặp ${rule.title}`}
+                            aria-label={t.stopRuleAria(rule.title)}
                             onClick={() => handleStopRule(rule)}
                             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-[#FDECE9] hover:text-island-coral"
                           >

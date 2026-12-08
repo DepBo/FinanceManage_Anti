@@ -6,8 +6,9 @@ import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
 import { QuickAmountChips } from "@/components/ui/quick-amount-chips";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
-import { formatDateShortVi } from "@/lib/dates";
+import { useIslandApp } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
+import { formatApiErrorMessage, formatDateShort, getAppMessages } from "@/lib/i18n";
 import { formatVnd, MAX_AMOUNT_VND } from "@/lib/money";
 import { formatInputDigits } from "@/lib/quick-amounts";
 
@@ -32,6 +33,9 @@ export function OpeningBalanceModal({
   onClose,
   onSaved,
 }: OpeningBalanceModalProps) {
+  const { locale } = useIslandApp();
+  const t = getAppMessages(locale);
+
   const [amountText, setAmountText] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +55,7 @@ export function OpeningBalanceModal({
     const digits = amountText.replace(/\D/g, "");
     const numeric = digits === "" ? 0 : Number(digits);
     if (!Number.isSafeInteger(numeric) || numeric < 0 || numeric > MAX_AMOUNT_VND) {
-      setError(`Số tiền đầu tuần phải từ 0đ đến ${formatVnd(MAX_AMOUNT_VND)}.`);
+      setError(t.openingModal.amountError(formatVnd(MAX_AMOUNT_VND)));
       return;
     }
 
@@ -67,7 +71,7 @@ export function OpeningBalanceModal({
       onSaved();
       onClose();
     } catch (err) {
-      setError(err instanceof ClientApiError ? err.message : "Không thể lưu số tiền đầu tuần.");
+      setError(formatApiErrorMessage(err, locale, t.openingModal.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -77,8 +81,11 @@ export function OpeningBalanceModal({
     <IslandModal
       open={open}
       onClose={onClose}
-      title="Số tiền đầu tuần"
-      subtitle={`Tuần ${formatDateShortVi(weekStart)} – ${formatDateShortVi(weekEnd)}`}
+      title={t.openingModal.title}
+      subtitle={t.openingModal.subtitle(
+        formatDateShort(weekStart, locale),
+        formatDateShort(weekEnd, locale)
+      )}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {suggestedCarryOver && suggestedCarryOver > 0 ? (
@@ -89,7 +96,7 @@ export function OpeningBalanceModal({
           >
             <span className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 shrink-0" />
-              <span>Lấy số dư tuần trước sang</span>
+              <span>{t.openingModal.carryOverBtn}</span>
             </span>
             <span className="tabular-money">{formatVnd(suggestedCarryOver)}</span>
           </button>
@@ -97,21 +104,21 @@ export function OpeningBalanceModal({
 
         <div>
           <IslandInput
-            label="Số tiền bạn có đầu tuần (VNĐ)"
+            label={t.openingModal.amountLabel}
             inputMode="numeric"
-            placeholder="Ví dụ: 2.000.000"
+            placeholder={t.openingModal.amountPlaceholder}
             value={amountText}
             onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
             className="tabular-money text-xl"
-            hint="Cho phép nhập từ 0đ đến 1.000 tỷ đ."
+            hint={t.openingModal.amountHint}
             autoFocus
           />
           <QuickAmountChips value={amountText} onSelect={setAmountText} />
         </div>
 
         <IslandInput
-          label="Ghi chú (tuỳ chọn)"
-          placeholder="Ví dụ: Tiền ăn uống tuần này"
+          label={t.openingModal.noteLabel}
+          placeholder={t.openingModal.notePlaceholder}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={200}
@@ -125,10 +132,10 @@ export function OpeningBalanceModal({
 
         <div className="flex gap-2.5 pt-1">
           <IslandButton variant="sand" fullWidth onClick={onClose}>
-            Huỷ
+            {t.common.cancel}
           </IslandButton>
           <IslandButton type="submit" variant="leaf" fullWidth disabled={saving}>
-            {saving ? "Đang lưu..." : "Lưu tiền đầu tuần"}
+            {saving ? t.common.saving : t.openingModal.saveBtn}
           </IslandButton>
         </div>
       </form>

@@ -22,7 +22,7 @@ const CapaCompanion = dynamic(
 );
 
 export interface SessionInfo {
-  ledger: { id: string; displayName: string; timezone: string };
+  ledger: { id: string; displayName: string; email?: string | null; timezone: string };
   device: { id: string; deviceName: string; expiresAt: string };
 }
 

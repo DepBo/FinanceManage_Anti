@@ -8,6 +8,7 @@ export async function GET(request: Request) {
       ledger: {
         id: session.ledgerId,
         displayName: session.displayName,
+        email: session.email,
         timezone: session.timezone,
       },
       device: {

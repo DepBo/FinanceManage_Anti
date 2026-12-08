@@ -1,0 +1,151 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { IslandCard } from "@/components/ui/island-card";
+import { IslandButton } from "@/components/ui/island-button";
+import { IslandInput } from "@/components/ui/island-input";
+import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+
+export default function ResetPasswordPage() {
+  const router = useRouter();
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function extractToken() {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        let token: string | null = null;
+
+        if (code && supabase) {
+          const { data } = await supabase.auth.exchangeCodeForSession(code);
+          token = data.session?.access_token ?? null;
+        }
+        if (!token && supabase) {
+          const { data } = await supabase.auth.getSession();
+          token = data.session?.access_token ?? null;
+        }
+        if (!token) {
+          const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+          token = hash.get("access_token");
+        }
+        if (active) setAccessToken(token);
+      } finally {
+        if (active) setChecking(false);
+      }
+    }
+    extractToken();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!accessToken) {
+      setError("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Mật khẩu mới cần ít nhất 8 ký tự.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Mật khẩu xác nhận không khớp.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await apiFetch("/api/v1/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify({ accessToken, password, confirmPassword }),
+      });
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) await supabase.auth.signOut().catch(() => {});
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof ClientApiError ? err.message : "Không thể cập nhật mật khẩu.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md items-center justify-center px-4">
+      <IslandCard padding="lg" className="w-full">
+        <h1 className="font-display text-2xl font-extrabold text-island-bark">
+          Đặt lại mật khẩu
+        </h1>
+
+        {checking ? (
+          <p className="mt-3 text-sm font-semibold text-island-bark-muted">
+            Đang kiểm tra liên kết...
+          </p>
+        ) : done ? (
+          <div className="mt-4 space-y-4">
+            <p className="rounded-[16px] border-2 border-island-leaf-soft-border bg-island-leaf-soft px-3.5 py-2.5 text-sm font-bold text-island-leaf">
+              Đã cập nhật mật khẩu mới thành công! Bạn có thể đăng nhập lại ngay bây giờ.
+            </p>
+            <IslandButton variant="leaf" fullWidth onClick={() => router.replace("/")}>
+              Về trang đăng nhập
+            </IslandButton>
+          </div>
+        ) : !accessToken ? (
+          <div className="mt-4 space-y-4">
+            <p className="text-sm font-bold text-island-coral">
+              Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ.
+            </p>
+            <IslandButton variant="sand" fullWidth onClick={() => router.replace("/")}>
+              Quay lại đăng nhập
+            </IslandButton>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+            <IslandInput
+              label="Mật khẩu mới"
+              type="password"
+              placeholder="Tối thiểu 8 ký tự"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              required
+            />
+            <IslandInput
+              label="Xác nhận mật khẩu mới"
+              type="password"
+              placeholder="Nhập lại mật khẩu mới"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              required
+            />
+            {error ? (
+              <div className="rounded-[16px] border-2 border-island-coral-soft-border bg-island-coral-soft px-3.5 py-2.5 text-sm font-bold text-island-coral">
+                {error}
+              </div>
+            ) : null}
+            <IslandButton type="submit" variant="leaf" size="lg" fullWidth disabled={submitting}>
+              {submitting ? "Đang lưu..." : "Lưu mật khẩu mới"}
+            </IslandButton>
+          </form>
+        )}
+      </IslandCard>
+    </main>
+  );
+}

@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { KeyRound, Sparkles } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, LogIn, Mail, UserPlus } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 export interface LedgerCreatedPayload {
-  ledger: { id: string; displayName: string; timezone: string };
+  ledger: { id: string; displayName: string; email?: string | null; timezone: string };
   device: { id: string; deviceName: string; expiresAt: string };
   recoveryCode?: string;
 }
@@ -18,38 +19,82 @@ interface WelcomeScreenProps {
   onAuthenticated: (payload: LedgerCreatedPayload) => void;
 }
 
+function GoogleIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.09A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.29V6.62H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l4-3.09Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.62l4 3.09C6.23 6.87 8.88 4.76 12 4.76Z"
+      />
+    </svg>
+  );
+}
+
 export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenProps) {
-  const [mode, setMode] = useState<"create" | "recover">("create");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [displayName, setDisplayName] = useState("");
-  const [recoveryCode, setRecoveryCode] = useState("");
-  const [deviceName, setDeviceName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setSubmitting(true);
+    setInfoMessage(null);
 
+    if (mode === "register") {
+      if (password.length < 8) {
+        setError("Mật khẩu cần ít nhất 8 ký tự.");
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError("Mật khẩu xác nhận không khớp.");
+        return;
+      }
+    }
+
+    setSubmitting(true);
     try {
-      if (mode === "create") {
-        const res = await apiFetch<LedgerCreatedPayload>("/api/v1/ledgers", {
+      if (mode === "register") {
+        const res = await apiFetch<LedgerCreatedPayload>("/api/v1/auth/register", {
           method: "POST",
           body: JSON.stringify({
             displayName,
-            deviceName: deviceName.trim() || undefined,
+            email,
+            password,
+            confirmPassword,
           }),
+        });
+        onAuthenticated(res);
+      } else if (mode === "login") {
+        const res = await apiFetch<LedgerCreatedPayload>("/api/v1/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email, password }),
         });
         onAuthenticated(res);
       } else {
-        const res = await apiFetch<LedgerCreatedPayload>("/api/v1/sessions/recover", {
+        const res = await apiFetch<{ message: string }>("/api/v1/auth/forgot-password", {
           method: "POST",
-          body: JSON.stringify({
-            recoveryCode,
-            deviceName: deviceName.trim() || undefined,
-          }),
+          body: JSON.stringify({ email }),
         });
-        onAuthenticated(res);
+        setInfoMessage(res.message);
       }
     } catch (err) {
       if (err instanceof ClientApiError) {
@@ -62,18 +107,50 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
     }
   }
 
+  async function handleGoogleSignIn() {
+    setError(null);
+    setInfoMessage(null);
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setError("Chưa cấu hình khóa công khai Supabase để đăng nhập Google.");
+      return;
+    }
+
+    setGoogleBusy(true);
+    try {
+      const redirectTo = `${window.location.origin}/auth/callback`;
+      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+      if (oauthErr) {
+        setError("Chưa thể mở đăng nhập Google. Vui lòng kiểm tra Google Provider trên Supabase.");
+        setGoogleBusy(false);
+      }
+    } catch {
+      setError("Không thể kết nối Google lúc này.");
+      setGoogleBusy(false);
+    }
+  }
+
+  const switchMode = (next: "login" | "register" | "forgot") => {
+    setMode(next);
+    setError(null);
+    setInfoMessage(null);
+  };
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       {/* Island emblem header */}
       <div className="mb-6 text-center">
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-[24px] border-2 border-[#F8A6B2] bg-[#FFF5F6] p-2 shadow-[0_5px_0_#F8A6B2]">
-          <img src="/brand-logo.svg" alt="Logo" className="h-full w-full object-contain" />
+          <img src="/brand-logo.svg" alt="Logo Sổ Đảo Capa" className="h-full w-full object-contain" />
         </div>
         <h1 className="font-display text-3xl font-extrabold text-island-bark">
           Sổ Đảo Capa
         </h1>
         <p className="mt-1.5 text-[15px] font-semibold text-island-bark-muted">
-          Không cần mật khẩu — đặt tên là mở sổ ghi chi tiêu ngay.
+          Đăng nhập để đồng bộ sổ chi tiêu an toàn giữa Web và điện thoại.
         </p>
       </div>
 
@@ -84,89 +161,178 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
       ) : null}
 
       <IslandCard padding="lg">
-        {/* Segmented pill toggle */}
-        <div className="mb-5 grid grid-cols-2 gap-2 rounded-full border-2 border-island-border bg-island-sand p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("create");
-              setError(null);
-            }}
-            className={`flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-colors ${
-              mode === "create"
-                ? "bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)]"
-                : "text-island-bark-muted hover:text-island-bark"
-            }`}
-          >
-            <Sparkles className="h-4 w-4 text-island-leaf" />
-            <span>Tạo sổ mới</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("recover");
-              setError(null);
-            }}
-            className={`flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-colors ${
-              mode === "recover"
-                ? "bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)]"
-                : "text-island-bark-muted hover:text-island-bark"
-            }`}
-          >
-            <KeyRound className="h-4 w-4 text-island-sky-deep" />
-            <span>Đã có mã</span>
-          </button>
-        </div>
+        {mode !== "forgot" ? (
+          <>
+            {/* Segmented pill toggle */}
+            <div className="mb-5 grid grid-cols-2 gap-2 rounded-full border-2 border-island-border bg-island-sand p-1">
+              <button
+                type="button"
+                onClick={() => switchMode("login")}
+                className={`flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-colors ${
+                  mode === "login"
+                    ? "bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)]"
+                    : "text-island-bark-muted hover:text-island-bark"
+                }`}
+              >
+                <LogIn className="h-4 w-4 text-island-leaf" />
+                <span>Đăng nhập</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode("register")}
+                className={`flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-colors ${
+                  mode === "register"
+                    ? "bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)]"
+                    : "text-island-bark-muted hover:text-island-bark"
+                }`}
+              >
+                <UserPlus className="h-4 w-4 text-island-sky-deep" />
+                <span>Đăng ký</span>
+              </button>
+            </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {mode === "create" ? (
+            {/* Google Sign-In button */}
+            <button
+              type="button"
+              disabled={googleBusy || submitting}
+              onClick={handleGoogleSignIn}
+              className="flex min-h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border-2 border-island-border bg-island-card px-4 py-2.5 text-sm font-extrabold text-island-bark shadow-[0_3px_0_var(--island-border)] transition-transform hover:bg-island-sand/50 active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <GoogleIcon />
+              <span>{googleBusy ? "Đang chuyển sang Google..." : "Tiếp tục với Google"}</span>
+            </button>
+
+            <div className="my-4 flex items-center gap-3 text-xs font-bold text-island-bark-muted">
+              <span className="h-[2px] flex-1 rounded-full bg-island-border/70" />
+              <span>hoặc dùng Email</span>
+              <span className="h-[2px] flex-1 rounded-full bg-island-border/70" />
+            </div>
+          </>
+        ) : (
+          <div className="mb-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
+              aria-label="Quay lại đăng nhập"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:bg-island-cream"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div>
+              <h2 className="font-display text-xl font-extrabold text-island-bark">
+                Quên mật khẩu
+              </h2>
+              <p className="text-xs font-semibold text-island-bark-muted">
+                Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          {mode === "register" ? (
             <IslandInput
-              label="Bạn muốn gọi sổ theo tên gì?"
-              placeholder="Ví dụ: Minh, Lan, Quỹ tuần..."
+              label="Tên hiển thị"
+              placeholder="Ví dụ: Minh, Lan Anh..."
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={60}
+              autoComplete="name"
               required
-              autoFocus
             />
-          ) : (
-            <IslandInput
-              label="Nhập mã khôi phục 16 ký tự"
-              placeholder="XXXX-XXXX-XXXX-XXXX"
-              value={recoveryCode}
-              onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
-              maxLength={32}
-              required
-              autoFocus
-              className="tabular-money uppercase tracking-wider"
-              hint="Dùng mã đã lưu khi tạo sổ để đồng bộ sang thiết bị này."
-            />
-          )}
-
-          <IslandInput
-            label="Tên thiết bị này (tuỳ chọn)"
-            placeholder="Ví dụ: Laptop ở nhà, iPhone của mình..."
-            value={deviceName}
-            onChange={(e) => setDeviceName(e.target.value)}
-            maxLength={100}
-            hint="Giúp bạn nhận biết và ngắt kết nối từng thiết bị khi cần."
-          />
-
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-[16px] border-2 border-island-coral/40 bg-[#FDECE9] px-3.5 py-2.5 text-sm font-bold text-island-coral-deep"
-            >
-              {error}
-            </p>
           ) : null}
 
-          <IslandButton type="submit" variant="leaf" size="lg" fullWidth disabled={submitting}>
-            {submitting
-              ? "Đang chuẩn bị sổ..."
-              : mode === "create"
-                ? "Bắt đầu sổ chi tiêu"
-                : "Mở lại sổ trên máy này"}
+          <IslandInput
+            label="Email"
+            type="email"
+            placeholder="ban@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            maxLength={120}
+            autoComplete="email"
+            required
+          />
+
+          {mode !== "forgot" ? (
+            <div className="relative">
+              <IslandInput
+                label="Mật khẩu"
+                type={showPassword ? "text" : "password"}
+                placeholder={mode === "register" ? "Tối thiểu 8 ký tự" : "Nhập mật khẩu của bạn"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={mode === "register" ? 8 : 1}
+                maxLength={72}
+                autoComplete={mode === "register" ? "new-password" : "current-password"}
+                className="pr-11"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                className="absolute bottom-2.5 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          ) : null}
+
+          {mode === "register" ? (
+            <IslandInput
+              label="Xác nhận mật khẩu"
+              type={showPassword ? "text" : "password"}
+              placeholder="Nhập lại mật khẩu giống ở trên"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              required
+            />
+          ) : null}
+
+          {mode === "login" ? (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => switchMode("forgot")}
+                className="cursor-pointer text-xs font-extrabold text-island-leaf hover:underline"
+              >
+                Quên mật khẩu?
+              </button>
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className="rounded-[16px] border-2 border-island-coral-soft-border bg-island-coral-soft px-3.5 py-2.5 text-sm font-bold text-island-coral">
+              {error}
+            </div>
+          ) : null}
+
+          {infoMessage ? (
+            <div className="rounded-[16px] border-2 border-island-leaf-soft-border bg-island-leaf-soft px-3.5 py-2.5 text-sm font-bold text-island-leaf">
+              {infoMessage}
+            </div>
+          ) : null}
+
+          <IslandButton
+            type="submit"
+            variant={mode === "register" ? "honey" : "leaf"}
+            size="lg"
+            fullWidth
+            disabled={submitting || googleBusy}
+          >
+            {mode === "forgot" ? <Mail className="h-4 w-4" /> : null}
+            <span>
+              {submitting
+                ? "Đang xử lý..."
+                : mode === "register"
+                  ? "Tạo tài khoản & mở sổ"
+                  : mode === "login"
+                    ? "Đăng nhập vào sổ"
+                    : "Gửi email đặt lại mật khẩu"}
+            </span>
           </IslandButton>
         </form>
       </IslandCard>

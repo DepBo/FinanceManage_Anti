@@ -16,6 +16,8 @@ const RECOVERY_MAX_FAILED_ATTEMPTS = 5;
 export interface ActiveSession {
   sessionId: string;
   ledgerId: string;
+  authUserId: string | null;
+  email: string | null;
   displayName: string;
   timezone: string;
   deviceName: string;
@@ -238,7 +240,7 @@ export async function requireActiveSession(request: Request): Promise<ActiveSess
   const { data, error } = await supabase
     .from("device_sessions")
     .select(
-      "id, ledger_id, device_name, created_at, last_seen_at, expires_at, revoked_at, ledgers!inner(display_name, timezone)"
+      "id, ledger_id, device_name, created_at, last_seen_at, expires_at, revoked_at, ledgers!inner(display_name, timezone, email, auth_user_id)"
     )
     .eq("token_hash", tokenHash)
     .maybeSingle();
@@ -277,6 +279,8 @@ export async function requireActiveSession(request: Request): Promise<ActiveSess
   return {
     sessionId: data.id,
     ledgerId: data.ledger_id,
+    authUserId: ledgerRel?.auth_user_id ?? null,
+    email: ledgerRel?.email ?? null,
     displayName: ledgerRel?.display_name ?? "Bạn",
     timezone: ledgerRel?.timezone ?? "Asia/Ho_Chi_Minh",
     deviceName: data.device_name,

@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Eye, EyeOff, KeyRound, Laptop, LogOut, RefreshCw, ShieldAlert, Unplug } from "lucide-react";
+import { Eye, EyeOff, Laptop, LogOut, ShieldAlert, Trash2, Unplug, UserRound } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
-import { RecoveryCodeModal } from "@/components/onboarding/recovery-code-modal";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
@@ -50,8 +49,6 @@ export function DevicesAndRecoveryView() {
     () => getCached<DeviceItem[]>("devices") ?? []
   );
   const [busy, setBusy] = useState(false);
-  const [revokeOthersOnRotate, setRevokeOthersOnRotate] = useState(false);
-  const [newRecoveryCode, setNewRecoveryCode] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const loadDevices = useCallback(async () => {
@@ -109,36 +106,35 @@ export function DevicesAndRecoveryView() {
     }
   }
 
-  async function handleRotateCode() {
-    if (
-      !window.confirm(
-        "Tạo mã khôi phục mới? Mã cũ sẽ ngừng hoạt động ngay lập tức và mã mới chỉ hiển thị 1 lần."
-      )
-    ) {
-      return;
-    }
+  async function handleLogoutCurrent() {
+    if (!window.confirm("Đăng xuất khỏi thiết bị này?")) return;
     setBusy(true);
-    setErrorBanner(null);
     try {
-      const res = await apiFetch<{ recoveryCode: string }>("/api/v1/recovery-code/rotate", {
-        method: "POST",
-        body: JSON.stringify({ revokeOtherDevices: revokeOthersOnRotate }),
-      });
-      setNewRecoveryCode(res.recoveryCode);
-      await loadDevices();
-    } catch (err) {
-      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể tạo mã mới.");
+      await apiFetch("/api/v1/sessions/logout", { method: "POST" });
+      clearSession(null);
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleLogoutCurrent() {
-    if (!window.confirm("Đăng xuất thiết bị này? Bạn sẽ cần mã khôi phục để mở lại sổ.")) return;
+  async function handleDeleteAccount() {
+    if (
+      !window.confirm(
+        "Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu sổ chi tiêu? Hành động này không thể hoàn tác."
+      )
+    ) {
+      return;
+    }
+    const typed = window.prompt('Nhập chính xác chữ "XOA" để xác nhận xóa tài khoản:');
+    if (typed?.trim().toUpperCase() !== "XOA") return;
+
     setBusy(true);
+    setErrorBanner(null);
     try {
-      await apiFetch("/api/v1/sessions/logout", { method: "POST" });
+      await apiFetch("/api/v1/account", { method: "DELETE" });
       clearSession(null);
+    } catch (err) {
+      setErrorBanner(err instanceof ClientApiError ? err.message : "Không thể xóa tài khoản.");
     } finally {
       setBusy(false);
     }
@@ -173,38 +169,30 @@ export function DevicesAndRecoveryView() {
 
         <IslandCard padding="md">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-island-honey-soft-border bg-island-honey-soft text-island-honey-ink">
-              <KeyRound className="h-5 w-5" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-island-leaf-soft-border bg-island-leaf-soft text-island-leaf">
+              <UserRound className="h-5 w-5" />
             </div>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               <h1 className="font-display text-xl font-extrabold text-island-bark">
-                Mã khôi phục sổ
+                Tài khoản của bạn
               </h1>
-              <p className="mt-1 text-sm font-semibold text-island-bark-muted">
-                Máy chủ chỉ lưu bản băm bảo mật nên không thể xem lại mã cũ. Nếu làm mất mã hoặc
-                muốn đổi mã mới, hãy tạo lại bên dưới (mã cũ sẽ bị vô hiệu hóa ngay).
+              <p className="mt-0.5 text-sm font-bold text-island-bark">
+                {me.ledger.displayName}
+              </p>
+              <p className="truncate text-xs font-semibold text-island-bark-muted">
+                {me.ledger.email ?? "Chưa liên kết email"}
               </p>
             </div>
           </div>
 
-          <label className="mt-4 flex cursor-pointer items-center gap-2.5 rounded-[16px] border-2 border-island-border bg-island-sand/60 px-3.5 py-2.5 text-sm font-bold text-island-bark">
-            <input
-              type="checkbox"
-              checked={revokeOthersOnRotate}
-              onChange={(e) => setRevokeOthersOnRotate(e.target.checked)}
-              className="h-4 w-4 accent-[#4E9F68]"
-            />
-            <span>Đồng thời ngắt kết nối tất cả các thiết bị khác khi đổi mã</span>
-          </label>
-
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            <IslandButton variant="honey" size="md" disabled={busy} onClick={handleRotateCode}>
-              <RefreshCw className="h-4 w-4" />
-              <span>Tạo mã khôi phục mới</span>
-            </IslandButton>
+          <div className="mt-4 flex flex-wrap gap-2.5">
             <IslandButton variant="sand" size="md" disabled={busy} onClick={handleLogoutCurrent}>
               <LogOut className="h-4 w-4" />
-              <span>Thoát trên máy này</span>
+              <span>Đăng xuất</span>
+            </IslandButton>
+            <IslandButton variant="coral" size="md" disabled={busy} onClick={handleDeleteAccount}>
+              <Trash2 className="h-4 w-4" />
+              <span>Xóa tài khoản</span>
             </IslandButton>
           </div>
         </IslandCard>
@@ -316,15 +304,6 @@ export function DevicesAndRecoveryView() {
 
         <ExportBackupCard />
       </div>
-
-      {newRecoveryCode ? (
-        <RecoveryCodeModal
-          open={Boolean(newRecoveryCode)}
-          recoveryCode={newRecoveryCode}
-          mode="rotate"
-          onConfirmSaved={() => setNewRecoveryCode(null)}
-        />
-      ) : null}
     </IslandShell>
   );
 }

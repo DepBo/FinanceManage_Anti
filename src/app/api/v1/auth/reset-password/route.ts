@@ -1,0 +1,45 @@
+import { z } from "zod";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
+
+const resetSchema = z
+  .object({
+    accessToken: z.string().min(10, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."),
+    password: z
+      .string()
+      .min(8, "Mật khẩu mới cần ít nhất 8 ký tự.")
+      .max(72, "Mật khẩu tối đa 72 ký tự."),
+    confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu mới."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Mật khẩu xác nhận không khớp.",
+    path: ["confirmPassword"],
+  });
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json().catch(() => null);
+    const parsed = resetSchema.parse(body);
+
+    const supabaseAdmin = getSupabaseAdmin();
+    const { data, error } = await supabaseAdmin.auth.getUser(parsed.accessToken);
+    if (error || !data?.user) {
+      throw new AppError(
+        401,
+        "INVALID_RECOVERY_TOKEN",
+        "Liên kết đặt lại mật khẩu đã hết hạn. Vui lòng yêu cầu gửi lại email."
+      );
+    }
+
+    const { error: updateErr } = await supabaseAdmin.auth.admin.updateUserById(data.user.id, {
+      password: parsed.password,
+    });
+    if (updateErr) {
+      throw new AppError(400, "PASSWORD_UPDATE_FAILED", "Không thể cập nhật mật khẩu mới.");
+    }
+
+    return jsonOk({ updated: true });
+  } catch (err) {
+    return handleRouteError(err);
+  }
+}

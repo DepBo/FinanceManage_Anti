@@ -41,13 +41,32 @@ function LanguageFlagIcon({ locale }: { locale: Locale }) {
     return (
       <svg
         aria-hidden="true"
-        viewBox="0 0 24 16"
-        className="h-3.5 w-5 shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(0,0,0,0.12)]"
+        viewBox="0 0 32 24"
+        className="h-[18px] w-6 shrink-0"
       >
-        <rect width="24" height="16" rx="2.5" fill="#DA251D" />
-        <polygon
-          fill="#FFCD00"
-          points="12,3.1 13.18,6.73 17,6.73 13.91,8.97 15.09,12.6 12,10.36 8.91,12.6 10.09,8.97 7,6.73 10.82,6.73"
+        <rect
+          x="1.5"
+          y="1.5"
+          width="29"
+          height="21"
+          rx="7"
+          fill="#E85046"
+          stroke="#5B3E26"
+          strokeWidth="2.2"
+        />
+        <path
+          d="M5 5.5 C9 4, 15 4, 19 5"
+          stroke="#FFFFFF"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          opacity="0.45"
+        />
+        <path
+          d="M16 6.2 L17.6 10.2 L21.9 10.5 L18.5 13.2 L19.6 17.4 L16 15.1 L12.4 17.4 L13.5 13.2 L10.1 10.5 L14.4 10.2 Z"
+          fill="#FFE055"
+          stroke="#C98614"
+          strokeWidth="0.9"
+          strokeLinejoin="round"
         />
       </svg>
     );
@@ -55,21 +74,48 @@ function LanguageFlagIcon({ locale }: { locale: Locale }) {
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 24 16"
-      className="h-3.5 w-5 shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(0,0,0,0.12)]"
+      viewBox="0 0 32 24"
+      className="h-[18px] w-6 shrink-0"
     >
       <defs>
-        <clipPath id="en-flag-clip">
-          <rect width="24" height="16" rx="2.5" />
+        <clipPath id="en-chibi-flag-clip">
+          <rect x="2.5" y="2.5" width="27" height="19" rx="6" />
         </clipPath>
       </defs>
-      <g clipPath="url(#en-flag-clip)">
-        <rect width="24" height="16" fill="#012169" />
-        <path d="M0 0 L24 16 M24 0 L0 16" stroke="#FFFFFF" strokeWidth="3.2" />
-        <path d="M0 0 L24 16 M24 0 L0 16" stroke="#C8102E" strokeWidth="1.4" />
-        <path d="M12 0 V16 M0 8 H24" stroke="#FFFFFF" strokeWidth="5" />
-        <path d="M12 0 V16 M0 8 H24" stroke="#C8102E" strokeWidth="2.8" />
+      <g clipPath="url(#en-chibi-flag-clip)">
+        <rect x="2" y="2" width="28" height="20" fill="#3B6CB7" />
+        <path
+          d="M2 2 L30 22 M30 2 L2 22"
+          stroke="#FFFDF5"
+          strokeWidth="4.4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M2 2 L30 22 M30 2 L2 22"
+          stroke="#E85A5A"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+        />
+        <path d="M16 2 V22 M2 12 H30" stroke="#FFFDF5" strokeWidth="6.2" />
+        <path d="M16 2 V22 M2 12 H30" stroke="#E85A5A" strokeWidth="3.2" />
+        <path
+          d="M6 5.5 C10 4.2, 16 4.2, 20 5"
+          stroke="#FFFFFF"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          opacity="0.42"
+        />
       </g>
+      <rect
+        x="1.5"
+        y="1.5"
+        width="29"
+        height="21"
+        rx="7"
+        fill="none"
+        stroke="#5B3E26"
+        strokeWidth="2.2"
+      />
     </svg>
   );
 }

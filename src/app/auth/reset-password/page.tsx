@@ -18,11 +18,19 @@ export default function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const startedRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    let active = true;
+
     async function extractToken() {
       try {
         const supabase = getSupabaseBrowserClient();
@@ -42,15 +50,12 @@ export default function ResetPasswordPage() {
           const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
           token = hash.get("access_token");
         }
-        if (active) setAccessToken(token);
+        if (mountedRef.current) setAccessToken(token);
       } finally {
-        if (active) setChecking(false);
+        if (mountedRef.current) setChecking(false);
       }
     }
     extractToken();
-    return () => {
-      active = false;
-    };
   }, []);
 
   async function handleSubmit(e: FormEvent) {

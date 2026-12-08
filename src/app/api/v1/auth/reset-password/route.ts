@@ -39,18 +39,34 @@ export async function POST(request: Request) {
     }
 
     // Revoke all active application device sessions so old cookies/Bearer tokens stop working immediately
-    const { data: ledger } = await supabaseAdmin
+    const { data: ledger, error: ledgerErr } = await supabaseAdmin
       .from("ledgers")
       .select("id")
       .eq("auth_user_id", data.user.id)
       .maybeSingle();
 
+    if (ledgerErr) {
+      throw new AppError(
+        500,
+        "SESSION_REVOKE_FAILED",
+        "Đã đổi mật khẩu nhưng không thể thu hồi các phiên cũ. Vui lòng đăng nhập lại và ngắt thiết bị cũ."
+      );
+    }
+
     if (ledger?.id) {
-      await supabaseAdmin
+      const { error: revokeErr } = await supabaseAdmin
         .from("device_sessions")
         .update({ revoked_at: new Date().toISOString() })
         .eq("ledger_id", ledger.id)
         .is("revoked_at", null);
+
+      if (revokeErr) {
+        throw new AppError(
+          500,
+          "SESSION_REVOKE_FAILED",
+          "Đã đổi mật khẩu nhưng không thể thu hồi các phiên cũ. Vui lòng đăng nhập lại và ngắt thiết bị cũ."
+        );
+      }
     }
 
     return jsonOk({ updated: true });

@@ -14,11 +14,18 @@ export default function AuthCallbackPage() {
   const { onAuthenticated } = useIslandApp();
   const [error, setError] = useState<string | null>(null);
   const startedRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    let active = true;
 
     async function completeOAuth() {
       try {
@@ -58,11 +65,11 @@ export default function AuthCallbackPage() {
 
         await supabase.auth.signOut().catch(() => {});
 
-        if (!active) return;
+        if (!mountedRef.current) return;
         onAuthenticated(payload);
         router.replace("/");
       } catch (err) {
-        if (!active) return;
+        if (!mountedRef.current) return;
         if (err instanceof ClientApiError) {
           setError(err.message);
         } else if (err instanceof Error) {
@@ -74,9 +81,6 @@ export default function AuthCallbackPage() {
     }
 
     completeOAuth();
-    return () => {
-      active = false;
-    };
   }, [onAuthenticated, router]);
 
   return (

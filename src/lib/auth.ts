@@ -369,8 +369,11 @@ export async function recordAuthAttempt(
   succeeded: boolean
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
-  await supabase.from("recovery_attempts").insert({
+  const { error } = await supabase.from("recovery_attempts").insert({
     ip_hash: hashScopedIp(action, ip),
     succeeded,
   });
+  if (error) {
+    throw new AppError(500, "RATE_LIMIT_RECORD_FAILED", "Không thể ghi nhận giới hạn yêu cầu.");
+  }
 }

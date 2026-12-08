@@ -38,6 +38,21 @@ export async function POST(request: Request) {
       throw new AppError(400, "PASSWORD_UPDATE_FAILED", "Không thể cập nhật mật khẩu mới.");
     }
 
+    // Revoke all active application device sessions so old cookies/Bearer tokens stop working immediately
+    const { data: ledger } = await supabaseAdmin
+      .from("ledgers")
+      .select("id")
+      .eq("auth_user_id", data.user.id)
+      .maybeSingle();
+
+    if (ledger?.id) {
+      await supabaseAdmin
+        .from("device_sessions")
+        .update({ revoked_at: new Date().toISOString() })
+        .eq("ledger_id", ledger.id)
+        .is("revoked_at", null);
+    }
+
     return jsonOk({ updated: true });
   } catch (err) {
     return handleRouteError(err);

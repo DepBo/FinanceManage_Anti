@@ -7,31 +7,38 @@ export async function DELETE(request: Request) {
     const session = await requireActiveSession(request);
     const supabase = getSupabaseAdmin();
 
-    // 1. Revoke all device sessions immediately before deletion
-    await supabase
-      .from("device_sessions")
-      .update({
-        revoked_at: new Date().toISOString(),
-        revoked_by_session_id: session.sessionId,
-      })
-      .eq("ledger_id", session.ledgerId)
-      .is("revoked_at", null);
-
-    // 2. Delete ledger (cascades weeks, transactions, bills, categories, sessions)
-    const { error: delLedgerErr } = await supabase
-      .from("ledgers")
-      .delete()
-      .eq("id", session.ledgerId);
-
-    if (delLedgerErr) {
-      throw new AppError(500, "ACCOUNT_DELETE_FAILED", "Không thể xóa dữ liệu sổ.");
-    }
-
-    // 3. Delete Supabase Auth user if linked
     if (session.authUserId) {
+      // Delete Supabase Auth user FIRST: if this fails, ledger & session remain intact so user can retry.
+      // On success, FK ledgers(auth_user_id) ON DELETE CASCADE atomically removes ledger, sessions, and all data.
       const { error: delAuthErr } = await supabase.auth.admin.deleteUser(session.authUserId);
       if (delAuthErr) {
-        throw new AppError(500, "AUTH_USER_DELETE_FAILED", "Đã xóa sổ nhưng chưa thể xóa tài khoản đăng nhập.");
+        throw new AppError(
+          500,
+          "AUTH_USER_DELETE_FAILED",
+          "Không thể xóa tài khoản đăng nhập. Vui lòng thử lại."
+        );
+      }
+
+      // Defensive cleanup in case a ledger row was somehow unlinked
+      await supabase.from("ledgers").delete().eq("id", session.ledgerId);
+    } else {
+      // Legacy unlinked ledger: revoke sessions then delete ledger
+      await supabase
+        .from("device_sessions")
+        .update({
+          revoked_at: new Date().toISOString(),
+          revoked_by_session_id: session.sessionId,
+        })
+        .eq("ledger_id", session.ledgerId)
+        .is("revoked_at", null);
+
+      const { error: delLedgerErr } = await supabase
+        .from("ledgers")
+        .delete()
+        .eq("id", session.ledgerId);
+
+      if (delLedgerErr) {
+        throw new AppError(500, "ACCOUNT_DELETE_FAILED", "Không thể xóa dữ liệu sổ.");
       }
     }
 

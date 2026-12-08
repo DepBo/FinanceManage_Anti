@@ -323,3 +323,54 @@ export async function recordRecoveryAttempt(ip: string, succeeded: boolean): Pro
     succeeded,
   });
 }
+
+function hashScopedIp(action: string, ip: string): string {
+  return crypto.createHmac("sha256", getPepper()).update(`auth:${action}:${ip}`).digest("hex");
+}
+
+export async function assertAuthRateLimit(
+  ip: string,
+  action: "register" | "login" | "forgot" | "oauth",
+  maxAttempts: number,
+  windowMinutes = 15,
+  onlyFailed = false
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const ipHash = hashScopedIp(action, ip);
+  const sinceIso = new Date(Date.now() - windowMinutes * 60_000).toISOString();
+
+  let query = supabase
+    .from("recovery_attempts")
+    .select("id", { count: "exact", head: true })
+    .eq("ip_hash", ipHash)
+    .gte("attempted_at", sinceIso);
+
+  if (onlyFailed) {
+    query = query.eq("succeeded", false);
+  }
+
+  const { count, error } = await query;
+  if (error) {
+    throw new AppError(500, "RATE_LIMIT_CHECK_FAILED", "Không thể kiểm tra giới hạn yêu cầu.");
+  }
+
+  if ((count ?? 0) >= maxAttempts) {
+    throw new AppError(
+      429,
+      "TOO_MANY_REQUESTS",
+      "Bạn đã thao tác quá nhiều lần. Vui lòng thử lại sau ít phút."
+    );
+  }
+}
+
+export async function recordAuthAttempt(
+  ip: string,
+  action: "register" | "login" | "forgot" | "oauth",
+  succeeded: boolean
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  await supabase.from("recovery_attempts").insert({
+    ip_hash: hashScopedIp(action, ip),
+    succeeded,
+  });
+}

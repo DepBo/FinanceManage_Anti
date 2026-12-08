@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertAuthRateLimit, getClientIp, recordAuthAttempt } from "@/lib/auth";
 import {
   createStatelessSupabaseAuthClient,
   issueAccountSessionResponse,
@@ -18,6 +19,9 @@ const loginSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    await assertAuthRateLimit(ip, "login", 15, 15, true);
+
     const body = await request.json().catch(() => null);
     const parsed = loginSchema.parse(body);
 
@@ -28,8 +32,11 @@ export async function POST(request: Request) {
     });
 
     if (error || !data?.user) {
+      await recordAuthAttempt(ip, "login", false);
       throw new AppError(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu chưa đúng.");
     }
+
+    await recordAuthAttempt(ip, "login", true);
 
     const meta = data.user.user_metadata as Record<string, unknown> | undefined;
     const displayName =

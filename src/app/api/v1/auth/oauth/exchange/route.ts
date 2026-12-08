@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assertAuthRateLimit, getClientIp, recordAuthAttempt } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import {
   issueAccountSessionResponse,
@@ -13,6 +14,9 @@ const exchangeSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    await assertAuthRateLimit(ip, "oauth", 20, 15, false);
+
     const body = await request.json().catch(() => null);
     const parsed = exchangeSchema.parse(body);
 
@@ -20,8 +24,11 @@ export async function POST(request: Request) {
     const { data, error } = await supabaseAdmin.auth.getUser(parsed.accessToken);
 
     if (error || !data?.user) {
+      await recordAuthAttempt(ip, "oauth", false);
       throw new AppError(401, "INVALID_OAUTH_TOKEN", "Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn.");
     }
+
+    await recordAuthAttempt(ip, "oauth", true);
 
     const user = data.user;
     const meta = user.user_metadata as Record<string, unknown> | undefined;

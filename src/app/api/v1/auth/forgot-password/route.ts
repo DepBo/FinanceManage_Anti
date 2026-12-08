@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { createStatelessSupabaseAuthClient } from "@/lib/supabase-auth";
+import { assertAuthRateLimit, getClientIp, recordAuthAttempt } from "@/lib/auth";
+import {
+  createStatelessSupabaseAuthClient,
+  resolveSafeAppOrigin,
+} from "@/lib/supabase-auth";
 import { handleRouteError, jsonOk } from "@/lib/api-response";
 
 const forgotSchema = z.object({
@@ -8,13 +12,15 @@ const forgotSchema = z.object({
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    await assertAuthRateLimit(ip, "forgot", 5, 15, false);
+
     const body = await request.json().catch(() => null);
     const parsed = forgotSchema.parse(body);
 
-    const origin =
-      request.headers.get("origin") ||
-      new URL(request.url).origin;
+    await recordAuthAttempt(ip, "forgot", true);
 
+    const origin = resolveSafeAppOrigin(request);
     const authClient = createStatelessSupabaseAuthClient();
     await authClient.auth.resetPasswordForEmail(parsed.email, {
       redirectTo: `${origin}/auth/reset-password`,

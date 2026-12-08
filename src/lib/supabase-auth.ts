@@ -16,6 +16,26 @@ export interface ProvisionedLedger {
   createdAt: string;
 }
 
+const ALLOWED_APP_ORIGINS = new Set<string>([
+  "https://sochitieu-ten.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+]);
+
+export function resolveSafeAppOrigin(request: Request): string {
+  const envOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
+  if (envOrigin) {
+    ALLOWED_APP_ORIGINS.add(envOrigin);
+  }
+
+  const reqOrigin = request.headers.get("origin")?.trim().replace(/\/$/, "");
+  if (reqOrigin && ALLOWED_APP_ORIGINS.has(reqOrigin)) {
+    return reqOrigin;
+  }
+
+  return envOrigin || "https://sochitieu-ten.vercel.app";
+}
+
 /**
  * Fresh per-request Supabase Auth client with persistSession=false
  * so signInWithPassword / resetPasswordForEmail never mutates the shared admin singleton.
@@ -48,90 +68,28 @@ export async function provisionLedgerForAuthUser(params: {
   const normalizedEmail = params.email?.trim().toLowerCase() || null;
   const safeName = params.displayName.trim().slice(0, 60) || "Bạn";
 
-  const { data: existing, error: lookupErr } = await supabase
-    .from("ledgers")
-    .select("id, display_name, email, timezone, created_at")
-    .eq("auth_user_id", params.authUserId)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("provision_auth_ledger", {
+    p_auth_user_id: params.authUserId,
+    p_email: normalizedEmail,
+    p_display_name: safeName,
+    p_categories: DEFAULT_CATEGORIES,
+  });
 
-  if (lookupErr) {
-    throw new AppError(500, "LEDGER_LOOKUP_FAILED", "Không thể kiểm tra sổ của tài khoản.");
+  if (error) {
+    throw new AppError(500, "LEDGER_PROVISION_FAILED", "Không thể khởi tạo sổ cho tài khoản.");
   }
 
-  if (existing) {
-    if (normalizedEmail && existing.email !== normalizedEmail) {
-      await supabase
-        .from("ledgers")
-        .update({ email: normalizedEmail })
-        .eq("id", existing.id);
-    }
-    return {
-      id: existing.id,
-      displayName: existing.display_name,
-      email: normalizedEmail ?? existing.email,
-      timezone: existing.timezone,
-      createdAt: existing.created_at,
-    };
-  }
-
-  const { data: created, error: createErr } = await supabase
-    .from("ledgers")
-    .insert({
-      auth_user_id: params.authUserId,
-      email: normalizedEmail,
-      display_name: safeName,
-      timezone: "Asia/Ho_Chi_Minh",
-    })
-    .select("id, display_name, email, timezone, created_at")
-    .single();
-
-  if (createErr) {
-    // Handle concurrent first-login race cleanly
-    if (createErr.code === "23505") {
-      const { data: retry } = await supabase
-        .from("ledgers")
-        .select("id, display_name, email, timezone, created_at")
-        .eq("auth_user_id", params.authUserId)
-        .maybeSingle();
-      if (retry) {
-        return {
-          id: retry.id,
-          displayName: retry.display_name,
-          email: retry.email,
-          timezone: retry.timezone,
-          createdAt: retry.created_at,
-        };
-      }
-    }
-    throw new AppError(500, "LEDGER_CREATE_FAILED", "Không thể khởi tạo sổ mới cho tài khoản.");
-  }
-
-  if (!created) {
-    throw new AppError(500, "LEDGER_CREATE_FAILED", "Không thể khởi tạo sổ mới cho tài khoản.");
-  }
-
-  const seedRows = DEFAULT_CATEGORIES.map((c) => ({
-    ledger_id: created.id,
-    name: c.name,
-    kind: c.kind,
-    icon: c.icon,
-    color: c.color,
-    is_default: true,
-    sort_order: c.sort_order,
-  }));
-
-  const { error: catErr } = await supabase.from("categories").insert(seedRows);
-  if (catErr) {
-    await supabase.from("ledgers").delete().eq("id", created.id);
-    throw new AppError(500, "CATEGORY_SEED_FAILED", "Không thể khởi tạo danh mục mặc định.");
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) {
+    throw new AppError(500, "LEDGER_PROVISION_FAILED", "Không thể khởi tạo sổ cho tài khoản.");
   }
 
   return {
-    id: created.id,
-    displayName: created.display_name,
-    email: created.email,
-    timezone: created.timezone,
-    createdAt: created.created_at,
+    id: row.id,
+    displayName: row.display_name,
+    email: row.email ?? null,
+    timezone: row.timezone,
+    createdAt: row.created_at,
   };
 }
 

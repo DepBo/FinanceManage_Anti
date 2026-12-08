@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { assertAuthRateLimit, getClientIp, recordAuthAttempt } from "@/lib/auth";
 import {
   issueAccountSessionResponse,
   provisionLedgerForAuthUser,
@@ -33,8 +34,13 @@ const registerSchema = z
 
 export async function POST(request: Request) {
   try {
+    const ip = getClientIp(request);
+    await assertAuthRateLimit(ip, "register", 10, 15, false);
+
     const body = await request.json().catch(() => null);
     const parsed = registerSchema.parse(body);
+
+    await recordAuthAttempt(ip, "register", true);
 
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin.auth.admin.createUser({

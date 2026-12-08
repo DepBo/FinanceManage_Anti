@@ -23,7 +23,8 @@ export function evaluatePasswordStrength(password: string): PasswordValidationRe
     hasLower: /[a-z]/.test(password),
     hasUpper: /[A-Z]/.test(password),
     hasNumber: /[0-9]/.test(password),
-    hasSpecial: /[^A-Za-z0-9\s]/.test(password),
+    // Require real punctuation/symbols; exclude Unicode letters, numbers, invisible/control chars, and whitespace
+    hasSpecial: /[^\p{L}\p{N}\p{C}\s]/u.test(password),
   };
 
   if (!checks.minLength) {

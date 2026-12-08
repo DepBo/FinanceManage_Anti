@@ -24,8 +24,17 @@ describe("evaluatePasswordStrength", () => {
     });
   });
 
-  it("rejects passwords over 72 chars", () => {
-    const tooLong = `Aa1!${"x".repeat(70)}`;
-    expect(evaluatePasswordStrength(tooLong).valid).toBe(false);
+  it("rejects Unicode letters or invisible chars masquerading as special symbols", () => {
+    expect(evaluatePasswordStrength("Abcdef1é").valid).toBe(false);
+    expect(evaluatePasswordStrength("Abcdef1Đ").valid).toBe(false);
+    expect(evaluatePasswordStrength("Abcdef1\u200B").valid).toBe(false);
+  });
+
+  it("handles exact boundary lengths 8, 72, and 73", () => {
+    expect(evaluatePasswordStrength("Aa1!bcde").valid).toBe(true); // 8 chars
+    const exact72 = `Aa1!${"x".repeat(68)}`;
+    const over73 = `Aa1!${"x".repeat(69)}`;
+    expect(evaluatePasswordStrength(exact72).valid).toBe(true);
+    expect(evaluatePasswordStrength(over73).valid).toBe(false);
   });
 });

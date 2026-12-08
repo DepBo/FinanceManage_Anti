@@ -19,6 +19,7 @@
   /* Semantic soft surfaces (auto-adapt in Dark Mode) */
   --island-leaf-soft: #E7F5EC;
   --island-leaf-soft-border: #B3DFC0;
+  --island-leaf-ink: #2B6940;
   --island-honey-soft: #FEF6DF;
   --island-honey-soft-border: #F2D086;
   --island-honey-ink: #9C6910;
@@ -52,6 +53,7 @@
 
   --island-leaf-soft: rgba(111, 186, 44, 0.16);
   --island-leaf-soft-border: rgba(139, 212, 72, 0.38);
+  --island-leaf-ink: #9DE063;
   --island-honey-soft: rgba(245, 195, 28, 0.15);
   --island-honey-soft-border: rgba(255, 213, 79, 0.36);
   --island-honey-ink: #FFE082;
@@ -83,6 +85,7 @@
   --color-island-border: var(--island-border);
   --color-island-leaf-soft: var(--island-leaf-soft);
   --color-island-leaf-soft-border: var(--island-leaf-soft-border);
+  --color-island-leaf-ink: var(--island-leaf-ink);
   --color-island-honey-soft: var(--island-honey-soft);
   --color-island-honey-soft-border: var(--island-honey-soft-border);
   --color-island-honey-ink: var(--island-honey-ink);

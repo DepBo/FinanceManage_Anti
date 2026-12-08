@@ -95,6 +95,11 @@
   --font-sans: var(--font-nunito), system-ui, sans-serif;
 }
 
+html {
+  /* Prevent horizontal layout shift when switching between scrollable and short pages on Windows */
+  scrollbar-gutter: stable;
+}
+
 html,
 body {
   background-color: var(--island-cream);

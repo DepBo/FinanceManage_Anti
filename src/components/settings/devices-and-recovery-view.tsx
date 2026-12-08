@@ -36,6 +36,44 @@ interface DeviceItem {
   isCurrent: boolean;
 }
 
+function LanguageFlagIcon({ locale }: { locale: Locale }) {
+  if (locale === "vi") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 16"
+        className="h-3.5 w-5 shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(0,0,0,0.12)]"
+      >
+        <rect width="24" height="16" rx="2.5" fill="#DA251D" />
+        <polygon
+          fill="#FFCD00"
+          points="12,3.1 13.18,6.73 17,6.73 13.91,8.97 15.09,12.6 12,10.36 8.91,12.6 10.09,8.97 7,6.73 10.82,6.73"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 16"
+      className="h-3.5 w-5 shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(0,0,0,0.12)]"
+    >
+      <defs>
+        <clipPath id="en-flag-clip">
+          <rect width="24" height="16" rx="2.5" />
+        </clipPath>
+      </defs>
+      <g clipPath="url(#en-flag-clip)">
+        <rect width="24" height="16" fill="#012169" />
+        <path d="M0 0 L24 16 M24 0 L0 16" stroke="#FFFFFF" strokeWidth="3.2" />
+        <path d="M0 0 L24 16 M24 0 L0 16" stroke="#C8102E" strokeWidth="1.4" />
+        <path d="M12 0 V16 M0 8 H24" stroke="#FFFFFF" strokeWidth="5" />
+        <path d="M12 0 V16 M0 8 H24" stroke="#C8102E" strokeWidth="2.8" />
+      </g>
+    </svg>
+  );
+}
+
 export function DevicesAndRecoveryView() {
   const {
     me,
@@ -235,13 +273,14 @@ export function DevicesAndRecoveryView() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setLocale(opt.key)}
-                    className={`min-h-[36px] cursor-pointer rounded-full px-3.5 text-xs font-extrabold transition-colors ${
+                    className={`inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-2 rounded-full px-3.5 text-xs font-extrabold transition-colors ${
                       active
                         ? "border border-island-leaf-deep bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
                         : "border border-transparent text-island-bark-muted hover:text-island-bark"
                     }`}
                   >
-                    {opt.label}
+                    <LanguageFlagIcon locale={opt.key} />
+                    <span>{opt.label}</span>
                   </button>
                 );
               })}

@@ -111,7 +111,7 @@ export const CategoryPieChart = memo(function CategoryPieChart({
 
     let cursor = -Math.PI / 2;
     const computed: PieSlice[] = valid.map((item) => {
-      const sweep = Math.max(0.08, (item.total / sum) * Math.PI * 2);
+      const sweep = (item.total / sum) * Math.PI * 2;
       const start = cursor;
       const end = cursor + sweep;
       cursor = end;
@@ -147,10 +147,11 @@ export const CategoryPieChart = memo(function CategoryPieChart({
     );
   }
 
-  const activeId = hoveredId ?? pinnedId;
-  const activeSlice = activeId
-    ? slices.find((s) => s.item.categoryId === activeId) ?? null
+  const rawActiveId = hoveredId ?? pinnedId;
+  const activeSlice = rawActiveId
+    ? slices.find((s) => s.item.categoryId === rawActiveId) ?? null
     : null;
+  const activeId = activeSlice ? activeSlice.item.categoryId : null;
 
   const togglePin = (id: string) => {
     setPinnedId((prev) => (prev === id ? null : id));

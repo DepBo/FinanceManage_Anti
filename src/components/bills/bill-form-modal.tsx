@@ -4,9 +4,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
+import { QuickAmountChips } from "@/components/ui/quick-amount-chips";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import { formatVnd, MAX_AMOUNT_VND } from "@/lib/money";
+import { formatInputDigits } from "@/lib/quick-amounts";
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
 import type { RecurringBillItem } from "@/lib/bills";
 
@@ -17,12 +19,6 @@ interface BillFormModalProps {
   editingBill?: RecurringBillItem | null;
   onClose: () => void;
   onSaved: () => void;
-}
-
-function formatInputDigits(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (!digits) return "";
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
 export function BillFormModal({
@@ -146,15 +142,18 @@ export function BillFormModal({
             autoFocus
           />
 
-          <IslandInput
-            label="Số tiền mỗi tháng (VNĐ)"
-            inputMode="numeric"
-            placeholder="VD: 3.500.000"
-            value={amountText}
-            onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
-            className="tabular-money text-lg"
-            required
-          />
+          <div>
+            <IslandInput
+              label="Số tiền mỗi tháng (VNĐ)"
+              inputMode="numeric"
+              placeholder="VD: 3.500.000"
+              value={amountText}
+              onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
+              className="tabular-money text-lg"
+              required
+            />
+            <QuickAmountChips value={amountText} onSelect={setAmountText} />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 items-end gap-3">

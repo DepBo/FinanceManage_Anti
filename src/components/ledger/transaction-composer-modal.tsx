@@ -4,9 +4,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
+import { QuickAmountChips } from "@/components/ui/quick-amount-chips";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import { formatVnd, MAX_AMOUNT_VND } from "@/lib/money";
+import { formatInputDigits } from "@/lib/quick-amounts";
 import type { WeekTransactionItem } from "@/lib/weeks";
 
 export interface CategoryOption {
@@ -27,12 +29,6 @@ interface TransactionComposerModalProps {
   editingTx?: WeekTransactionItem | null;
   onClose: () => void;
   onSaved: (savedTx: WeekTransactionItem, isEdit: boolean) => void;
-}
-
-function formatInputDigits(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (!digits) return "";
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
 export function TransactionComposerModal({
@@ -166,16 +162,19 @@ export function TransactionComposerModal({
           </button>
         </div>
 
-        <IslandInput
-          label="Số tiền (VNĐ)"
-          inputMode="numeric"
-          placeholder="Ví dụ: 45.000"
-          value={amountText}
-          onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
-          className="tabular-money text-2xl"
-          required
-          autoFocus
-        />
+        <div>
+          <IslandInput
+            label="Số tiền (VNĐ)"
+            inputMode="numeric"
+            placeholder="Ví dụ: 45.000"
+            value={amountText}
+            onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
+            className="tabular-money text-2xl"
+            required
+            autoFocus
+          />
+          <QuickAmountChips value={amountText} onSelect={setAmountText} />
+        </div>
 
         {/* Category Picker */}
         <div>

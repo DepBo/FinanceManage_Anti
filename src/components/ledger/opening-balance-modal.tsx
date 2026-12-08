@@ -5,9 +5,11 @@ import { Sparkles } from "lucide-react";
 import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
+import { QuickAmountChips } from "@/components/ui/quick-amount-chips";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
 import { formatDateShortVi } from "@/lib/dates";
 import { formatVnd, MAX_AMOUNT_VND } from "@/lib/money";
+import { formatInputDigits } from "@/lib/quick-amounts";
 
 interface OpeningBalanceModalProps {
   open: boolean;
@@ -18,12 +20,6 @@ interface OpeningBalanceModalProps {
   suggestedCarryOver: number | null;
   onClose: () => void;
   onSaved: () => void;
-}
-
-function formatInputDigits(raw: string): string {
-  const digits = raw.replace(/\D/g, "");
-  if (!digits) return "";
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
 export function OpeningBalanceModal({
@@ -99,16 +95,19 @@ export function OpeningBalanceModal({
           </button>
         ) : null}
 
-        <IslandInput
-          label="Số tiền bạn có đầu tuần (VNĐ)"
-          inputMode="numeric"
-          placeholder="Ví dụ: 2.000.000"
-          value={amountText}
-          onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
-          className="tabular-money text-xl"
-          hint="Cho phép nhập từ 0đ đến 1.000 tỷ đ."
-          autoFocus
-        />
+        <div>
+          <IslandInput
+            label="Số tiền bạn có đầu tuần (VNĐ)"
+            inputMode="numeric"
+            placeholder="Ví dụ: 2.000.000"
+            value={amountText}
+            onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
+            className="tabular-money text-xl"
+            hint="Cho phép nhập từ 0đ đến 1.000 tỷ đ."
+            autoFocus
+          />
+          <QuickAmountChips value={amountText} onSelect={setAmountText} />
+        </div>
 
         <IslandInput
           label="Ghi chú (tuỳ chọn)"

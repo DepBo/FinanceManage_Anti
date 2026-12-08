@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
+import { PasswordRulesChecklist } from "@/components/onboarding/password-rules-checklist";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { evaluatePasswordStrength } from "@/lib/password-policy";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 export default function ResetPasswordPage() {
@@ -65,8 +67,9 @@ export default function ResetPasswordPage() {
       setError("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
       return;
     }
-    if (password.length < 8) {
-      setError("Mật khẩu mới cần ít nhất 8 ký tự.");
+    const pwCheck = evaluatePasswordStrength(password);
+    if (!pwCheck.valid) {
+      setError(pwCheck.errorMessage ?? "Mật khẩu mới chưa đủ mạnh.");
       return;
     }
     if (password !== confirmPassword) {
@@ -121,17 +124,20 @@ export default function ResetPasswordPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-            <IslandInput
-              label="Mật khẩu mới"
-              type="password"
-              placeholder="Tối thiểu 8 ký tự"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              maxLength={72}
-              autoComplete="new-password"
-              required
-            />
+            <div>
+              <IslandInput
+                label="Mật khẩu mới"
+                type="password"
+                placeholder="Tối thiểu 8 ký tự, chữ hoa, số & ký tự đặc biệt"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                minLength={8}
+                maxLength={72}
+                autoComplete="new-password"
+                required
+              />
+              <PasswordRulesChecklist password={password} />
+            </div>
             <IslandInput
               label="Xác nhận mật khẩu mới"
               type="password"

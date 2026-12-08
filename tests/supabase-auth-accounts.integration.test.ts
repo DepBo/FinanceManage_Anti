@@ -23,7 +23,17 @@ describe("Supabase Auth accounts lifecycle (register, login, mobile token, delet
     const uniqueEmail = `capa.test.${Date.now()}@example.com`;
     const password = "TestPassword123!";
 
-    // 1. Reject mismatched confirmPassword
+    // 1. Reject weak password (missing uppercase/special) & mismatched confirmPassword
+    const weakRes = await registerPost(
+      jsonReq("http://localhost/api/v1/auth/register", {
+        displayName: "Test Capa",
+        email: uniqueEmail,
+        password: "weakpassword1",
+        confirmPassword: "weakpassword1",
+      })
+    );
+    expect(weakRes.status).toBe(400);
+
     const mismatchRes = await registerPost(
       jsonReq("http://localhost/api/v1/auth/register", {
         displayName: "Test Capa",

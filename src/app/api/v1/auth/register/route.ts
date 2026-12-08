@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { assertAuthRateLimit, getClientIp, recordAuthAttempt } from "@/lib/auth";
+import { evaluatePasswordStrength } from "@/lib/password-policy";
 import {
   issueAccountSessionResponse,
   provisionLedgerForAuthUser,
@@ -20,16 +21,26 @@ const registerSchema = z
       .toLowerCase()
       .email("Email không đúng định dạng.")
       .max(120, "Email quá dài."),
-    password: z
-      .string()
-      .min(8, "Mật khẩu cần ít nhất 8 ký tự.")
-      .max(72, "Mật khẩu tối đa 72 ký tự."),
+    password: z.string(),
     confirmPassword: z.string().min(1, "Vui lòng nhập lại mật khẩu."),
     deviceName: z.string().trim().max(100).optional(),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Mật khẩu xác nhận không khớp.",
-    path: ["confirmPassword"],
+  .superRefine((data, ctx) => {
+    const res = evaluatePasswordStrength(data.password);
+    if (!res.valid && res.errorMessage) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: res.errorMessage,
+        path: ["password"],
+      });
+    }
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Mật khẩu xác nhận không khớp.",
+        path: ["confirmPassword"],
+      });
+    }
   });
 
 export async function POST(request: Request) {

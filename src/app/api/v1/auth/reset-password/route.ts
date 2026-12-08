@@ -1,19 +1,30 @@
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { evaluatePasswordStrength } from "@/lib/password-policy";
 import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
 
 const resetSchema = z
   .object({
     accessToken: z.string().min(10, "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."),
-    password: z
-      .string()
-      .min(8, "Mật khẩu mới cần ít nhất 8 ký tự.")
-      .max(72, "Mật khẩu tối đa 72 ký tự."),
+    password: z.string(),
     confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu mới."),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Mật khẩu xác nhận không khớp.",
-    path: ["confirmPassword"],
+  .superRefine((data, ctx) => {
+    const res = evaluatePasswordStrength(data.password);
+    if (!res.valid && res.errorMessage) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: res.errorMessage,
+        path: ["password"],
+      });
+    }
+    if (data.password !== data.confirmPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Mật khẩu xác nhận không khớp.",
+        path: ["confirmPassword"],
+      });
+    }
   });
 
 export async function POST(request: Request) {

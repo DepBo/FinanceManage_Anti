@@ -5,7 +5,9 @@ import { ArrowLeft, Eye, EyeOff, LogIn, Mail, UserPlus } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
+import { PasswordRulesChecklist } from "@/components/onboarding/password-rules-checklist";
 import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { evaluatePasswordStrength } from "@/lib/password-policy";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 export interface LedgerCreatedPayload {
@@ -60,8 +62,9 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
     setInfoMessage(null);
 
     if (mode === "register") {
-      if (password.length < 8) {
-        setError("Mật khẩu cần ít nhất 8 ký tự.");
+      const pwCheck = evaluatePasswordStrength(password);
+      if (!pwCheck.valid) {
+        setError(pwCheck.errorMessage ?? "Mật khẩu chưa đủ mạnh.");
         return;
       }
       if (password !== confirmPassword) {
@@ -254,27 +257,30 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           />
 
           {mode !== "forgot" ? (
-            <div className="relative">
-              <IslandInput
-                label="Mật khẩu"
-                type={showPassword ? "text" : "password"}
-                placeholder={mode === "register" ? "Tối thiểu 8 ký tự" : "Nhập mật khẩu của bạn"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={mode === "register" ? 8 : 1}
-                maxLength={72}
-                autoComplete={mode === "register" ? "new-password" : "current-password"}
-                className="pr-11"
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                className="absolute bottom-2.5 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+            <div>
+              <div className="relative">
+                <IslandInput
+                  label="Mật khẩu"
+                  type={showPassword ? "text" : "password"}
+                  placeholder={mode === "register" ? "Tối thiểu 8 ký tự, chữ hoa, số & ký tự đặc biệt" : "Nhập mật khẩu của bạn"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={mode === "register" ? 8 : 1}
+                  maxLength={72}
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  className="pr-11"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  className="absolute bottom-2.5 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {mode === "register" ? <PasswordRulesChecklist password={password} /> : null}
             </div>
           ) : null}
 

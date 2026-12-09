@@ -474,7 +474,7 @@ export function FixedBillsView() {
                             type="button"
                             aria-label={t.stopRuleAria(rule.title)}
                             onClick={() => handleStopRule(rule)}
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-[#FDECE9] hover:text-island-coral"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
                           >
                             <PauseCircle className="h-4 w-4" />
                           </button>

@@ -160,7 +160,7 @@ export function WeekBalanceHero({
         <button
           type="button"
           onClick={onEditOpening}
-          className="cursor-pointer rounded-[18px] border-2 border-island-border bg-island-card p-3 text-left transition-colors hover:border-island-sky hover:bg-[#F5FBFD]"
+          className="cursor-pointer rounded-[18px] border-2 border-island-border bg-island-card p-3 text-left transition-colors hover:border-island-sky hover:bg-island-sky/10"
         >
           <div className="flex items-center justify-between text-xs font-bold text-island-bark-muted">
             <span>{t.openingChip}</span>

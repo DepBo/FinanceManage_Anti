@@ -44,9 +44,9 @@ export function RecoveryCodeModal({
       subtitle={t.subtitle}
     >
       <div className="space-y-4">
-        <div className="rounded-[20px] border-2 border-[#F2D086] bg-[#FEF6DF] p-4">
+        <div className="rounded-[20px] border-2 border-island-honey-soft-border bg-island-honey-soft p-4">
           <div className="flex items-start gap-2.5">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B87D14]" />
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-island-honey-ink" />
             <p className="text-sm font-semibold leading-relaxed text-island-bark">
               {t.warningPrefix}
               <strong>{t.warningStrong}</strong>

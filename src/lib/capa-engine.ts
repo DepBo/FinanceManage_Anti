@@ -314,7 +314,6 @@ export class CapaController {
     this.stopIdle();
     if (
       !this.ready ||
-      this.paused ||
       document.hidden ||
       this.busy ||
       this.writing ||
@@ -328,13 +327,13 @@ export class CapaController {
     const delay =
       this.baseState === "happy" || this.baseState === "mild" ? 3200 : 3600;
     this.idleTimer = window.setTimeout(() => {
-      if (this.busy || this.dragging || this.paused) return;
+      if (this.busy || this.dragging || this.writing) return;
       this.runBlinkStep(0);
     }, delay);
   }
 
   private runBlinkStep(index: number) {
-    if (this.busy || this.dragging || this.paused) {
+    if (this.busy || this.dragging || this.writing) {
       return;
     }
     const state = this.baseState;
@@ -456,7 +455,6 @@ export class CapaController {
   private jump() {
     if (
       !this.ready ||
-      this.paused ||
       this.busy ||
       this.writing ||
       this.dragging ||
@@ -554,7 +552,6 @@ export class CapaController {
   private love() {
     if (
       !this.ready ||
-      this.paused ||
       this.dragging ||
       this.contextMenuOpen ||
       this.sizeDialogOpen ||
@@ -731,7 +728,7 @@ export class CapaController {
     } else if (this.ready) {
       this.restoreIdle();
     }
-    if (document.hidden || this.paused) {
+    if (document.hidden) {
       this.stopIdle();
     }
   }
@@ -760,12 +757,9 @@ export class CapaController {
     this.paused = paused;
     if (paused) {
       this.closeContextMenu();
-      this.stopIdle();
-      this.cancelJump();
-      this.clearHearts();
       this.hideSpeechVisual();
     } else if (this.ready && !this.sizeDialogOpen) {
-      this.restoreIdle();
+      this.syncSpeechForIdle();
     }
   }
 
@@ -784,9 +778,12 @@ export class CapaController {
 
     this.on(pet, "pointerdown", (ev) => {
       const e = ev as PointerEvent;
+      if (e.button === 0) {
+        // Prevent mouse/touch clicks from focusing the pet button (avoids yellow focus ring & keeps modal input focus)
+        e.preventDefault();
+      }
       if (
         !this.ready ||
-        this.paused ||
         this.sizeDialogOpen ||
         e.button !== 0 ||
         this.gesture
@@ -1005,7 +1002,7 @@ export class CapaController {
 
     this.on(document, "visibilitychange", () => {
       if (document.hidden) this.stopAll();
-      else if (this.ready && !this.paused) this.restoreIdle();
+      else if (this.ready) this.restoreIdle();
     });
     this.on(window, "blur", () => {
       if (this.ready) this.stopAll();

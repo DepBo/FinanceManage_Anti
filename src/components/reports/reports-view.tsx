@@ -221,8 +221,8 @@ export function ReportsView() {
                         monthly.comparison.expenseDeltaPercent === null
                           ? "bg-island-sand text-island-bark"
                           : monthly.comparison.expenseDelta > 0
-                            ? "bg-[#FDECE9] text-island-coral-deep"
-                            : "bg-[#E7F5EC] text-island-leaf-deep"
+                            ? "bg-island-coral-soft text-island-coral"
+                            : "bg-island-leaf-soft text-island-leaf-ink"
                       }`}
                     >
                       {monthly.comparison.expenseDeltaPercent === null ? (

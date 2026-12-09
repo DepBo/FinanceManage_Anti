@@ -83,19 +83,7 @@ export function LedgerOnboardingScreen() {
     : `perspective(950px) rotateX(2deg) rotateY(-4deg) rotateZ(${baseRotateZ}deg) scale(${hasTypedName ? 1.015 : 1})`;
 
   return (
-    <div className="relative min-h-screen overflow-hidden px-4 py-5 sm:px-8 sm:py-7">
-      {/* Subtle sunlit island ambient backdrop */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10"
-        style={{
-          background:
-            theme === "dark"
-              ? "radial-gradient(640px circle at 24% 46%, rgba(78, 159, 104, 0.16), transparent 68%), radial-gradient(520px circle at 82% 22%, rgba(242, 184, 75, 0.10), transparent 64%)"
-              : "radial-gradient(680px circle at 24% 48%, rgba(169, 224, 184, 0.36), transparent 66%), radial-gradient(560px circle at 82% 18%, rgba(250, 214, 134, 0.24), transparent 62%)",
-        }}
-      />
-
+    <div className="min-h-screen px-4 py-5 sm:px-8 sm:py-7">
       {/* Compact single-line borderless masthead */}
       <header className="mx-auto flex max-w-5xl items-center justify-between">
         <div className="flex items-center gap-3">
@@ -145,58 +133,15 @@ export function LedgerOnboardingScreen() {
             <div
               onPointerMove={handleStagePointerMove}
               onPointerLeave={handleStagePointerLeave}
-              className="relative flex aspect-[1/1.02] w-full items-center justify-center overflow-hidden rounded-[36px] border-2 border-island-border p-8 shadow-[0_10px_0_var(--island-border)]"
+              className="relative flex aspect-[1/1.02] w-full items-center justify-center overflow-hidden rounded-[32px] border-2 border-island-leaf-soft-border bg-island-leaf-soft p-8 shadow-[0_6px_0_var(--island-border)]"
               style={{
-                background:
+                backgroundImage:
                   theme === "dark"
-                    ? "linear-gradient(150deg, #27372D 0%, #1F2B24 55%, #2A251D 100%)"
-                    : "linear-gradient(150deg, #E2F4E6 0%, #EDF8EC 52%, #FBF3DF 100%)",
+                    ? "radial-gradient(rgba(167, 224, 184, 0.14) 1.5px, transparent 1.5px)"
+                    : "radial-gradient(rgba(45, 114, 79, 0.14) 1.5px, transparent 1.5px)",
+                backgroundSize: "16px 16px",
               }}
             >
-              {/* Subtle craft dot-grid overlay */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 opacity-70"
-                style={{
-                  backgroundImage:
-                    theme === "dark"
-                      ? "radial-gradient(rgba(182, 232, 198, 0.16) 1.35px, transparent 1.35px)"
-                      : "radial-gradient(rgba(38, 104, 73, 0.13) 1.35px, transparent 1.35px)",
-                  backgroundSize: "18px 18px",
-                }}
-              />
-
-              {/* Subtle botanical silhouette flourishes in opposite corners */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 120 120"
-                className="pointer-events-none absolute -left-3 -top-3 h-28 w-28 opacity-25"
-              >
-                <path
-                  d="M16 96C26 56 56 26 98 18C90 58 60 88 16 96Z"
-                  fill={theme === "dark" ? "#7AD098" : "#3E8F64"}
-                />
-                <path
-                  d="M22 92C44 68 68 44 92 24"
-                  stroke={theme === "dark" ? "#1F2B24" : "#E8F6EA"}
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              </svg>
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 100 100"
-                className="pointer-events-none absolute -bottom-3 -right-2 h-24 w-24 opacity-25"
-              >
-                <circle
-                  cx="62"
-                  cy="62"
-                  r="34"
-                  fill={theme === "dark" ? "#F2B84B" : "#F5C45E"}
-                />
-              </svg>
-
               {/* Soft grounded desk shadow beneath the journal */}
               <div
                 aria-hidden="true"

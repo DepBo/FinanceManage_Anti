@@ -278,10 +278,9 @@ const MESSAGES = {
     },
     onboarding: {
       title: "Mở sổ của bạn",
-      subtitle: "Nhập tên bạn muốn in lên bìa sổ chi tiêu trên Đảo Capa.",
+      subtitle: "Đặt tên cho cuốn sổ chi tiêu trên Đảo Capa để bắt đầu.",
       displayNameLabel: "Tên hiển thị",
       displayNamePlaceholder: "VD: Mimi, Minh, An...",
-      liveHint: "Gõ tới đâu, bìa sổ cập nhật tới đó.",
       coverPlaceholder: "Tên của bạn",
       submitBtn: "Mở sổ của tôi",
       submittingBtn: "Đang mở sổ...",
@@ -677,10 +676,9 @@ const MESSAGES = {
     },
     onboarding: {
       title: "Open your ledger",
-      subtitle: "Enter the name you'd like printed on your Capa Island ledger cover.",
+      subtitle: "Name your Capa Island spending journal to get started.",
       displayNameLabel: "Display name",
       displayNamePlaceholder: "e.g. Mimi, Alex, Sam...",
-      liveHint: "Your cover updates live as you type.",
       coverPlaceholder: "Your name",
       submitBtn: "Open my ledger",
       submittingBtn: "Opening ledger...",

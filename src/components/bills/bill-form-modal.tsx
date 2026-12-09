@@ -202,7 +202,7 @@ export function BillFormModal({
                 onClick={() => setCategoryId(cat.id)}
                 className={`flex min-h-[40px] cursor-pointer items-center gap-2 rounded-[14px] border-2 px-2.5 py-1.5 text-left text-xs font-bold transition-colors ${
                   categoryId === cat.id
-                    ? "border-island-leaf bg-[#E7F5EC] text-island-bark"
+                    ? "border-island-leaf bg-island-leaf-soft text-island-bark"
                     : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/40"
                 }`}
               >
@@ -229,7 +229,7 @@ export function BillFormModal({
         />
 
         {error ? (
-          <p className="rounded-[14px] border-2 border-island-coral/40 bg-[#FDECE9] px-3 py-2 text-sm font-bold text-island-coral-deep">
+          <p className="rounded-[14px] border-2 border-island-coral-soft-border bg-island-coral-soft px-3 py-2 text-sm font-bold text-island-coral">
             {error}
           </p>
         ) : null}

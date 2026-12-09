@@ -219,7 +219,7 @@ export function TransactionComposerModal({
                   onClick={() => setCategoryId(cat.id)}
                   className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[16px] border-2 px-3 py-2 text-left text-sm font-bold transition-colors ${
                     selected
-                      ? "border-island-leaf bg-[#E7F5EC] text-island-bark"
+                      ? "border-island-leaf bg-island-leaf-soft text-island-bark"
                       : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/70"
                   }`}
                 >
@@ -256,7 +256,7 @@ export function TransactionComposerModal({
         </div>
 
         {error ? (
-          <p className="rounded-[14px] border-2 border-island-coral/40 bg-[#FDECE9] px-3 py-2 text-sm font-bold text-island-coral-deep">
+          <p className="rounded-[14px] border-2 border-island-coral-soft-border bg-island-coral-soft px-3 py-2 text-sm font-bold text-island-coral">
             {error}
           </p>
         ) : null}

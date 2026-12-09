@@ -92,7 +92,7 @@ export function OpeningBalanceModal({
           <button
             type="button"
             onClick={() => setAmountText(formatInputDigits(String(suggestedCarryOver)))}
-            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[18px] border-2 border-[#B3DFC0] bg-[#E7F5EC] px-4 py-3 text-left text-sm font-bold text-island-leaf-deep hover:brightness-98"
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[18px] border-2 border-island-leaf-soft-border bg-island-leaf-soft px-4 py-3 text-left text-sm font-bold text-island-leaf-ink hover:brightness-98"
           >
             <span className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 shrink-0" />
@@ -125,7 +125,7 @@ export function OpeningBalanceModal({
         />
 
         {error ? (
-          <p className="rounded-[14px] border-2 border-island-coral/40 bg-[#FDECE9] px-3 py-2 text-sm font-bold text-island-coral-deep">
+          <p className="rounded-[14px] border-2 border-island-coral-soft-border bg-island-coral-soft px-3 py-2 text-sm font-bold text-island-coral">
             {error}
           </p>
         ) : null}

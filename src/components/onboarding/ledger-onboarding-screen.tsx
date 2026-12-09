@@ -12,7 +12,15 @@ import {
 import { apiFetch } from "@/lib/client-api";
 import { formatApiErrorMessage, getAppMessages, type Locale } from "@/lib/i18n";
 
-type CoverPaletteId = "forest" | "honey" | "sakura" | "lagoon";
+type CoverPaletteId =
+  | "forest"
+  | "honey"
+  | "sakura"
+  | "lagoon"
+  | "lavender"
+  | "terracotta"
+  | "cocoa"
+  | "midnight";
 
 interface CoverPalette {
   id: CoverPaletteId;
@@ -95,6 +103,70 @@ const COVER_PALETTES: readonly CoverPalette[] = [
     strapGradient: "linear-gradient(90deg, #D99B34 0%, #F4C25B 45%, #C98A24 100%)",
     strapBorder: "rgba(159, 106, 24, 0.5)",
     accentLeaf: "#2E6F8E",
+  },
+  {
+    id: "lavender",
+    swatch: "#6F5998",
+    swatchRing: "#463569",
+    coverGradient: "linear-gradient(145deg, #8670B0 0%, #6F5998 52%, #55427A 100%)",
+    coverBorder: "#3F2F5E",
+    backBoardBg: "#4B3A6E",
+    backBoardBorder: "#382954",
+    spineGradient: "linear-gradient(90deg, #3A2B57 0%, #4E3C73 55%, #5F4A87 100%)",
+    ribbonFill: "#F3B84A",
+    ribbonStroke: "#BD7E1D",
+    ribbonStitch: "#FFE5A3",
+    strapGradient: "linear-gradient(90deg, #D99B34 0%, #F4C25B 45%, #C98A24 100%)",
+    strapBorder: "rgba(159, 106, 24, 0.5)",
+    accentLeaf: "#6F5998",
+  },
+  {
+    id: "terracotta",
+    swatch: "#B8593A",
+    swatchRing: "#7A341E",
+    coverGradient: "linear-gradient(145deg, #CE6F4F 0%, #B8593A 52%, #924127 100%)",
+    coverBorder: "#72301B",
+    backBoardBg: "#843A22",
+    backBoardBorder: "#682B17",
+    spineGradient: "linear-gradient(90deg, #6B2C18 0%, #863B23 55%, #9E482C 100%)",
+    ribbonFill: "#F2C265",
+    ribbonStroke: "#B88125",
+    ribbonStitch: "#FFF0C2",
+    strapGradient: "linear-gradient(90deg, #D69B38 0%, #F4C56A 45%, #C48929 100%)",
+    strapBorder: "rgba(150, 102, 24, 0.5)",
+    accentLeaf: "#B8593A",
+  },
+  {
+    id: "cocoa",
+    swatch: "#6E4A36",
+    swatchRing: "#452B1D",
+    coverGradient: "linear-gradient(145deg, #855D46 0%, #6E4A36 52%, #533626 100%)",
+    coverBorder: "#3E2619",
+    backBoardBg: "#4B3021",
+    backBoardBorder: "#382216",
+    spineGradient: "linear-gradient(90deg, #3A2418 0%, #4E3223 55%, #60402E 100%)",
+    ribbonFill: "#F3B84A",
+    ribbonStroke: "#BD7E1D",
+    ribbonStitch: "#FFE5A3",
+    strapGradient: "linear-gradient(90deg, #D99B34 0%, #F4C25B 45%, #C98A24 100%)",
+    strapBorder: "rgba(159, 106, 24, 0.5)",
+    accentLeaf: "#855D46",
+  },
+  {
+    id: "midnight",
+    swatch: "#2B3856",
+    swatchRing: "#161F33",
+    coverGradient: "linear-gradient(145deg, #3B4C73 0%, #2B3856 52%, #1D273E 100%)",
+    coverBorder: "#141C2E",
+    backBoardBg: "#1A243A",
+    backBoardBorder: "#111829",
+    spineGradient: "linear-gradient(90deg, #12192B 0%, #1C2640 55%, #253252 100%)",
+    ribbonFill: "#F4C45B",
+    ribbonStroke: "#BA8420",
+    ribbonStitch: "#FFF0C4",
+    strapGradient: "linear-gradient(90deg, #D99B34 0%, #F4C25B 45%, #C98A24 100%)",
+    strapBorder: "rgba(159, 106, 24, 0.5)",
+    accentLeaf: "#3B4C73",
   },
 ];
 
@@ -616,11 +688,16 @@ export function LedgerOnboardingScreen() {
                   required
                 />
 
-                {/* Interactive Cover Color Selector */}
+                {/* Interactive Cover Color Selector (8 tactile swatches) */}
                 <div>
-                  <span className="mb-2 block text-[13.5px] font-extrabold text-island-bark">
-                    {t.onboarding.coverColorLabel}
-                  </span>
+                  <div className="mb-2.5 flex items-baseline justify-between gap-2">
+                    <span className="text-[13.5px] font-extrabold text-island-bark">
+                      {t.onboarding.coverColorLabel}
+                    </span>
+                    <span className="text-[13px] font-bold text-island-bark-muted">
+                      {t.onboarding.colors[coverId]}
+                    </span>
+                  </div>
                   <div
                     role="radiogroup"
                     aria-label={t.onboarding.coverColorLabel}
@@ -636,25 +713,24 @@ export function LedgerOnboardingScreen() {
                           role="radio"
                           aria-checked={selected}
                           aria-label={label}
+                          title={label}
                           onClick={() => handleSelectCover(palette.id)}
-                          className={`inline-flex cursor-pointer items-center gap-2 rounded-full border-2 px-3 py-1.5 text-[13px] font-extrabold transition-transform duration-150 ease-out active:translate-y-[1px] ${
+                          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 transition-transform duration-150 ease-out hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf focus-visible:ring-offset-2 ${
                             selected
-                              ? "border-island-bark bg-island-sand text-island-bark shadow-[0_2px_0_var(--island-border)]"
-                              : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/60 hover:text-island-bark"
+                              ? "scale-105 ring-2 ring-island-bark ring-offset-2 ring-offset-island-card"
+                              : "opacity-90 hover:opacity-100"
                           }`}
+                          style={{
+                            backgroundColor: palette.swatch,
+                            borderColor: palette.swatchRing,
+                            boxShadow: selected
+                              ? "0 3px 0 rgba(0,0,0,0.18)"
+                              : "0 2px 0 rgba(0,0,0,0.12)",
+                          }}
                         >
-                          <span
-                            className="flex h-4 w-4 items-center justify-center rounded-full border"
-                            style={{
-                              backgroundColor: palette.swatch,
-                              borderColor: palette.swatchRing,
-                            }}
-                          >
-                            {selected ? (
-                              <Check className="h-2.5 w-2.5 stroke-[3.2] text-white" />
-                            ) : null}
-                          </span>
-                          <span>{label}</span>
+                          {selected ? (
+                            <Check className="h-4 w-4 stroke-[3] text-white" />
+                          ) : null}
                         </button>
                       );
                     })}

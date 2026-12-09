@@ -30,3 +30,6 @@ next-env.d.ts
 
 # scratch
 .superpowers/
+
+# local design art drafts (master backups live outside repo)
+docs/design-assets/

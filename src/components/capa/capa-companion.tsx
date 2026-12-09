@@ -5,6 +5,7 @@ import { EyeOff, SlidersHorizontal } from "lucide-react";
 import { CapaController } from "@/lib/capa-engine";
 import { CAPA_SIZE_LIMITS } from "@/lib/capa-state";
 import { CAPA_ATLAS_SOURCES } from "@/lib/capa-atlas.generated";
+import { CAPA_WRITING_SHEET_SRC } from "@/lib/capa-writing";
 import { getAppMessages, type Locale } from "@/lib/i18n";
 import "./capa-companion.css";
 
@@ -35,6 +36,7 @@ export const CapaCompanion = memo(function CapaCompanion({
   const spriteFlipRef = useRef<HTMLSpanElement>(null);
   const atlas96Ref = useRef<HTMLImageElement>(null);
   const atlas288Ref = useRef<HTMLImageElement>(null);
+  const atlasWritingRef = useRef<HTMLImageElement>(null);
   const shadowRef = useRef<HTMLSpanElement>(null);
   const heartsRef = useRef<HTMLSpanElement>(null);
   const speechRef = useRef<HTMLElement>(null);
@@ -56,6 +58,7 @@ export const CapaCompanion = memo(function CapaCompanion({
       !spriteFlipRef.current ||
       !atlas96Ref.current ||
       !atlas288Ref.current ||
+      !atlasWritingRef.current ||
       !shadowRef.current ||
       !heartsRef.current ||
       !speechRef.current ||
@@ -80,6 +83,7 @@ export const CapaCompanion = memo(function CapaCompanion({
         spriteFlip: spriteFlipRef.current,
         atlas96: atlas96Ref.current,
         atlas288: atlas288Ref.current,
+        atlasWriting: atlasWritingRef.current,
         shadow: shadowRef.current,
         hearts: heartsRef.current,
         speech: speechRef.current,
@@ -152,6 +156,17 @@ export const CapaCompanion = memo(function CapaCompanion({
                 ref={atlas288Ref}
                 className="capa-atlas capa-atlas-288"
                 src={CAPA_ATLAS_SOURCES["288"]}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                decoding="async"
+                fetchPriority="low"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                ref={atlasWritingRef}
+                className="capa-atlas capa-atlas-writing"
+                src={CAPA_WRITING_SHEET_SRC}
                 alt=""
                 aria-hidden="true"
                 draggable={false}

@@ -98,6 +98,13 @@
   visibility: hidden;
 }
 
+.capa-atlas-writing {
+  width: 300%;
+  height: 200%;
+  visibility: hidden;
+  image-rendering: auto;
+}
+
 .capa-shadow {
   position: absolute;
   left: 33%;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { ArrowRight, Check, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
@@ -9,6 +9,13 @@ import {
   useIslandApp,
   type SessionInfo,
 } from "@/components/providers/island-app-provider";
+import {
+  CAPA_WRITING_DELAYS,
+  CAPA_WRITING_IDLE_DEBOUNCE_MS,
+  CAPA_WRITING_ORDER,
+  CAPA_WRITING_SHEET_SRC,
+  getWritingFrameTransform,
+} from "@/lib/capa-writing";
 import { apiFetch } from "@/lib/client-api";
 import { formatApiErrorMessage, getAppMessages, type Locale } from "@/lib/i18n";
 
@@ -260,6 +267,75 @@ export function LedgerOnboardingScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tilt, setTilt] = useState<{ rx: number; ry: number } | null>(null);
+
+  // Zero-lag imperative sprite animation for Capa writing while user types name
+  const capaIdleRef = useRef<HTMLDivElement>(null);
+  const capaWritingImgRef = useRef<HTMLImageElement>(null);
+  const writingActiveRef = useRef(false);
+  const writingStepRef = useRef(0);
+  const writingFrameTimerRef = useRef<number | null>(null);
+  const writingStopTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    // Pre-decode writing sheet quietly so first keystroke has zero decode stutter
+    const img = capaWritingImgRef.current;
+    if (img) {
+      void img.decode().catch(() => undefined);
+    }
+    return () => {
+      if (writingFrameTimerRef.current !== null) {
+        window.clearTimeout(writingFrameTimerRef.current);
+      }
+      if (writingStopTimerRef.current !== null) {
+        window.clearTimeout(writingStopTimerRef.current);
+      }
+    };
+  }, []);
+
+  function triggerCapaWriting() {
+    const idleEl = capaIdleRef.current;
+    const writingImg = capaWritingImgRef.current;
+    if (!idleEl || !writingImg) return;
+
+    if (writingStopTimerRef.current !== null) {
+      window.clearTimeout(writingStopTimerRef.current);
+    }
+    writingStopTimerRef.current = window.setTimeout(() => {
+      writingStopTimerRef.current = null;
+      if (writingFrameTimerRef.current !== null) {
+        window.clearTimeout(writingFrameTimerRef.current);
+        writingFrameTimerRef.current = null;
+      }
+      writingActiveRef.current = false;
+      writingImg.style.visibility = "hidden";
+      idleEl.style.visibility = "visible";
+    }, CAPA_WRITING_IDLE_DEBOUNCE_MS);
+
+    if (writingActiveRef.current) return;
+
+    writingActiveRef.current = true;
+    writingStepRef.current = 0;
+    idleEl.style.visibility = "hidden";
+    writingImg.style.visibility = "visible";
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      writingImg.style.transform = getWritingFrameTransform(0);
+      return;
+    }
+
+    const tick = () => {
+      if (!writingActiveRef.current || !capaWritingImgRef.current) return;
+      const frame = CAPA_WRITING_ORDER[writingStepRef.current];
+      const delay = CAPA_WRITING_DELAYS[writingStepRef.current];
+      capaWritingImgRef.current.style.transform = getWritingFrameTransform(frame);
+      writingStepRef.current = (writingStepRef.current + 1) % CAPA_WRITING_ORDER.length;
+      writingFrameTimerRef.current = window.setTimeout(tick, delay);
+    };
+    tick();
+  }
 
   const activePalette =
     COVER_PALETTES.find((p) => p.id === coverId) ?? COVER_PALETTES[0];
@@ -645,9 +721,10 @@ export function LedgerOnboardingScreen() {
               <div className="flex items-center gap-3 rounded-[22px] border-2 border-island-border/80 bg-island-sand/75 px-3.5 py-2.5">
                 <div
                   aria-hidden="true"
-                  className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl border-2 border-island-border bg-island-card shadow-[0_2px_0_var(--island-border)]"
+                  className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border-2 border-island-border bg-island-card shadow-[0_2px_0_var(--island-border)]"
                 >
                   <div
+                    ref={capaIdleRef}
                     className="h-full w-full"
                     style={{
                       backgroundImage: "url('/capa/capa-sheet-96.webp')",
@@ -656,6 +733,16 @@ export function LedgerOnboardingScreen() {
                       backgroundRepeat: "no-repeat",
                       imageRendering: "pixelated",
                     }}
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    ref={capaWritingImgRef}
+                    src={CAPA_WRITING_SHEET_SRC}
+                    alt=""
+                    draggable={false}
+                    decoding="async"
+                    className="pointer-events-none absolute left-0 top-0 h-[200%] w-[300%] max-w-none select-none"
+                    style={{ visibility: "hidden", willChange: "transform" }}
                   />
                 </div>
                 <p className="min-w-0 text-[13.5px] font-bold leading-snug text-island-bark">
@@ -680,6 +767,7 @@ export function LedgerOnboardingScreen() {
                   value={displayName}
                   onChange={(e) => {
                     setDisplayName(e.target.value);
+                    triggerCapaWriting();
                     if (error) setError(null);
                   }}
                   maxLength={60}

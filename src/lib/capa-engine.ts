@@ -1,5 +1,12 @@
 import { getAppMessages, type Locale } from "@/lib/i18n";
 import {
+  CAPA_WRITING_DELAYS,
+  CAPA_WRITING_IDLE_DEBOUNCE_MS,
+  CAPA_WRITING_ORDER,
+  getWritingFrameTransform,
+  isEditableTypingTarget,
+} from "@/lib/capa-writing";
+import {
   ATLAS_FRAMES,
   CAPA_SIZE_LIMITS,
   CAPA_SIZE_STORAGE_KEY,
@@ -26,6 +33,7 @@ export interface CapaElements {
   spriteFlip: HTMLElement;
   atlas96: HTMLImageElement;
   atlas288: HTMLImageElement;
+  atlasWriting: HTMLImageElement;
   shadow: HTMLElement;
   hearts: HTMLElement;
   speech: HTMLElement;
@@ -69,6 +77,7 @@ export class CapaController {
   private locale: Locale = "vi";
   private baseState: CapaMoodState = "happy";
   private busy = false;
+  private writing = false;
   private dragging = false;
   private hoverInside = false;
   private contextMenuOpen = false;
@@ -79,6 +88,9 @@ export class CapaController {
   private actionVersion = 0;
   private loveVersion = 0;
   private idleTimer: number | null = null;
+  private writingFrameTimer: number | null = null;
+  private writingStopTimer: number | null = null;
+  private writingStepIndex = 0;
   private jumpFallbackTimer: number | null = null;
   private heartTimer: number | null = null;
   private walkStopTimer: number | null = null;
@@ -162,10 +174,11 @@ export class CapaController {
         this.el.pet.dataset.ready = "true";
         this.restoreIdle();
 
-        // Decode secondary sheet quietly during idle time
+        // Decode secondary & writing sheets quietly during idle time
         const decodeSecondary = () => {
           if (!this.destroyed) {
             void secondarySheet.decode().catch(() => undefined);
+            void this.el.atlasWriting.decode().catch(() => undefined);
           }
         };
         if (typeof window.requestIdleCallback === "function") {
@@ -185,6 +198,7 @@ export class CapaController {
 
     if (this.activeSheet !== spec.sheet) {
       this.activeSheet = spec.sheet;
+      this.el.atlasWriting.style.visibility = "hidden";
       this.el.atlas96.style.visibility =
         spec.sheet === "96" ? "visible" : "hidden";
       this.el.atlas288.style.visibility =
@@ -213,6 +227,82 @@ export class CapaController {
       dir === "left" ? "scaleX(-1)" : "none";
   }
 
+  private clearWritingTimers() {
+    if (this.writingFrameTimer !== null) {
+      window.clearTimeout(this.writingFrameTimer);
+      this.writingFrameTimer = null;
+    }
+    if (this.writingStopTimer !== null) {
+      window.clearTimeout(this.writingStopTimer);
+      this.writingStopTimer = null;
+    }
+  }
+
+  private stopWriting(restore = true) {
+    this.clearWritingTimers();
+    if (!this.writing) return;
+    this.writing = false;
+    this.el.atlasWriting.style.visibility = "hidden";
+    this.activeSheet = null;
+    this.activePose = null;
+    if (restore && this.ready && !this.dragging && !this.destroyed) {
+      this.restoreIdle();
+    }
+  }
+
+  private runWritingStep() {
+    if (!this.writing || this.destroyed || document.hidden) return;
+    const frameIndex = CAPA_WRITING_ORDER[this.writingStepIndex];
+    const delayMs = CAPA_WRITING_DELAYS[this.writingStepIndex];
+    this.el.atlasWriting.style.transform = getWritingFrameTransform(frameIndex);
+    this.writingStepIndex = (this.writingStepIndex + 1) % CAPA_WRITING_ORDER.length;
+    this.writingFrameTimer = window.setTimeout(() => {
+      this.runWritingStep();
+    }, delayMs);
+  }
+
+  private notifyTyping() {
+    if (
+      !this.ready ||
+      this.destroyed ||
+      this.dragging ||
+      this.contextMenuOpen ||
+      this.sizeDialogOpen ||
+      document.hidden
+    ) {
+      return;
+    }
+
+    if (this.writingStopTimer !== null) {
+      window.clearTimeout(this.writingStopTimer);
+    }
+    this.writingStopTimer = window.setTimeout(() => {
+      this.writingStopTimer = null;
+      this.stopWriting(true);
+    }, CAPA_WRITING_IDLE_DEBOUNCE_MS);
+
+    if (this.writing) return;
+
+    this.cancelJump();
+    this.stopIdle();
+    this.hideSpeechVisual();
+    this.writing = true;
+    this.writingStepIndex = 0;
+    this.el.pet.dataset.mode = "writing";
+    this.setFacing("front");
+    this.activeSheet = null;
+    this.activePose = null;
+    this.el.atlas96.style.visibility = "hidden";
+    this.el.atlas288.style.visibility = "hidden";
+    this.el.atlasWriting.style.visibility = "visible";
+
+    if (this.reduced()) {
+      this.el.atlasWriting.style.transform = getWritingFrameTransform(0);
+      return;
+    }
+    this.runWritingStep();
+  }
+
   private stopIdle() {
     if (this.idleTimer !== null) {
       window.clearTimeout(this.idleTimer);
@@ -227,6 +317,7 @@ export class CapaController {
       this.paused ||
       document.hidden ||
       this.busy ||
+      this.writing ||
       this.dragging ||
       this.sizeDialogOpen ||
       this.contextMenuOpen ||
@@ -367,6 +458,7 @@ export class CapaController {
       !this.ready ||
       this.paused ||
       this.busy ||
+      this.writing ||
       this.dragging ||
       this.contextMenuOpen ||
       this.sizeDialogOpen ||
@@ -516,6 +608,7 @@ export class CapaController {
     this.lastTouch = null;
     this.closeContextMenu();
     this.cancelJump();
+    this.stopWriting(false);
     this.stopIdle();
     this.clearHearts();
     this.hideSpeechVisual();
@@ -630,6 +723,7 @@ export class CapaController {
       this.el.pet.releasePointerCapture(g.id);
     }
     this.cancelJump();
+    this.stopWriting(false);
     this.stopIdle();
     this.clearHearts();
     if (this.dragging) {
@@ -656,7 +750,7 @@ export class CapaController {
     if (nextState === this.baseState) return;
     this.baseState = nextState;
     this.el.pet.dataset.baseState = nextState;
-    if (this.ready && !this.dragging && !this.busy) {
+    if (this.ready && !this.dragging && !this.busy && !this.writing) {
       this.restoreIdle();
     }
   }
@@ -852,6 +946,12 @@ export class CapaController {
       this.onHide();
     });
 
+    this.on(document, "input", (ev) => {
+      if (isEditableTypingTarget(ev.target)) {
+        this.notifyTyping();
+      }
+    }, { passive: true, capture: true });
+
     this.on(document, "pointerdown", (ev) => {
       if (!this.contextMenuOpen) return;
       const target = ev.target as Node | null;
@@ -924,6 +1024,8 @@ export class CapaController {
   public destroy() {
     this.destroyed = true;
     this.stopIdle();
+    this.clearWritingTimers();
+    this.writing = false;
     this.cancelJump();
     this.clearHearts();
     this.hideSpeechVisual();

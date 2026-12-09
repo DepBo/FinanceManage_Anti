@@ -13,8 +13,8 @@ const registerSchema = z
     displayName: z
       .string()
       .trim()
-      .min(1, "Vui lòng nhập tên của bạn.")
-      .max(60, "Tên tối đa 60 ký tự."),
+      .max(60, "Tên tối đa 60 ký tự.")
+      .optional(),
     email: z
       .string()
       .trim()
@@ -53,14 +53,16 @@ export async function POST(request: Request) {
 
     await recordAuthAttempt(ip, "register", true);
 
+    const initialDisplayName = parsed.displayName?.trim() || "Bạn";
+
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin.auth.admin.createUser({
       email: parsed.email,
       password: parsed.password,
       email_confirm: true,
-      user_metadata: {
-        display_name: parsed.displayName,
-      },
+      user_metadata: parsed.displayName?.trim()
+        ? { display_name: parsed.displayName.trim() }
+        : {},
     });
 
     if (error || !data?.user) {
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
       const ledger = await provisionLedgerForAuthUser({
         authUserId: data.user.id,
         email: parsed.email,
-        displayName: parsed.displayName,
+        displayName: initialDisplayName,
       });
 
       return await issueAccountSessionResponse(request, ledger, parsed.deviceName, 201);

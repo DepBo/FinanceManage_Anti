@@ -92,6 +92,7 @@ const API_ERROR_EN_BY_CODE: Readonly<Record<string, string>> = {
   INVALID_WEEK_START: "Invalid week start date.",
   NOT_FOUND: "Item not found.",
   FORBIDDEN: "You do not have permission to perform this action.",
+  PROFILE_UPDATE_FAILED: "Could not save your display name. Please try again.",
   REQUEST_FAILED: "Could not reach the server. Please try again.",
 };
 
@@ -274,6 +275,19 @@ const MESSAGES = {
       confirmCheck:
         "Tôi đã lưu mã khôi phục này ở nơi an toàn và hiểu hệ thống sẽ không hiển thị lại.",
       enterLedger: "Vào sổ chi tiêu",
+    },
+    onboarding: {
+      title: "Mở sổ của bạn",
+      subtitle: "Nhập tên bạn muốn in lên bìa sổ chi tiêu trên Đảo Capa.",
+      displayNameLabel: "Tên hiển thị",
+      displayNamePlaceholder: "VD: Mimi, Minh, An...",
+      liveHint: "Gõ tới đâu, bìa sổ cập nhật tới đó.",
+      coverPlaceholder: "Tên của bạn",
+      submitBtn: "Mở sổ của tôi",
+      submittingBtn: "Đang mở sổ...",
+      missingNameError: "Vui lòng nhập tên hiển thị của bạn.",
+      saveFailedFallback: "Không thể lưu tên hiển thị. Vui lòng thử lại.",
+      signOutBtn: "Đổi tài khoản",
     },
     ledger: {
       openingApp: "Đang mở Sổ Đảo Capa...",
@@ -660,6 +674,19 @@ const MESSAGES = {
       confirmCheck:
         "I have saved this recovery code in a safe place and understand it will not be shown again.",
       enterLedger: "Open ledger",
+    },
+    onboarding: {
+      title: "Open your ledger",
+      subtitle: "Enter the name you'd like printed on your Capa Island ledger cover.",
+      displayNameLabel: "Display name",
+      displayNamePlaceholder: "e.g. Mimi, Alex, Sam...",
+      liveHint: "Your cover updates live as you type.",
+      coverPlaceholder: "Your name",
+      submitBtn: "Open my ledger",
+      submittingBtn: "Opening ledger...",
+      missingNameError: "Please enter your display name.",
+      saveFailedFallback: "Could not save your display name. Please try again.",
+      signOutBtn: "Switch account",
     },
     ledger: {
       openingApp: "Opening Sổ Đảo Capa...",

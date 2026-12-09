@@ -24,12 +24,18 @@
 ## 3. Completed Milestones (Ready Locally — User Pushes Manually)
 - **Core Ledger & Analytics (Web + Mobile):** Weekly budget (`Sổ tuần`), recurring fixed bills (`Cố định` with atomic pay/skip/unpay), monthly MoM + weekly reports (`Thống kê`), custom categories, `.xlsx/.csv/.json` export.
 - **Pixel Capa Mascot (Web):** Lossless WebP sprite sheets (`public/capa/capa-sheet-{96,288}.webp`), WAAPI jump, rAF drag, idle-only bubble, right-click resize (`80–224px`) & hide, restore button in sidebar/settings.
-- **Right Companion Rail (Web Sổ tuần):** 5 pixel-aligned WebP island dioramas (`0–25%` Sáng trong lành, `26–75%` Nắng chiều dịu, `76–95%` Hoàng hôn vàng ấm, `96–100%+` Mưa nhẹ, `Đảo Đêm`) with SHA-256 content hashes in `public/island/` + `src/lib/island-assets.generated.ts`, race-safe `Image.decode()` crossfade, GPU-only particles paused on modal/hidden/offscreen/mobile, 7-day weekly streak card (`T2–CN` with mid-day grace), sticky 3-column at `xl >= 1280px`.
+- **Persistent Right Companion Rail (Web All 4 Pages) + Mobile Compact Island Card (Sổ tuần):**
+  - Web: `IslandCompanionRail` persistently rendered via `IslandShell` across all 4 pages (`/`, `/fixed-bills`, `/reports`, `/settings`), backed by session-safe & sequence-safe deduplicated `fetchWeekDashboard` in `IslandAppProvider`, Vietnam UTC+7 midnight rollover timer, and live refresh on bill pay/unpay.
+  - Mobile: Compact `IslandCompanionCard` (5 bundled WebP assets in `assets/island/`, mood pill, quote, daily allowance, 7-day streak) on `Sổ tuần` tab only, WCAG AA verified contrast (`≥ 4.84:1`), auto-syncing via `useFocusEffect` + `weekCacheVersion`.
+- **Full Bilingual VI ↔ EN Support (Web + Mobile, Codex `gpt-6.1-sol` High 3-Round Verified):**
+  - 100% UI translated (`src/lib/i18n.ts`), Island status/quotes/streak (`T2–CN` ↔ `Mon–Sun`), Web Capa mascot, API/`MoneyError` codes, and canonical default categories (gated strictly by `isDefault === true` propagated from backend APIs; custom categories & VND `đ` preserved).
+  - Language selector (`Tiếng Việt / English`) placed ONLY in Settings (`Thiết bị` / `Cài đặt`), persisted in `localStorage` (Web) and `AsyncStorage` (Mobile) with hydration guard.
+- **Quick-Type Banking Amount Chips & Strong Password Policy (Web + Mobile):** Banking-style VND multiplier chips (`QuickAmountChips`) in all 3 amount modals + strong 8–72 char Unicode password policy with live AA-contrast checklist.
 - **Baked Pie Chart (Web Thống kê):** `src/components/reports/category-pie-chart.tsx` — Animal Island baked pie on ceramic plate with scalloped crust, pop-out slices, synced with category bars (Monthly & Weekly).
-- **Supabase Auth Migration (Web + Mobile, Codex 3-Round PASS):**
-  - Replaced legacy recovery-code UI with **Email + Password** (`Tên hiển thị`, `Email`, `Mật khẩu ≥8`, `Xác nhận mật khẩu`, immediate activation) + **Google OAuth** + **Quên/Đặt lại mật khẩu** + **Xóa tài khoản** (`DELETE /api/v1/account`, CH Play compliant).
-  - Hardened with atomic Postgres RPC `provision_auth_ledger`, distributed DB rate limits, allowlisted reset origin, session revocation on password reset, Auth-first cascade delete, and Mobile `/auth/callback` deep-link route.
-  - Pending user setup in Supabase Dashboard for Google Sign-In: enable Google Provider + add Redirect URLs (`http://localhost:3000/auth/callback`, `https://sochitieu-ten.vercel.app/auth/callback`, `sodaocapa://auth/callback`).
+- **Supabase Auth Migration & First-Login Notebook Onboarding (Web + Mobile):**
+  - Replaced legacy recovery-code UI with **Email + Password** + **Google OAuth** + **Forgot/Reset Password** + **Delete Account** (`DELETE /api/v1/account`, CH Play compliant).
+  - Removed display name from Sign-Up for Email/Google parity; added `onboarding_completed_at` on `public.ledgers` (backfilled for existing accounts), `PATCH /api/v1/me`, and **"Mở sổ của bạn"** first-login screen (`LedgerOnboardingScreen` on Web + `/onboarding` on Mobile) with an interactive illustrated notebook that updates the cover name live as you type (blank by default, no money input).
+  - Live migrations applied on Supabase `kegndfhnwlbqpvanmxyt`; Google Provider + Redirect URLs configured by user in Supabase Dashboard.
 
 ## 4. Pending Roadmap
 - **Web:** Push local commits on `D:\FinanceManageAnti` to Vercel + add `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` on Vercel + test live E2E Google OAuth.

@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -28,6 +29,7 @@ import {
 import type { WeekSummary } from "@/lib/weeks";
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
 import type { LedgerCreatedPayload } from "@/components/onboarding/welcome-screen";
+import { LedgerOnboardingScreen } from "@/components/onboarding/ledger-onboarding-screen";
 
 const CapaCompanion = dynamic(
   () => import("@/components/capa/capa-companion").then((m) => m.CapaCompanion),
@@ -35,7 +37,13 @@ const CapaCompanion = dynamic(
 );
 
 export interface SessionInfo {
-  ledger: { id: string; displayName: string; email?: string | null; timezone: string };
+  ledger: {
+    id: string;
+    displayName: string;
+    email?: string | null;
+    timezone: string;
+    needsOnboarding?: boolean;
+  };
   device: { id: string; deviceName: string; expiresAt: string };
 }
 
@@ -50,6 +58,7 @@ interface IslandAppContextValue {
   pendingRecoveryCode: string | null;
   setPendingRecoveryCode: (code: string | null) => void;
   onAuthenticated: (payload: LedgerCreatedPayload) => void;
+  updateSession: (next: SessionInfo) => void;
   clearSession: (notice?: string | null) => void;
   getCached: <T>(key: string) => T | undefined;
   setCached: <T>(key: string, value: T) => void;
@@ -104,6 +113,7 @@ function calcSpentPercent(
 }
 
 export function IslandAppProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [me, setMe] = useState<SessionInfo | null>(null);
   const [loadingMe, setLoadingMe] = useState(true);
   const [sessionRevokedFlag, setSessionRevokedFlag] = useState(false);
@@ -310,6 +320,10 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateSession = useCallback((next: SessionInfo) => {
+    setMe(next);
+  }, []);
+
   const getCached = useCallback(<T,>(key: string): T | undefined => {
     return cacheRef.current.get(key) as T | undefined;
   }, []);
@@ -447,6 +461,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       pendingRecoveryCode,
       setPendingRecoveryCode,
       onAuthenticated,
+      updateSession,
       clearSession,
       getCached,
       setCached,
@@ -474,6 +489,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       revokedNotice,
       pendingRecoveryCode,
       onAuthenticated,
+      updateSession,
       clearSession,
       getCached,
       setCached,
@@ -497,10 +513,15 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     ]
   );
 
+  const showOnboardingGate =
+    !loadingMe &&
+    Boolean(me?.ledger.needsOnboarding) &&
+    !pathname?.startsWith("/auth/");
+
   return (
     <IslandAppContext.Provider value={contextValue}>
-      {children}
-      {me && capaVisible ? (
+      {showOnboardingGate ? <LedgerOnboardingScreen /> : children}
+      {me && !showOnboardingGate && capaVisible ? (
         <CapaCompanion
           spentPercent={capaSpentPercent}
           paused={openModalCount > 0}

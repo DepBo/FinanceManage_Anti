@@ -13,7 +13,13 @@ import { evaluatePasswordStrength } from "@/lib/password-policy";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
 export interface LedgerCreatedPayload {
-  ledger: { id: string; displayName: string; email?: string | null; timezone: string };
+  ledger: {
+    id: string;
+    displayName: string;
+    email?: string | null;
+    timezone: string;
+    needsOnboarding?: boolean;
+  };
   device: { id: string; deviceName: string; expiresAt: string };
   recoveryCode?: string;
 }
@@ -51,7 +57,6 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
   const t = getAppMessages(locale);
 
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
-  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -84,7 +89,6 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
         const res = await apiFetch<LedgerCreatedPayload>("/api/v1/auth/register", {
           method: "POST",
           body: JSON.stringify({
-            displayName,
             email,
             password,
             confirmPassword,
@@ -234,18 +238,6 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
-          {mode === "register" ? (
-            <IslandInput
-              label={t.welcome.displayNameLabel}
-              placeholder={t.welcome.displayNamePlaceholder}
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              maxLength={60}
-              autoComplete="name"
-              required
-            />
-          ) : null}
-
           <IslandInput
             label={t.welcome.emailLabel}
             type="email"

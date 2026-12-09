@@ -20,6 +20,7 @@ export interface ActiveSession {
   email: string | null;
   displayName: string;
   timezone: string;
+  needsOnboarding: boolean;
   deviceName: string;
   createdAt: string;
   lastSeenAt: string;
@@ -240,7 +241,7 @@ export async function requireActiveSession(request: Request): Promise<ActiveSess
   const { data, error } = await supabase
     .from("device_sessions")
     .select(
-      "id, ledger_id, device_name, created_at, last_seen_at, expires_at, revoked_at, ledgers!inner(display_name, timezone, email, auth_user_id)"
+      "id, ledger_id, device_name, created_at, last_seen_at, expires_at, revoked_at, ledgers!inner(display_name, timezone, email, auth_user_id, onboarding_completed_at)"
     )
     .eq("token_hash", tokenHash)
     .maybeSingle();
@@ -283,6 +284,7 @@ export async function requireActiveSession(request: Request): Promise<ActiveSess
     email: ledgerRel?.email ?? null,
     displayName: ledgerRel?.display_name ?? "Bạn",
     timezone: ledgerRel?.timezone ?? "Asia/Ho_Chi_Minh",
+    needsOnboarding: (ledgerRel?.onboarding_completed_at ?? null) === null,
     deviceName: data.device_name,
     createdAt: data.created_at,
     lastSeenAt: data.last_seen_at,

@@ -389,6 +389,7 @@ export function HomeLedgerApp() {
               <TransactionList
                 transactions={filteredTransactions}
                 flatMode={sortBy === "amount_desc" || sortBy === "amount_asc"}
+                resetKey={`${weekStart}|${typeFilter}|${categoryFilter}|${searchQuery}|${sortBy}`}
                 emptyMessage={
                   searchQuery.trim() ? t.ledger.emptySearch(searchQuery.trim()) : undefined
                 }

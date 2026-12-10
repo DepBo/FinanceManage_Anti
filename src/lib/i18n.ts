@@ -349,6 +349,10 @@ const MESSAGES = {
       dayGroupLabel: (shortDate: string) => `Ngày ${shortDate}`,
       dayTotalExpenseLabel: "Tổng chi",
       txCount: (n: number) => `${n} giao dịch`,
+      prevPage: "Trang trước",
+      nextPage: "Trang sau",
+      paginationAria: "Phân trang nhật ký",
+      daysRangeLabel: (shown: number, total: number) => `${shown}/${total} ngày`,
     },
     txModal: {
       editTitle: "Sửa giao dịch",
@@ -762,6 +766,10 @@ const MESSAGES = {
       dayGroupLabel: (shortDate: string) => shortDate,
       dayTotalExpenseLabel: "Spent",
       txCount: (n: number) => (n === 1 ? "1 entry" : `${n} entries`),
+      prevPage: "Previous page",
+      nextPage: "Next page",
+      paginationAria: "Journal pagination",
+      daysRangeLabel: (shown: number, total: number) => `${shown}/${total} days`,
     },
     txModal: {
       editTitle: "Edit Transaction",

@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarClock, Pencil, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarClock, ChevronLeft, ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { MoneyText } from "@/components/ui/money-text";
 import { CategoryIcon } from "@/components/ui/category-icon";
@@ -8,9 +9,13 @@ import { useIslandApp } from "@/components/providers/island-app-provider";
 import { formatDateShort, getAppMessages, translateCategoryName, type Locale } from "@/lib/i18n";
 import type { WeekTransactionItem } from "@/lib/weeks";
 
+const DAYS_PER_PAGE = 2;
+const FLAT_ITEMS_PER_PAGE = 8;
+
 interface TransactionListProps {
   transactions: WeekTransactionItem[];
   flatMode?: boolean;
+  resetKey?: string;
   emptyMessage?: string;
   onEdit: (tx: WeekTransactionItem) => void;
   onDelete: (tx: WeekTransactionItem) => void;
@@ -96,15 +101,87 @@ function TransactionRow({
   );
 }
 
+function PaginationBar({
+  page,
+  totalPages,
+  onPageChange,
+  prevLabel,
+  nextLabel,
+  ariaLabel,
+}: {
+  page: number;
+  totalPages: number;
+  onPageChange: (next: number) => void;
+  prevLabel: string;
+  nextLabel: string;
+  ariaLabel: string;
+}) {
+  if (totalPages <= 1) return null;
+
+  return (
+    <nav
+      aria-label={ariaLabel}
+      className="flex items-center justify-center gap-2 pt-1"
+    >
+      <button
+        type="button"
+        onClick={() => onPageChange(Math.max(0, page - 1))}
+        disabled={page <= 0}
+        aria-label={prevLabel}
+        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)] transition-transform hover:bg-island-sand active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0"
+      >
+        <ChevronLeft className="h-4 w-4" />
+      </button>
+
+      <div className="flex items-center gap-1.5 rounded-full border-2 border-island-border bg-island-sand/70 p-1">
+        {Array.from({ length: totalPages }, (_, idx) => {
+          const active = idx === page;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onPageChange(idx)}
+              aria-current={active ? "page" : undefined}
+              className={`flex h-7 min-w-[28px] cursor-pointer items-center justify-center rounded-full px-2 text-xs font-extrabold transition-colors ${
+                active
+                  ? "border border-island-leaf-deep bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
+                  : "text-island-bark-muted hover:bg-island-card hover:text-island-bark"
+              }`}
+            >
+              {idx + 1}
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => onPageChange(Math.min(totalPages - 1, page + 1))}
+        disabled={page >= totalPages - 1}
+        aria-label={nextLabel}
+        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)] transition-transform hover:bg-island-sand active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
+    </nav>
+  );
+}
+
 export function TransactionList({
   transactions,
   flatMode = false,
+  resetKey,
   emptyMessage,
   onEdit,
   onDelete,
 }: TransactionListProps) {
   const { locale } = useIslandApp();
   const t = getAppMessages(locale).ledger;
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    setPage(0);
+  }, [resetKey, flatMode]);
 
   if (transactions.length === 0) {
     return (
@@ -120,21 +197,37 @@ export function TransactionList({
   }
 
   if (flatMode) {
+    const totalPages = Math.max(1, Math.ceil(transactions.length / FLAT_ITEMS_PER_PAGE));
+    const safePage = Math.min(page, totalPages - 1);
+    const offset = safePage * FLAT_ITEMS_PER_PAGE;
+    const pagedItems = transactions.slice(offset, offset + FLAT_ITEMS_PER_PAGE);
+
     return (
-      <IslandCard variant="paper" padding="none">
-        <ul className="divide-y-2 divide-dashed divide-island-border/70">
-          {transactions.map((tx) => (
-            <TransactionRow
-              key={tx.id}
-              tx={tx}
-              showDate
-              locale={locale}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          ))}
-        </ul>
-      </IslandCard>
+      <div className="space-y-3.5">
+        <IslandCard variant="paper" padding="none">
+          <ul className="divide-y-2 divide-dashed divide-island-border/70">
+            {pagedItems.map((tx) => (
+              <TransactionRow
+                key={tx.id}
+                tx={tx}
+                showDate
+                locale={locale}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))}
+          </ul>
+        </IslandCard>
+
+        <PaginationBar
+          page={safePage}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          prevLabel={t.prevPage}
+          nextLabel={t.nextPage}
+          ariaLabel={t.paginationAria}
+        />
+      </div>
     );
   }
 
@@ -145,9 +238,15 @@ export function TransactionList({
     groups.set(tx.occurredOn, bucket);
   }
 
+  const dayEntries = Array.from(groups.entries());
+  const totalPages = Math.max(1, Math.ceil(dayEntries.length / DAYS_PER_PAGE));
+  const safePage = Math.min(page, totalPages - 1);
+  const offset = safePage * DAYS_PER_PAGE;
+  const visibleDays = dayEntries.slice(offset, offset + DAYS_PER_PAGE);
+
   return (
     <div className="space-y-3.5">
-      {Array.from(groups.entries()).map(([dateStr, items]) => {
+      {visibleDays.map(([dateStr, items]) => {
         const dayExpense = items.reduce(
           (sum, tx) => (tx.type === "expense" ? sum + tx.amount : sum),
           0
@@ -194,6 +293,15 @@ export function TransactionList({
           </IslandCard>
         );
       })}
+
+      <PaginationBar
+        page={safePage}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        prevLabel={t.prevPage}
+        nextLabel={t.nextPage}
+        ariaLabel={t.paginationAria}
+      />
     </div>
   );
 }

@@ -347,6 +347,7 @@ const MESSAGES = {
       emptyWeekTitle: "Tuần này chưa có khoản thu chi nào",
       emptyWeekHint: "Bấm “Ghi chi tiêu” (hoặc phím N) để thêm giao dịch mới nhé.",
       dayGroupLabel: (shortDate: string) => `Ngày ${shortDate}`,
+      dayTotalExpenseLabel: "Tổng chi",
       txCount: (n: number) => `${n} giao dịch`,
     },
     txModal: {
@@ -759,6 +760,7 @@ const MESSAGES = {
       emptyWeekTitle: "No transactions this week yet",
       emptyWeekHint: 'Click "Add Expense" (or press N) to log a new entry.',
       dayGroupLabel: (shortDate: string) => shortDate,
+      dayTotalExpenseLabel: "Spent",
       txCount: (n: number) => (n === 1 ? "1 entry" : `${n} entries`),
     },
     txModal: {

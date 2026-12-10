@@ -163,17 +163,15 @@ export function TransactionList({
                   {t.txCount(items.length)}
                 </span>
                 {dayExpense > 0 ? (
-                  <>
-                    <span className="text-xs font-bold text-island-border" aria-hidden="true">
-                      ·
-                    </span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-island-coral-soft-border bg-island-coral-soft px-2.5 py-0.5 text-xs font-bold text-island-coral">
+                    <span>{t.dayTotalExpenseLabel}:</span>
                     <MoneyText
                       amount={-dayExpense}
                       signed
                       tone="expense"
-                      className="text-sm"
+                      className="text-xs"
                     />
-                  </>
+                  </span>
                 ) : null}
               </div>
             </div>

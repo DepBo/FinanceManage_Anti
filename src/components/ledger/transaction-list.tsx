@@ -147,31 +147,52 @@ export function TransactionList({
 
   return (
     <div className="space-y-3.5">
-      {Array.from(groups.entries()).map(([dateStr, items]) => (
-        <IslandCard key={dateStr} variant="paper" padding="none">
-          <div className="flex items-center justify-between border-b-2 border-dashed border-island-border px-4 py-2.5">
-            <span className="font-display text-sm font-extrabold text-island-bark">
-              {t.dayGroupLabel(formatDateShort(dateStr, locale))}
-            </span>
-            <span className="text-xs font-bold text-island-bark-muted">
-              {t.txCount(items.length)}
-            </span>
-          </div>
+      {Array.from(groups.entries()).map(([dateStr, items]) => {
+        const dayExpense = items.reduce(
+          (sum, tx) => (tx.type === "expense" ? sum + tx.amount : sum),
+          0
+        );
+        return (
+          <IslandCard key={dateStr} variant="paper" padding="none">
+            <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-island-border px-4 py-2.5">
+              <span className="font-display text-sm font-extrabold text-island-bark">
+                {t.dayGroupLabel(formatDateShort(dateStr, locale))}
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-island-bark-muted">
+                  {t.txCount(items.length)}
+                </span>
+                {dayExpense > 0 ? (
+                  <>
+                    <span className="text-xs font-bold text-island-border" aria-hidden="true">
+                      ·
+                    </span>
+                    <MoneyText
+                      amount={-dayExpense}
+                      signed
+                      tone="expense"
+                      className="text-sm"
+                    />
+                  </>
+                ) : null}
+              </div>
+            </div>
 
-          <ul className="divide-y-2 divide-dashed divide-island-border/70">
-            {items.map((tx) => (
-              <TransactionRow
-                key={tx.id}
-                tx={tx}
-                showDate={false}
-                locale={locale}
-                onEdit={onEdit}
-                onDelete={onDelete}
-              />
-            ))}
-          </ul>
-        </IslandCard>
-      ))}
+            <ul className="divide-y-2 divide-dashed divide-island-border/70">
+              {items.map((tx) => (
+                <TransactionRow
+                  key={tx.id}
+                  tx={tx}
+                  showDate={false}
+                  locale={locale}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                />
+              ))}
+            </ul>
+          </IslandCard>
+        );
+      })}
     </div>
   );
 }

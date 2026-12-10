@@ -154,26 +154,29 @@ export function TransactionList({
         );
         return (
           <IslandCard key={dateStr} variant="paper" padding="none">
-            <div className="flex items-center justify-between gap-2 border-b-2 border-dashed border-island-border px-4 py-2.5">
-              <span className="font-display text-sm font-extrabold text-island-bark">
-                {t.dayGroupLabel(formatDateShort(dateStr, locale))}
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-island-bark-muted">
-                  {t.txCount(items.length)}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-island-border px-4 py-2.5">
+              <div className="flex items-baseline gap-2">
+                <span className="font-display text-[15px] font-extrabold text-island-bark">
+                  {t.dayGroupLabel(formatDateShort(dateStr, locale))}
                 </span>
-                {dayExpense > 0 ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-island-coral-soft-border bg-island-coral-soft px-2.5 py-0.5 text-xs font-bold text-island-coral">
-                    <span>{t.dayTotalExpenseLabel}:</span>
-                    <MoneyText
-                      amount={-dayExpense}
-                      signed
-                      tone="expense"
-                      className="text-xs"
-                    />
-                  </span>
-                ) : null}
+                <span className="text-xs font-bold text-island-bark-muted">
+                  · {t.txCount(items.length)}
+                </span>
               </div>
+
+              {dayExpense > 0 ? (
+                <div className="inline-flex items-center gap-1.5 rounded-full border-2 border-island-border bg-island-sand/80 px-3 py-0.5 shadow-[0_2px_0_var(--island-border)]">
+                  <span className="text-[11px] font-bold text-island-bark-muted">
+                    {t.dayTotalExpenseLabel}
+                  </span>
+                  <MoneyText
+                    amount={-dayExpense}
+                    signed
+                    tone="expense"
+                    className="text-[13px]"
+                  />
+                </div>
+              ) : null}
             </div>
 
             <ul className="divide-y-2 divide-dashed divide-island-border/70">

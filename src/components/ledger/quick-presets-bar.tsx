@@ -223,7 +223,7 @@ export function QuickPresetsBar({
               {qp.emptyHint}
             </p>
           ) : (
-            <div className="flex max-h-[280px] flex-col gap-1.5 overflow-y-auto pr-0.5">
+            <div className="flex max-h-[280px] flex-col gap-1.5 overflow-y-auto pb-1 pr-0.5 pt-0.5">
               {presets.map((preset) => {
                 const label =
                   preset.note ||

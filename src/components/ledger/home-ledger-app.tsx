@@ -15,6 +15,7 @@ import {
   type CategoryOption,
 } from "@/components/ledger/transaction-composer-modal";
 import { TransactionList } from "@/components/ledger/transaction-list";
+import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
 import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
 import { useIslandApp, type WeekDashboardData } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
@@ -25,6 +26,7 @@ import {
   translateCategoryName,
 } from "@/lib/i18n";
 import { filterAndSortTransactions, type TxSortOption } from "@/lib/tx-filter";
+import type { QuickPresetItem } from "@/lib/quick-presets";
 import type { WeekSummary, WeekTransactionItem } from "@/lib/weeks";
 
 function recalcSummaryWithTransactions(
@@ -87,6 +89,9 @@ export function HomeLedgerApp() {
   );
   const [categories, setCategories] = useState<CategoryOption[]>(
     () => getCached<CategoryOption[]>("categories") ?? []
+  );
+  const [quickPresets, setQuickPresets] = useState<QuickPresetItem[]>(
+    () => getCached<QuickPresetItem[]>("quickPresets") ?? []
   );
   const [loadingWeek, setLoadingWeek] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -186,6 +191,31 @@ export function HomeLedgerApp() {
     }
   }, [me, weekStart, loadWeek]);
 
+  useEffect(() => {
+    if (!me) return;
+    let active = true;
+    apiFetch<{ presets: QuickPresetItem[] }>("/api/v1/quick-presets")
+      .then((res) => {
+        if (!active) return;
+        setQuickPresets(res.presets);
+        setCached("quickPresets", res.presets);
+      })
+      .catch(() => {
+        // Non-blocking: keep cached presets if offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [me, setCached]);
+
+  const handleQuickPresetsChange = useCallback(
+    (next: QuickPresetItem[]) => {
+      setQuickPresets(next);
+      setCached("quickPresets", next);
+    },
+    [setCached]
+  );
+
   function handleTransactionSaved(savedTx: WeekTransactionItem, isEdit: boolean) {
     invalidatePrefix("report:");
     if (
@@ -282,6 +312,19 @@ export function HomeLedgerApp() {
               onEditOpening={handleEditOpening}
               onQuickAddExpense={handleQuickAddExpense}
               onQuickAddIncome={handleQuickAddIncome}
+              footer={
+                <QuickPresetsBar
+                  presets={quickPresets}
+                  categories={categories}
+                  defaultDate={
+                    today >= weekSummary.weekStart && today <= weekSummary.weekEnd
+                      ? today
+                      : weekSummary.weekStart
+                  }
+                  onPresetsChange={handleQuickPresetsChange}
+                  onTransactionLogged={(tx) => handleTransactionSaved(tx, false)}
+                />
+              }
             />
 
             <section aria-label={t.ledger.listAria}>

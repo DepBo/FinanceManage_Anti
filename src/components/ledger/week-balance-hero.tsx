@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -26,6 +27,7 @@ interface WeekBalanceHeroProps {
   onEditOpening: () => void;
   onQuickAddExpense: () => void;
   onQuickAddIncome: () => void;
+  footer?: ReactNode;
 }
 
 export function WeekBalanceHero({
@@ -37,6 +39,7 @@ export function WeekBalanceHero({
   onEditOpening,
   onQuickAddExpense,
   onQuickAddIncome,
+  footer,
 }: WeekBalanceHeroProps) {
   const { locale } = useIslandApp();
   const t = getAppMessages(locale).ledger;
@@ -203,6 +206,8 @@ export function WeekBalanceHero({
           <span>{t.addIncomeBtn}</span>
         </IslandButton>
       </div>
+
+      {footer}
     </IslandCard>
   );
 }

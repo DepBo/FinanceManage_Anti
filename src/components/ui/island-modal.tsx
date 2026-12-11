@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { getAppMessages } from "@/lib/i18n";
@@ -42,11 +43,11 @@ export function IslandModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, closable, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const widthClass = size === "lg" ? "max-w-2xl" : "max-w-md";
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#231D17]/55 p-3 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
@@ -86,6 +87,7 @@ export function IslandModal({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -121,19 +121,19 @@ function PaginationBar({
   return (
     <nav
       aria-label={ariaLabel}
-      className="flex items-center justify-center gap-2 pt-1"
+      className="flex items-center justify-center gap-2.5 pt-1"
     >
       <button
         type="button"
         onClick={() => onPageChange(Math.max(0, page - 1))}
         disabled={page <= 0}
         aria-label={prevLabel}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)] transition-transform hover:bg-island-sand active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0"
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_3px_0_var(--island-border)] transition-transform hover:bg-island-sand active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0"
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft className="h-[18px] w-[18px] stroke-[2.5]" />
       </button>
 
-      <div className="flex items-center gap-1.5 rounded-full border-2 border-island-border bg-island-sand/70 p-1">
+      <div className="flex items-center gap-1.5 rounded-full border-2 border-island-border bg-island-sand/75 p-1">
         {Array.from({ length: totalPages }, (_, idx) => {
           const active = idx === page;
           return (
@@ -142,10 +142,10 @@ function PaginationBar({
               type="button"
               onClick={() => onPageChange(idx)}
               aria-current={active ? "page" : undefined}
-              className={`flex h-7 min-w-[28px] cursor-pointer items-center justify-center rounded-full px-2 text-xs font-extrabold transition-colors ${
+              className={`flex h-9 min-w-[36px] cursor-pointer items-center justify-center rounded-full border-2 px-2.5 text-sm font-extrabold transition-transform active:translate-y-[1px] ${
                 active
-                  ? "border border-island-leaf-deep bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
-                  : "text-island-bark-muted hover:bg-island-card hover:text-island-bark"
+                  ? "border-island-leaf-deep bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
+                  : "border-transparent text-island-bark-muted hover:bg-island-card hover:text-island-bark"
               }`}
             >
               {idx + 1}
@@ -159,9 +159,9 @@ function PaginationBar({
         onClick={() => onPageChange(Math.min(totalPages - 1, page + 1))}
         disabled={page >= totalPages - 1}
         aria-label={nextLabel}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_2px_0_var(--island-border)] transition-transform hover:bg-island-sand active:translate-y-[1px] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0"
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark shadow-[0_3px_0_var(--island-border)] transition-transform hover:bg-island-sand active:translate-y-[2px] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0"
       >
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight className="h-[18px] w-[18px] stroke-[2.5]" />
       </button>
     </nav>
   );

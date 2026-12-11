@@ -25,6 +25,7 @@ interface QuickPresetsBarProps {
   presets: QuickPresetItem[];
   categories: CategoryOption[];
   defaultDate: string;
+  layout?: "inline" | "rail";
   onPresetsChange: (next: QuickPresetItem[]) => void;
   onTransactionLogged: (tx: WeekTransactionItem) => void;
 }
@@ -33,6 +34,7 @@ export function QuickPresetsBar({
   presets,
   categories,
   defaultDate,
+  layout = "inline",
   onPresetsChange,
   onTransactionLogged,
 }: QuickPresetsBarProps) {
@@ -195,61 +197,138 @@ export function QuickPresetsBar({
 
   return (
     <>
-      <div className="mt-4 border-t-2 border-dashed border-island-border pt-3.5">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-extrabold text-island-bark-muted">
-            <Zap className="h-3.5 w-3.5 text-island-honey-ink" />
-            <span>{qp.sectionTitle}</span>
+      {layout === "rail" ? (
+        <section
+          aria-label={qp.sectionTitle}
+          className="island-card-surface flex flex-col gap-2.5 p-3"
+        >
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-island-bark-muted">
+              <Zap className="h-3.5 w-3.5 text-island-honey-ink" />
+              <span>{qp.sectionTitle}</span>
+            </div>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              aria-label={qp.addBtn}
+              title={qp.addBtn}
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark transition-colors hover:border-island-leaf hover:bg-island-leaf-soft hover:text-island-leaf"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
           </div>
-          {presets.length === 0 ? (
-            <span className="truncate text-[11px] font-semibold text-island-bark-muted/80">
-              {qp.emptyHint}
-            </span>
-          ) : null}
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {presets.map((preset) => {
-            const label =
-              preset.note ||
-              translateCategoryName(preset.category.name, locale, preset.category.isDefault);
-            const isExpense = preset.type === "expense";
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setConfirmPreset(preset)}
-                className="group inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border-2 border-island-border bg-island-card py-1 pl-1.5 pr-3 text-left shadow-[0_2px_0_var(--island-border)] transition-all hover:-translate-y-[1px] hover:border-island-honey-deep hover:bg-island-sand/70 active:translate-y-[1px] active:shadow-none"
-              >
-                <span
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white"
-                  style={{ backgroundColor: preset.category.color }}
-                >
-                  <CategoryIcon name={preset.category.icon} className="h-3.5 w-3.5" />
-                </span>
-                <span className="max-w-[130px] truncate text-xs font-extrabold text-island-bark">
-                  {label}
-                </span>
-                <MoneyText
-                  amount={isExpense ? -preset.amount : preset.amount}
-                  signed
-                  tone={isExpense ? "expense" : "income"}
-                  className="shrink-0 text-xs"
-                />
-              </button>
-            );
-          })}
+          {presets.length === 0 ? (
+            <p className="px-0.5 text-xs font-semibold leading-relaxed text-island-bark-muted/85">
+              {qp.emptyHint}
+            </p>
+          ) : (
+            <div className="flex max-h-[280px] flex-col gap-1.5 overflow-y-auto pr-0.5">
+              {presets.map((preset) => {
+                const label =
+                  preset.note ||
+                  translateCategoryName(
+                    preset.category.name,
+                    locale,
+                    preset.category.isDefault
+                  );
+                const isExpense = preset.type === "expense";
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setConfirmPreset(preset)}
+                    className="group flex w-full cursor-pointer items-center gap-2 rounded-[16px] border-2 border-island-border bg-island-sand/75 px-2.5 py-1.5 text-left shadow-[0_2px_0_var(--island-border)] transition-all hover:-translate-y-[1px] hover:border-island-honey-deep hover:bg-island-sand active:translate-y-[1px] active:shadow-none"
+                  >
+                    <span
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] text-white"
+                      style={{ backgroundColor: preset.category.color }}
+                    >
+                      <CategoryIcon name={preset.category.icon} className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-extrabold leading-tight text-island-bark">
+                        {label}
+                      </span>
+                      <MoneyText
+                        amount={isExpense ? -preset.amount : preset.amount}
+                        signed
+                        tone={isExpense ? "expense" : "income"}
+                        className="mt-0.5 block text-[11px]"
+                      />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full border-2 border-dashed border-island-border bg-island-sand/50 px-3 py-1.5 text-xs font-extrabold text-island-bark-muted transition-colors hover:border-island-leaf hover:bg-island-leaf-soft hover:text-island-bark"
+            className="flex w-full cursor-pointer items-center justify-center gap-1 rounded-[14px] border-2 border-dashed border-island-border bg-transparent px-2.5 py-2 text-xs font-extrabold text-island-bark-muted transition-colors hover:border-island-leaf hover:bg-island-leaf-soft hover:text-island-bark"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{qp.addBtn}</span>
           </button>
+        </section>
+      ) : (
+        <div className="mt-4 border-t-2 border-dashed border-island-border pt-3.5">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-island-bark-muted">
+              <Zap className="h-3.5 w-3.5 text-island-honey-ink" />
+              <span>{qp.sectionTitle}</span>
+            </div>
+            {presets.length === 0 ? (
+              <span className="truncate text-[11px] font-semibold text-island-bark-muted/80">
+                {qp.emptyHint}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {presets.map((preset) => {
+              const label =
+                preset.note ||
+                translateCategoryName(preset.category.name, locale, preset.category.isDefault);
+              const isExpense = preset.type === "expense";
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setConfirmPreset(preset)}
+                  className="group inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border-2 border-island-border bg-island-card py-1 pl-1.5 pr-3 text-left shadow-[0_2px_0_var(--island-border)] transition-all hover:-translate-y-[1px] hover:border-island-honey-deep hover:bg-island-sand/70 active:translate-y-[1px] active:shadow-none"
+                >
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white"
+                    style={{ backgroundColor: preset.category.color }}
+                  >
+                    <CategoryIcon name={preset.category.icon} className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="max-w-[130px] truncate text-xs font-extrabold text-island-bark">
+                    {label}
+                  </span>
+                  <MoneyText
+                    amount={isExpense ? -preset.amount : preset.amount}
+                    signed
+                    tone={isExpense ? "expense" : "income"}
+                    className="shrink-0 text-xs"
+                  />
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border-2 border-dashed border-island-border bg-island-sand/50 px-3 py-1.5 text-xs font-extrabold text-island-bark-muted transition-colors hover:border-island-leaf hover:bg-island-leaf-soft hover:text-island-bark"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{qp.addBtn}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 1-Tap Confirm Modal */}
       <IslandModal

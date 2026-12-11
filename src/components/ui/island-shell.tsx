@@ -13,6 +13,8 @@ interface IslandShellProps {
   displayName: string;
   /** Optional override (used on Weekly page when browsing past/future weeks). Omit on other pages to automatically display the persistent current-week companion rail. */
   rightRailSummary?: WeekSummary | null;
+  /** Optional extra card rendered in the desktop left sidebar directly below navigation. */
+  leftRailExtra?: ReactNode;
   children: ReactNode;
 }
 
@@ -31,7 +33,12 @@ function IslandRailSkeleton() {
   );
 }
 
-export function IslandShell({ displayName, rightRailSummary, children }: IslandShellProps) {
+export function IslandShell({
+  displayName,
+  rightRailSummary,
+  leftRailExtra,
+  children,
+}: IslandShellProps) {
   const pathname = usePathname();
   const {
     theme,
@@ -69,7 +76,7 @@ export function IslandShell({ displayName, rightRailSummary, children }: IslandS
     <div className="min-h-screen pb-24 md:pb-10">
       <div className="mx-auto flex max-w-5xl flex-col md:flex-row md:gap-6 md:px-6 md:pt-6 xl:max-w-[1320px]">
         {/* Desktop Sidebar */}
-        <aside className="hidden md:flex md:w-56 md:shrink-0 md:flex-col md:gap-4">
+        <aside className="hidden md:sticky md:top-6 md:flex md:w-56 md:shrink-0 md:self-start md:flex-col md:gap-4">
           <div className="island-card-surface p-4">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
@@ -138,6 +145,8 @@ export function IslandShell({ displayName, rightRailSummary, children }: IslandS
               </button>
             ) : null}
           </nav>
+
+          {leftRailExtra}
         </aside>
 
         {/* Main Content + Persistent Right Companion Rail (sticky at xl >= 1280px, stacked below on < xl) */}

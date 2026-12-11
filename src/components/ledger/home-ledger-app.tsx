@@ -292,8 +292,28 @@ export function HomeLedgerApp() {
     return <WelcomeScreen revokedNotice={revokedNotice} onAuthenticated={onAuthenticated} />;
   }
 
+  const activeDefaultDate =
+    weekSummary && today >= weekSummary.weekStart && today <= weekSummary.weekEnd
+      ? today
+      : weekSummary?.weekStart ?? today;
+
   return (
-    <IslandShell displayName={me.ledger.displayName} rightRailSummary={weekSummary}>
+    <IslandShell
+      displayName={me.ledger.displayName}
+      rightRailSummary={weekSummary}
+      leftRailExtra={
+        weekSummary ? (
+          <QuickPresetsBar
+            layout="rail"
+            presets={quickPresets}
+            categories={categories}
+            defaultDate={activeDefaultDate}
+            onPresetsChange={handleQuickPresetsChange}
+            onTransactionLogged={(tx) => handleTransactionSaved(tx, false)}
+          />
+        ) : null
+      }
+    >
       <div className="space-y-4">
         {errorBanner ? (
           <IslandCard variant="honey" padding="sm">
@@ -313,17 +333,16 @@ export function HomeLedgerApp() {
               onQuickAddExpense={handleQuickAddExpense}
               onQuickAddIncome={handleQuickAddIncome}
               footer={
-                <QuickPresetsBar
-                  presets={quickPresets}
-                  categories={categories}
-                  defaultDate={
-                    today >= weekSummary.weekStart && today <= weekSummary.weekEnd
-                      ? today
-                      : weekSummary.weekStart
-                  }
-                  onPresetsChange={handleQuickPresetsChange}
-                  onTransactionLogged={(tx) => handleTransactionSaved(tx, false)}
-                />
+                <div className="md:hidden">
+                  <QuickPresetsBar
+                    layout="inline"
+                    presets={quickPresets}
+                    categories={categories}
+                    defaultDate={activeDefaultDate}
+                    onPresetsChange={handleQuickPresetsChange}
+                    onTransactionLogged={(tx) => handleTransactionSaved(tx, false)}
+                  />
+                </div>
               }
             />
 

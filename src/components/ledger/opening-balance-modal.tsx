@@ -20,7 +20,7 @@ interface OpeningBalanceModalProps {
   initialNote: string | null;
   suggestedCarryOver: number | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (targetWeek: string) => void;
 }
 
 export function OpeningBalanceModal({
@@ -68,7 +68,7 @@ export function OpeningBalanceModal({
           note: note.trim() || null,
         }),
       });
-      onSaved();
+      onSaved(weekStart);
       onClose();
     } catch (err) {
       setError(formatApiErrorMessage(err, locale, t.openingModal.saveFailed));
@@ -111,7 +111,7 @@ export function OpeningBalanceModal({
             onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
             className="tabular-money text-xl"
             hint={t.openingModal.amountHint}
-            autoFocus
+            data-modal-autofocus
           />
           <QuickAmountChips value={amountText} onSelect={setAmountText} />
         </div>

@@ -38,7 +38,15 @@ export function CategoryManagerModal({
   onClose,
   onChanged,
 }: CategoryManagerModalProps) {
-  const { locale } = useIslandApp();
+  const { locale, setCached, invalidatePrefix } = useIslandApp();
+  function categoriesChanged(next: CategoryOption[]) {
+    setCached("categories", next);
+    invalidatePrefix("week:");
+    invalidatePrefix("bills:");
+    invalidatePrefix("report:");
+    invalidatePrefix("quickPresets");
+    onChanged();
+  }
   const t = getAppMessages(locale).categoryModal;
 
   const [kind, setKind] = useState<"expense" | "income">("expense");
@@ -56,12 +64,12 @@ export function CategoryManagerModal({
     setError(null);
     setSaving(true);
     try {
-      await apiFetch("/api/v1/categories", {
+      const { category } = await apiFetch<{ category: CategoryOption }>("/api/v1/categories", {
         method: "POST",
         body: JSON.stringify({ name: name.trim(), kind, icon, color }),
       });
       setName("");
-      onChanged();
+      categoriesChanged([...categories, category]);
     } catch (err) {
       setError(formatApiErrorMessage(err, locale, t.createFailed));
     } finally {
@@ -77,7 +85,7 @@ export function CategoryManagerModal({
     setError(null);
     try {
       await apiFetch(`/api/v1/categories/${cat.id}`, { method: "DELETE" });
-      onChanged();
+      categoriesChanged(categories.filter((item) => item.id !== cat.id));
     } catch (err) {
       setError(formatApiErrorMessage(err, locale, t.deleteFailed));
     }

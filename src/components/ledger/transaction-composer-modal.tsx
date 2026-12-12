@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
@@ -59,7 +59,12 @@ export function TransactionComposerModal({
 
   const visibleCategories = categories.filter((c) => c.kind === type && !c.isArchived);
 
+  const initializedFor = useRef<string | null | undefined>(undefined);
   useEffect(() => {
+    // undefined means closed, null means a new draft.
+    const target = open ? editingTx?.id ?? null : undefined;
+    if (initializedFor.current === target) return;
+    initializedFor.current = target;
     if (!open) return;
     if (editingTx) {
       setType(editingTx.type);
@@ -201,7 +206,7 @@ export function TransactionComposerModal({
             onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
             className="tabular-money text-2xl"
             required
-            autoFocus
+            data-modal-autofocus
           />
           <QuickAmountChips value={amountText} onSelect={setAmountText} />
         </div>

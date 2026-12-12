@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Plus, Search, Tags } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
@@ -17,9 +18,9 @@ import {
 import { TransactionList } from "@/components/ledger/transaction-list";
 import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
 import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
-import { useIslandApp, type WeekDashboardData } from "@/components/providers/island-app-provider";
+import { useIslandApp, useResource, type WeekDashboardData } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
-import { shiftWeek } from "@/lib/dates";
+import { getWeekStartMonday, shiftWeek } from "@/lib/dates";
 import {
   formatApiErrorMessage,
   getAppMessages,
@@ -52,7 +53,14 @@ function recalcSummaryWithTransactions(
   };
 }
 
-export function HomeLedgerApp() {
+export function HomeLedgerApp({
+  embedded = false, active = true, railTarget, onSummaryChange,
+}: {
+  embedded?: boolean;
+  active?: boolean;
+  railTarget?: HTMLElement | null;
+  onSummaryChange?: (summary: WeekSummary | null) => void;
+} = {}) {
   const {
     me,
     loadingMe,
@@ -61,9 +69,14 @@ export function HomeLedgerApp() {
     setPendingRecoveryCode,
     onAuthenticated,
     getCached,
+    getEntry,
+    subscribe,
+    isFetching,
+    verified,
     setCached,
+    beginMutation,
     invalidatePrefix,
-    fetchWeekDashboard,
+    ensureCurrentWeekSummary,
     locale,
     today,
     currentWeekStart,
@@ -71,8 +84,6 @@ export function HomeLedgerApp() {
 
   const t = getAppMessages(locale);
   const [weekStart, setWeekStart] = useState<string>(currentWeekStart);
-  const activeWeekStartRef = useRef(weekStart);
-  activeWeekStartRef.current = weekStart;
   const prevCurrentWeekRef = useRef(currentWeekStart);
   useEffect(() => {
     if (prevCurrentWeekRef.current !== currentWeekStart) {
@@ -84,17 +95,15 @@ export function HomeLedgerApp() {
   }, [currentWeekStart, weekStart]);
 
   const cacheKey = `week:${weekStart}`;
-  const [weekSummary, setWeekSummary] = useState<WeekSummary | null>(
-    () => getCached<WeekDashboardData>(cacheKey) ?? null
-  );
-  const [categories, setCategories] = useState<CategoryOption[]>(
-    () => getCached<CategoryOption[]>("categories") ?? []
-  );
-  const [quickPresets, setQuickPresets] = useState<QuickPresetItem[]>(
-    () => getCached<QuickPresetItem[]>("quickPresets") ?? []
-  );
-  const [loadingWeek, setLoadingWeek] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const weekSummary = useResource<WeekDashboardData>(cacheKey, active, (err) =>
+    setErrorBanner(formatApiErrorMessage(err, locale, t.ledger.loadWeekFailed))
+  ) ?? null;
+  const categories = useResource<CategoryOption[]>("categories", false) ?? weekSummary?.categories ?? [];
+  const quickPresets = useResource<QuickPresetItem[]>("quickPresets", active) ?? [];
+  const loadingWeek = useSyncExternalStore(subscribe, () => isFetching(cacheKey), () => false);
+  useLayoutEffect(() => { onSummaryChange?.(weekSummary); }, [onSummaryChange, weekSummary]);
+  useEffect(() => setErrorBanner(null), [weekStart, active]);
 
   const [openingModalOpen, setOpeningModalOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
@@ -119,7 +128,7 @@ export function HomeLedgerApp() {
 
   // Global keyboard shortcuts: 'N' -> new expense, '/' -> focus search
   useEffect(() => {
-    if (!me) return;
+    if (!me || !active || !verified) return;
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       const isTyping =
@@ -143,121 +152,63 @@ export function HomeLedgerApp() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [me, composerOpen, openingModalOpen, categoryManagerOpen, pendingRecoveryCode]);
-
-  const loadWeek = useCallback(
-    async (targetWeekStart: string, opts?: { force?: boolean }) => {
-      const key = `week:${targetWeekStart}`;
-      const cached = getCached<WeekDashboardData>(key);
-      if (cached) {
-        setWeekSummary(cached);
-        if (cached.categories) setCategories(cached.categories);
-        if (!opts?.force) {
-          setLoadingWeek(false);
-          setErrorBanner(null);
-          return;
-        }
-      }
-
-      if (!cached) {
-        setLoadingWeek(true);
-      }
-      setErrorBanner(null);
-
-      try {
-        const res = await fetchWeekDashboard(targetWeekStart, { force: opts?.force });
-        if (targetWeekStart !== activeWeekStartRef.current) return;
-        if (res) {
-          setWeekSummary(res);
-          setCategories(res.categories);
-        }
-      } catch (err) {
-        if (targetWeekStart !== activeWeekStartRef.current) return;
-        setErrorBanner(
-          formatApiErrorMessage(err, locale, getAppMessages(locale).ledger.loadWeekFailed)
-        );
-      } finally {
-        if (targetWeekStart === activeWeekStartRef.current) {
-          setLoadingWeek(false);
-        }
-      }
-    },
-    [getCached, fetchWeekDashboard, locale]
-  );
-
-  useEffect(() => {
-    if (me) {
-      void loadWeek(weekStart, { force: false });
-    }
-  }, [me, weekStart, loadWeek]);
-
-  useEffect(() => {
-    if (!me) return;
-    let active = true;
-    apiFetch<{ presets: QuickPresetItem[] }>("/api/v1/quick-presets")
-      .then((res) => {
-        if (!active) return;
-        setQuickPresets(res.presets);
-        setCached("quickPresets", res.presets);
-      })
-      .catch(() => {
-        // Non-blocking: keep cached presets if offline
-      });
-    return () => {
-      active = false;
-    };
-  }, [me, setCached]);
+  }, [me, active, verified, composerOpen, openingModalOpen, categoryManagerOpen, pendingRecoveryCode]);
 
   const handleQuickPresetsChange = useCallback(
     (next: QuickPresetItem[]) => {
-      setQuickPresets(next);
       setCached("quickPresets", next);
     },
     [setCached]
   );
 
-  function handleTransactionSaved(savedTx: WeekTransactionItem, isEdit: boolean) {
+  function weekChanged(targetWeek: string) {
+    invalidatePrefix("week:" + targetWeek);
+    invalidatePrefix("week:" + shiftWeek(targetWeek, 1));
     invalidatePrefix("report:");
-    if (
-      weekSummary &&
-      savedTx.occurredOn >= weekSummary.weekStart &&
-      savedTx.occurredOn <= weekSummary.weekEnd
-    ) {
-      const nextTxs = isEdit
-        ? weekSummary.transactions.map((t) => (t.id === savedTx.id ? savedTx : t))
-        : [savedTx, ...weekSummary.transactions];
-      const nextSummary = recalcSummaryWithTransactions(weekSummary, nextTxs);
-      const nextCache: WeekDashboardData = { ...nextSummary, categories };
-      setWeekSummary(nextSummary);
-      setCached(cacheKey, nextCache);
-    } else {
-      invalidatePrefix("week:");
-      void loadWeek(weekStart, { force: true });
+    ensureCurrentWeekSummary();
+  }
+
+  function updateTransactions(key: string, change: (items: WeekTransactionItem[]) => WeekTransactionItem[]) {
+    const latest = getCached<WeekDashboardData>(key);
+    if (!latest) return;
+    const items = change(latest.transactions);
+    if (items !== latest.transactions) {
+      setCached(key, recalcSummaryWithTransactions(latest, items));
     }
+  }
+
+  function handleTransactionSaved(savedTx: WeekTransactionItem, isEdit: boolean) {
+    const targetWeek = getWeekStartMonday(savedTx.occurredOn);
+    if (isEdit && targetWeek !== weekStart) {
+      updateTransactions(cacheKey, (items) => items.filter((item) => item.id !== savedTx.id));
+      weekChanged(weekStart);
+    }
+    updateTransactions("week:" + targetWeek, (items) => [
+      savedTx, ...items.filter((item) => item.id !== savedTx.id),
+    ]);
+    weekChanged(targetWeek);
   }
 
   async function handleDeleteTransaction(tx: WeekTransactionItem) {
     const catLabel = translateCategoryName(tx.category.name, locale, tx.category.isDefault);
     if (!window.confirm(t.ledger.deleteTxConfirm(catLabel))) return;
-    const prevSummary = weekSummary;
-    if (prevSummary) {
-      const nextSummary = recalcSummaryWithTransactions(
-        prevSummary,
-        prevSummary.transactions.filter((item) => item.id !== tx.id)
-      );
-      setWeekSummary(nextSummary);
-      setCached(cacheKey, { ...nextSummary, categories });
-    }
-    invalidatePrefix("report:");
+    const removed = getCached<WeekDashboardData>(cacheKey)?.transactions.find((item) => item.id === tx.id);
+    if (!removed) return;
+    const finishMutation = beginMutation(cacheKey);
+    updateTransactions(cacheKey, (items) => items.filter((item) => item.id !== tx.id));
 
     try {
       await apiFetch(`/api/v1/transactions/${tx.id}`, { method: "DELETE" });
+      weekChanged(weekStart);
     } catch (err) {
-      if (prevSummary) {
-        setWeekSummary(prevSummary);
-        setCached(cacheKey, { ...prevSummary, categories });
-      }
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      updateTransactions(cacheKey, (items) =>
+        items.some((item) => item.id === removed.id) ? items : [...items, removed]
+      );
+      weekChanged(weekStart);
       setErrorBanner(formatApiErrorMessage(err, locale, t.ledger.deleteTxFailed));
+    } finally {
+      finishMutation();
     }
   }
 
@@ -297,23 +248,18 @@ export function HomeLedgerApp() {
       ? today
       : weekSummary?.weekStart ?? today;
 
-  return (
-    <IslandShell
-      displayName={me.ledger.displayName}
-      rightRailSummary={weekSummary}
-      leftRailExtra={
-        weekSummary ? (
-          <QuickPresetsBar
-            layout="rail"
-            presets={quickPresets}
-            categories={categories}
-            defaultDate={activeDefaultDate}
-            onPresetsChange={handleQuickPresetsChange}
-            onTransactionLogged={(tx) => handleTransactionSaved(tx, false)}
-          />
-        ) : null
-      }
-    >
+  const presetsBar = weekSummary ? (
+    <QuickPresetsBar
+      layout="rail"
+      presets={quickPresets}
+      categories={categories}
+      defaultDate={activeDefaultDate}
+      onPresetsChange={handleQuickPresetsChange}
+      onTransactionLogged={(tx) => handleTransactionSaved(tx, false)}
+    />
+  ) : null;
+  const content = (
+    <>
       <div className="space-y-4">
         {errorBanner ? (
           <IslandCard variant="honey" padding="sm">
@@ -483,8 +429,7 @@ export function HomeLedgerApp() {
               categories={categories}
               onClose={() => setCategoryManagerOpen(false)}
               onChanged={() => {
-                invalidatePrefix("bills:");
-                void loadWeek(weekStart, { force: true });
+                ensureCurrentWeekSummary();
               }}
             />
 
@@ -494,12 +439,9 @@ export function HomeLedgerApp() {
               weekEnd={weekSummary.weekEnd}
               initialAmount={weekSummary.openingAmount}
               initialNote={weekSummary.openingNote}
-              suggestedCarryOver={weekSummary.suggestedCarryOver}
+              suggestedCarryOver={getEntry(cacheKey)?.updatedAt ? weekSummary.suggestedCarryOver : null}
               onClose={() => setOpeningModalOpen(false)}
-              onSaved={() => {
-                invalidatePrefix("report:");
-                void loadWeek(weekStart, { force: true });
-              }}
+              onSaved={weekChanged}
             />
 
             <TransactionComposerModal
@@ -515,11 +457,11 @@ export function HomeLedgerApp() {
               onSaved={handleTransactionSaved}
             />
           </>
-        ) : (
+        ) : loadingWeek ? (
           <IslandCard className="text-center">
             <p className="text-sm font-bold text-island-bark-muted">{t.ledger.loadingWeek}</p>
           </IslandCard>
-        )}
+        ) : null}
       </div>
 
       {pendingRecoveryCode ? (
@@ -530,6 +472,14 @@ export function HomeLedgerApp() {
           onConfirmSaved={() => setPendingRecoveryCode(null)}
         />
       ) : null}
+    </>
+  );
+  if (embedded) {
+    return <>{railTarget && createPortal(presetsBar, railTarget)}{content}</>;
+  }
+  return (
+    <IslandShell displayName={me.ledger.displayName} rightRailSummary={weekSummary} leftRailExtra={presetsBar}>
+      {content}
     </IslandShell>
   );
 }

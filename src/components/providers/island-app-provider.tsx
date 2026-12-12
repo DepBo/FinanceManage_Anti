@@ -7,6 +7,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useSyncExternalStore,
   useMemo,
   useRef,
   useState,
@@ -19,6 +21,7 @@ import {
   getClientSessionGeneration,
 } from "@/lib/client-api";
 import { CAPA_VISIBLE_STORAGE_KEY } from "@/lib/capa-state";
+import type { QuickPresetItem } from "@/lib/quick-presets";
 import { getTodayDate, getWeekStartMonday } from "@/lib/dates";
 import {
   getAppMessages,
@@ -54,6 +57,14 @@ export interface WeekDashboardData extends WeekSummary {
 interface IslandAppContextValue {
   me: SessionInfo | null;
   loadingMe: boolean;
+  verified: boolean;
+  bootstrapError: boolean;
+  retryBootstrap: () => void;
+  isFetching: (key: string) => boolean;
+  subscribe: (listener: () => void) => () => void;
+  getEntry: (key: string) => CacheEntry | undefined;
+  isCacheFresh: (key: string, maxAgeMs?: number) => boolean;
+  fetchCached: <T>(key: string, force?: boolean) => Promise<T | null>;
   revokedNotice: string | null;
   pendingRecoveryCode: string | null;
   setPendingRecoveryCode: (code: string | null) => void;
@@ -62,6 +73,7 @@ interface IslandAppContextValue {
   clearSession: (notice?: string | null) => void;
   getCached: <T>(key: string) => T | undefined;
   setCached: <T>(key: string, value: T) => void;
+  beginMutation: (key: string) => () => void;
   invalidatePrefix: (prefix: string) => void;
   fetchWeekDashboard: (
     targetWeekStart: string,
@@ -112,6 +124,30 @@ function calcSpentPercent(
       : 0;
 }
 
+type CacheEntry = { value: unknown; updatedAt: number };
+type Bootstrap = { me: SessionInfo; week: WeekDashboardData; quickPresets: QuickPresetItem[] };
+const CACHE_TTL = 60_000;
+const SESSION_KEY = "island_session_ids";
+
+function sessionIds({ ledger, device }: SessionInfo) {
+  return { ledgerId: ledger.id, deviceId: device.id };
+}
+
+async function requestResource(key: string, signal: AbortSignal): Promise<unknown> {
+  const [kind, period, date] = key.split(":");
+  const get = (url: string) => apiFetch<Record<string, unknown>>(url, { signal });
+  switch (kind) {
+    case "week": return get("/api/v1/weeks/" + period);
+    case "quickPresets": return (await get("/api/v1/quick-presets")).presets;
+    case "devices": return (await get("/api/v1/devices")).devices;
+    case "bills": return get("/api/v1/bills?month=" + period);
+    case "report": return get(period === "monthly"
+      ? "/api/v1/reports/monthly?month=" + date
+      : "/api/v1/reports/weekly?weekStart=" + date);
+    default: throw new Error("Unknown cache key");
+  }
+}
+
 export function IslandAppProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [me, setMe] = useState<SessionInfo | null>(null);
@@ -130,19 +166,15 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   const currentWeekStart = useMemo(() => getWeekStartMonday(today), [today]);
   const [railWeekSummary, setRailWeekSummary] = useState<WeekSummary | null>(null);
 
-  const cacheRef = useRef<Map<string, unknown>>(new Map());
+  const cacheRef = useRef<Map<string, CacheEntry>>(new Map());
+  const pendingMutations = useRef(new Map<string, number>());
   const currentWeekStartRef = useRef(currentWeekStart);
   currentWeekStartRef.current = currentWeekStart;
   const meRef = useRef<SessionInfo | null>(null);
-  meRef.current = me;
   const userSelectedLocaleRef = useRef(false);
   const sessionGenRef = useRef(0);
-  const weekReqSeqRef = useRef<Map<string, number>>(new Map());
-  const inflightWeekRef = useRef<
-    Map<string, { gen: number; seq: number; promise: Promise<WeekDashboardData | null> }>
-  >(new Map());
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
       const initialTheme = savedTheme === "dark" ? "dark" : "light";
@@ -249,183 +281,257 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const clearSession = useCallback((notice: string | null = null) => {
-    sessionGenRef.current = bumpClientSessionGeneration();
-    weekReqSeqRef.current.clear();
-    inflightWeekRef.current.clear();
-    cacheRef.current.clear();
-    setRailWeekSummary(null);
-    setCapaSpentPercent(0);
-    setMe(null);
-    if (notice === "__REVOKED__") {
-      setSessionRevokedFlag(true);
-      setCustomRevokedNotice(null);
-    } else if (notice) {
-      setSessionRevokedFlag(false);
-      setCustomRevokedNotice(notice);
-    } else {
-      setSessionRevokedFlag(false);
-      setCustomRevokedNotice(null);
-    }
+  const listeners = useRef(new Set<() => void>());
+  const subscribe = useCallback((listener: () => void) => {
+    listeners.current.add(listener);
+    return () => { listeners.current.delete(listener); };
   }, []);
+  const [verified, setVerified] = useState(false);
+  const verifiedRef = useRef(false);
+  const sync = useRef<BroadcastChannel | null>(null);
+  const bootstrapRef = useRef<AbortController | null>(null);
+  const [bootstrapError, setBootstrapError] = useState(false);
+  const inflight = useRef(new Map<string, {
+    controller: AbortController;
+    promise: Promise<unknown>;
+  }>());
+  const getEntry = useCallback((key: string) => cacheRef.current.get(key), []);
+  const getCached = useCallback(<T,>(key: string) => getEntry(key)?.value as T | undefined, [getEntry]);
+  const isCacheFresh = useCallback((key: string, maxAgeMs = CACHE_TTL) => {
+    const updatedAt = getEntry(key)?.updatedAt;
+    return !!updatedAt && Date.now() - updatedAt < maxAgeMs;
+  }, [getEntry]);
 
-  useEffect(() => {
-    let active = true;
-    apiFetch<SessionInfo>("/api/v1/me")
-      .then((data) => {
-        if (active) setMe(data);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setMe(null);
-        if (err instanceof ClientApiError && err.code === "SESSION_REVOKED") {
-          setSessionRevokedFlag(true);
-        }
-      })
-      .finally(() => {
-        if (active) setLoadingMe(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const isFetching = useCallback((key: string) => inflight.current.has(key), []);
 
-  useEffect(() => {
-    const onRevoked = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ sessionGen?: number }>).detail;
-      if (
-        typeof detail?.sessionGen === "number" &&
-        detail.sessionGen !== getClientSessionGeneration()
-      ) {
-        return;
-      }
-      clearSession("__REVOKED__");
-    };
-    window.addEventListener("island:session-revoked", onRevoked);
-    return () => window.removeEventListener("island:session-revoked", onRevoked);
-  }, [clearSession]);
-
-  const onAuthenticated = useCallback((payload: LedgerCreatedPayload) => {
-    sessionGenRef.current = bumpClientSessionGeneration();
-    weekReqSeqRef.current.clear();
-    inflightWeekRef.current.clear();
-    cacheRef.current.clear();
-    setRailWeekSummary(null);
-    setCapaSpentPercent(0);
-    setSessionRevokedFlag(false);
-    setCustomRevokedNotice(null);
-    setMe({ ledger: payload.ledger, device: payload.device });
-    if (payload.recoveryCode) {
-      setPendingRecoveryCode(payload.recoveryCode);
-    }
-  }, []);
-
-  const updateSession = useCallback((next: SessionInfo) => {
-    setMe(next);
-  }, []);
-
-  const getCached = useCallback(<T,>(key: string): T | undefined => {
-    return cacheRef.current.get(key) as T | undefined;
+  const cancel = useCallback((key: string) => {
+    inflight.current.get(key)?.controller.abort();
+    inflight.current.delete(key);
   }, []);
 
   const setCached = useCallback(<T,>(key: string, value: T) => {
-    cacheRef.current.set(key, value);
-    if (key.startsWith("week:")) {
-      const targetWeek = key.slice(5);
-      // Bump per-week sequence so an older in-flight GET cannot overwrite a newer optimistic state
-      const nextSeq = (weekReqSeqRef.current.get(targetWeek) ?? 0) + 1;
-      weekReqSeqRef.current.set(targetWeek, nextSeq);
-      if (targetWeek === currentWeekStartRef.current && isWeekSummaryLike(value)) {
-        setRailWeekSummary(value);
-        setCapaSpentPercent(calcSpentPercent(value));
-      }
+    if (!meRef.current) return;
+    cancel(key);
+    cacheRef.current.set(key, { value, updatedAt: Date.now() });
+    if (key === "week:" + currentWeekStartRef.current && isWeekSummaryLike(value)) {
+      setRailWeekSummary(value);
+      setCapaSpentPercent(calcSpentPercent(value));
     }
-  }, []);
+    listeners.current.forEach((notify) => notify());
+  }, [cancel]);
 
   const invalidatePrefix = useCallback((prefix: string) => {
-    for (const k of Array.from(cacheRef.current.keys())) {
-      if (k.startsWith(prefix)) {
-        cacheRef.current.delete(k);
-      }
+    for (const key of inflight.current.keys()) {
+      if (!key.startsWith(prefix)) continue;
+      cancel(key);
+      // Wake active subscribers even if the first GET had not produced a value.
+      if (!cacheRef.current.has(key)) cacheRef.current.set(key, { value: undefined, updatedAt: 0 });
     }
-    if (prefix === "week:") {
-      for (const w of Array.from(inflightWeekRef.current.keys())) {
-        const nextSeq = (weekReqSeqRef.current.get(w) ?? 0) + 1;
-        weekReqSeqRef.current.set(w, nextSeq);
-      }
-      inflightWeekRef.current.clear();
+    for (const [key, entry] of cacheRef.current) {
+      if (key.startsWith(prefix)) cacheRef.current.set(key, { ...entry, updatedAt: 0 });
     }
+    listeners.current.forEach((notify) => notify());
+  }, [cancel]);
+
+  const reset = useCallback(() => {
+    sessionGenRef.current = bumpClientSessionGeneration();
+    verifiedRef.current = false;
+    setVerified(false);
+    bootstrapRef.current?.abort();
+    bootstrapRef.current = null;
+    for (const key of inflight.current.keys()) cancel(key);
+    cacheRef.current.clear();
+    pendingMutations.current.clear();
+    meRef.current = null;
+    setMe(null);
+    setRailWeekSummary(null);
+    setCapaSpentPercent(0);
+    setPendingRecoveryCode(null);
+    setBootstrapError(false);
+    listeners.current.forEach((notify) => notify());
+  }, [cancel]);
+
+  const clearSession = useCallback((notice: string | null = null, broadcast = true) => {
+    reset();
+    setLoadingMe(false);
+    setSessionRevokedFlag(notice === "__REVOKED__");
+    setCustomRevokedNotice(notice === "__REVOKED__" ? null : notice);
+    if (broadcast) {
+      try { localStorage.removeItem(SESSION_KEY); } catch { /* Storage disabled */ }
+      sync.current?.postMessage({ type: "SESSION_CLEARED" });
+    }
+  }, [reset]);
+
+  const updateSession = useCallback((next: SessionInfo) => {
+    meRef.current = next;
+    setMe(next);
   }, []);
 
-  const fetchWeekDashboard = useCallback(
-    async (
-      targetWeekStart: string,
-      opts?: { force?: boolean }
-    ): Promise<WeekDashboardData | null> => {
-      if (!meRef.current) return null;
-      const force = Boolean(opts?.force);
-      const cacheKey = `week:${targetWeekStart}`;
+  const announceSession = useCallback((session: SessionInfo) => {
+    const ids = sessionIds(session);
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(ids)); } catch { /* Storage disabled */ }
+    sync.current?.postMessage({ type: "SESSION_CHANGED", ...ids });
+  }, []);
 
-      if (!force) {
-        const cached = cacheRef.current.get(cacheKey);
-        if (isWeekSummaryLike(cached) && Array.isArray((cached as WeekDashboardData).categories)) {
-          if (targetWeekStart === currentWeekStartRef.current) {
-            setRailWeekSummary((prev) => (prev === cached ? prev : cached));
-            setCapaSpentPercent(calcSpentPercent(cached));
-          }
-          return cached as WeekDashboardData;
-        }
-
-        const existing = inflightWeekRef.current.get(targetWeekStart);
-        if (existing && existing.gen === sessionGenRef.current) {
-          return existing.promise;
-        }
+  const bootstrap = useCallback(async (fromPeer = false) => {
+    if (bootstrapRef.current) return;
+    setBootstrapError(false);
+    setLoadingMe(true);
+    const controller = new AbortController();
+    bootstrapRef.current = controller;
+    const start = currentWeekStartRef.current;
+    try {
+      const data = await apiFetch<Bootstrap>("/api/v1/bootstrap?weekStart=" + start, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (!data?.me?.device?.id || !data.me.ledger?.id || !isWeekSummaryLike(data.week) ||
+          !Array.isArray(data.week.categories)) throw new Error("Invalid bootstrap response");
+      const prev = meRef.current;
+      const ids = JSON.stringify(sessionIds(data.me));
+      let changed = prev ? JSON.stringify(sessionIds(prev)) !== ids : false;
+      if (changed) reset();
+      if (!prev && !fromPeer) {
+        try { changed = localStorage.getItem(SESSION_KEY) !== ids; } catch { /* Storage disabled */ }
       }
+      if (changed && !fromPeer) announceSession(data.me);
+      verifiedRef.current = true;
+      setVerified(true);
+      updateSession(data.me);
+      setCached("week:" + start, data.week);
+      setCached("categories", data.week.categories);
+      setCached("quickPresets", data.quickPresets);
+      setLoadingMe(false);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof ClientApiError && error.status === 401) {
+        clearSession(error.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
+      } else {
+        bootstrapRef.current = null;
+        setBootstrapError(true);
+        setLoadingMe(false);
+      }
+    }
+  }, [announceSession, clearSession, reset, setCached, updateSession]);
 
-      const gen = sessionGenRef.current;
-      const seq = (weekReqSeqRef.current.get(targetWeekStart) ?? 0) + 1;
-      weekReqSeqRef.current.set(targetWeekStart, seq);
+  const retryBootstrap = useCallback(() => { void bootstrap(); }, [bootstrap]);
 
-      const promise = apiFetch<WeekDashboardData>(`/api/v1/weeks/${targetWeekStart}`)
-        .then((res) => {
-          // Guard against cross-session bleed and out-of-order stale responses
-          if (
-            gen !== sessionGenRef.current ||
-            !meRef.current ||
-            weekReqSeqRef.current.get(targetWeekStart) !== seq
-          ) {
-            return null;
-          }
-          cacheRef.current.set(cacheKey, res);
-          if (Array.isArray(res.categories)) {
-            cacheRef.current.set("categories", res.categories);
-          }
-          if (targetWeekStart === currentWeekStartRef.current) {
-            setRailWeekSummary(res);
-            setCapaSpentPercent(calcSpentPercent(res));
-          }
-          return res;
-        })
-        .catch((err) => {
-          if (gen !== sessionGenRef.current) return null;
-          if (err instanceof ClientApiError && err.status === 401) {
-            clearSession(err.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
-            return null;
-          }
-          throw err;
-        })
-        .finally(() => {
-          const cur = inflightWeekRef.current.get(targetWeekStart);
-          if (cur && cur.promise === promise) {
-            inflightWeekRef.current.delete(targetWeekStart);
-          }
-        });
+  useEffect(() => {
+    // Retire legacy snapshots without reading their contents.
+    try { localStorage.removeItem("island_web_snapshot_v1"); } catch { /* Storage disabled */ }
+    const changed = ({ ledgerId, deviceId }: ReturnType<typeof sessionIds>) => {
+      if (!ledgerId || !deviceId) return;
+      const current = meRef.current;
+      if (current?.ledger.id === ledgerId && current.device.id === deviceId) return;
+      reset();
+      setLoadingMe(true);
+      void bootstrap(true);
+    };
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("island_session_sync") : null;
+    sync.current = channel;
+    if (channel) channel.onmessage = (event) => {
+      if (event.data?.type === "SESSION_CLEARED") clearSession(null, false);
+      if (event.data?.type === "SESSION_CHANGED") changed(event.data);
+    };
+    const onRevoked = (event: Event) => {
+      const { sessionGen, code } = (event as CustomEvent).detail ?? {};
+      if (sessionGen !== undefined && sessionGen !== getClientSessionGeneration()) return;
+      clearSession(code === "SESSION_REVOKED" ? "__REVOKED__" : null);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (channel || event.key !== SESSION_KEY) return;
+      if (!event.newValue) return clearSession(null, false);
+      try { changed(JSON.parse(event.newValue)); } catch { /* Ignore malformed storage */ }
+    };
+    window.addEventListener("island:session-revoked", onRevoked);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      channel?.close();
+      sync.current = null;
+      window.removeEventListener("island:session-revoked", onRevoked);
+      window.removeEventListener("storage", onStorage);
+      bootstrapRef.current?.abort();
+      bootstrapRef.current = null;
+      for (const key of inflight.current.keys()) cancel(key);
+    };
+  }, [bootstrap, cancel, clearSession, reset]);
 
-      inflightWeekRef.current.set(targetWeekStart, { gen, seq, promise });
-      return promise;
-    },
-    [clearSession]
-  );
+  const authPage = pathname?.startsWith("/auth/");
+  useEffect(() => {
+    // OAuth starts its own bootstrap. Password reset can return via client navigation.
+    if (authPage || bootstrapRef.current || !loadingMe) return;
+    let mounted = true;
+    // Defer through StrictMode's effect replay so only one GET reaches the network.
+    queueMicrotask(() => {
+      if (mounted && !bootstrapRef.current) void bootstrap();
+    });
+    return () => { mounted = false; };
+  }, [authPage, bootstrap, loadingMe]);
+
+  const onAuthenticated = useCallback((payload: LedgerCreatedPayload) => {
+    reset();
+    setSessionRevokedFlag(false);
+    setCustomRevokedNotice(null);
+    announceSession(payload);
+    setPendingRecoveryCode(payload.recoveryCode ?? null);
+    setLoadingMe(true);
+    void bootstrap();
+  }, [announceSession, bootstrap, reset]);
+
+  const fetchCached = useCallback(async <T,>(key: string, force = false): Promise<T | null> => {
+    if (!verifiedRef.current || !meRef.current) return null;
+    if (pendingMutations.current.has(key)) return getCached<T>(key) ?? null;
+    if (!force && isCacheFresh(key)) return getCached<T>(key) ?? null;
+    const pending = inflight.current.get(key);
+    if (!force && pending) return pending.promise as Promise<T | null>;
+    cancel(key);
+    const gen = sessionGenRef.current;
+    const controller = new AbortController();
+    const current = () => gen === sessionGenRef.current && !controller.signal.aborted;
+    const promise = requestResource(key, controller.signal).then((value) => {
+      if (!current()) return null;
+      inflight.current.delete(key);
+      if (value && typeof value === "object" && "categories" in value && Array.isArray(value.categories))
+        setCached("categories", value.categories);
+      setCached(key, value);
+      return value as T;
+    }).catch((error) => {
+      if (!current()) return null;
+      throw error;
+    }).finally(() => {
+      if (inflight.current.get(key)?.controller === controller) {
+        inflight.current.delete(key);
+        listeners.current.forEach((notify) => notify());
+      }
+    });
+    inflight.current.set(key, { controller, promise });
+    listeners.current.forEach((notify) => notify());
+    return promise;
+  }, [cancel, getCached, isCacheFresh, setCached]);
+
+  const beginMutation = useCallback((key: string) => {
+    const gen = sessionGenRef.current;
+    const pending = pendingMutations.current;
+    pending.set(key, (pending.get(key) ?? 0) + 1);
+    cancel(key);
+    return () => {
+      if (gen !== sessionGenRef.current) return;
+      const remaining = (pending.get(key) ?? 1) - 1;
+      if (remaining) {
+        pending.set(key, remaining);
+        return;
+      }
+      pending.delete(key);
+      // Wake subscribers even if a rollback made the entry look fresh again.
+      invalidatePrefix(key);
+      if (key === "week:" + currentWeekStartRef.current) {
+        void fetchCached(key).catch(() => {});
+      }
+    };
+  }, [cancel, fetchCached, invalidatePrefix]);
+
+  const fetchWeekDashboard = useCallback((start: string, opts?: { force?: boolean }) =>
+    fetchCached<WeekDashboardData>("week:" + start, opts?.force), [fetchCached]);
 
   const ensureCurrentWeekSummary = useCallback(() => {
     void fetchWeekDashboard(currentWeekStartRef.current, { force: false }).catch(() => {
@@ -443,11 +549,14 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
 
   // If the calendar rolls over into a new week while the app is open, load the new current week
   useEffect(() => {
-    if (!me) return;
-    if (railWeekSummary && railWeekSummary.weekStart !== currentWeekStart) {
-      void fetchWeekDashboard(currentWeekStart, { force: false }).catch(() => {});
+    if (!verified || railWeekSummary?.weekStart === currentWeekStart) return;
+    const cached = getCached<WeekDashboardData>("week:" + currentWeekStart);
+    if (cached) {
+      setRailWeekSummary(cached);
+      setCapaSpentPercent(calcSpentPercent(cached));
     }
-  }, [me, currentWeekStart, railWeekSummary, fetchWeekDashboard]);
+    ensureCurrentWeekSummary();
+  }, [verified, currentWeekStart, railWeekSummary, ensureCurrentWeekSummary, getCached]);
 
   const revokedNotice = sessionRevokedFlag
     ? getAppMessages(locale).common.sessionRevokedDefault
@@ -457,6 +566,14 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     () => ({
       me,
       loadingMe,
+      verified,
+      bootstrapError,
+      retryBootstrap,
+      isFetching,
+      getEntry,
+      subscribe,
+      isCacheFresh,
+      fetchCached,
       revokedNotice,
       pendingRecoveryCode,
       setPendingRecoveryCode,
@@ -465,6 +582,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       clearSession,
       getCached,
       setCached,
+      beginMutation,
       invalidatePrefix,
       fetchWeekDashboard,
       theme,
@@ -486,6 +604,14 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     [
       me,
       loadingMe,
+      verified,
+      bootstrapError,
+      retryBootstrap,
+      isFetching,
+      getEntry,
+      subscribe,
+      isCacheFresh,
+      fetchCached,
       revokedNotice,
       pendingRecoveryCode,
       onAuthenticated,
@@ -493,6 +619,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       clearSession,
       getCached,
       setCached,
+      beginMutation,
       invalidatePrefix,
       fetchWeekDashboard,
       theme,
@@ -514,14 +641,16 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   );
 
   const showOnboardingGate =
-    !loadingMe &&
+    verified && !loadingMe &&
     Boolean(me?.ledger.needsOnboarding) &&
     !pathname?.startsWith("/auth/");
 
   return (
     <IslandAppContext.Provider value={contextValue}>
-      {showOnboardingGate ? <LedgerOnboardingScreen /> : children}
-      {me && !showOnboardingGate && capaVisible ? (
+      {showOnboardingGate ? <LedgerOnboardingScreen /> : (
+        <div className="contents" inert={!!me && !verified}>{children}</div>
+      )}
+      {verified && me && !showOnboardingGate && capaVisible ? (
         <CapaCompanion
           spentPercent={capaSpentPercent}
           paused={openModalCount > 0}
@@ -539,4 +668,41 @@ export function useIslandApp(): IslandAppContextValue {
     throw new Error("useIslandApp must be used inside IslandAppProvider");
   }
   return ctx;
+}
+
+export function useResource<T>(key: string, active: boolean, onError?: (error: unknown) => void) {
+  const { verified, subscribe, getEntry, fetchCached, isCacheFresh } = useIslandApp();
+  const entry = useSyncExternalStore(subscribe, () => getEntry(key), () => undefined);
+  const errorRef = useRef(onError);
+  errorRef.current = onError;
+  useEffect(() => {
+    if (!active || !verified) return;
+    let watching = true;
+    let timer: number;
+    const revalidate = () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      if (entry && isCacheFresh(key)) {
+        timer = window.setTimeout(revalidate, Math.max(1, entry.updatedAt + CACHE_TTL - Date.now()));
+        return;
+      }
+      // Successful writes replace entry and schedule their own expiry.
+      void fetchCached(key).catch((error) => {
+        if (!watching) return;
+        errorRef.current?.(error);
+        window.clearTimeout(timer);
+        timer = window.setTimeout(revalidate, CACHE_TTL);
+      });
+    };
+    revalidate();
+    window.addEventListener("focus", revalidate);
+    document.addEventListener("visibilitychange", revalidate);
+    return () => {
+      watching = false;
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", revalidate);
+      document.removeEventListener("visibilitychange", revalidate);
+    };
+  }, [active, verified, key, entry, isCacheFresh, fetchCached]);
+  return entry?.value as T | undefined;
 }

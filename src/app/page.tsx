@@ -1,5 +1,5 @@
-import { HomeLedgerApp } from "@/components/ledger/home-ledger-app";
+import { IslandWorkspace } from "@/components/workspace/island-workspace";
 
 export default function HomePage() {
-  return <HomeLedgerApp />;
+  return <IslandWorkspace initialTab="weekly" />;
 }

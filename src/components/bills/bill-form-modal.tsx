@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
@@ -48,7 +48,12 @@ export function BillFormModal({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const initializedFor = useRef<string | null | undefined>(undefined);
   useEffect(() => {
+    // undefined means closed, null means a new draft.
+    const target = open ? editingBill?.id ?? null : undefined;
+    if (initializedFor.current === target) return;
+    initializedFor.current = target;
     if (!open) return;
     if (editingBill) {
       setTitle(editingBill.title);
@@ -145,7 +150,7 @@ export function BillFormModal({
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
             required
-            autoFocus
+            data-modal-autofocus
           />
 
           <div>

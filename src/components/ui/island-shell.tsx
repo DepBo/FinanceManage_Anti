@@ -1,15 +1,26 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, CalendarClock, Eye, Moon, ShieldCheck, Sun, Wallet } from "lucide-react";
 import { IslandCompanionRail } from "@/components/island/island-companion-rail";
-import { useIslandApp } from "@/components/providers/island-app-provider";
+import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import { getAppMessages } from "@/lib/i18n";
 import type { WeekSummary } from "@/lib/weeks";
 
+export const TAB_PATHS = {
+  weekly: "/",
+  "fixed-bills": "/fixed-bills",
+  reports: "/reports",
+  settings: "/settings",
+} as const;
+export type IslandTab = keyof typeof TAB_PATHS;
+
 interface IslandShellProps {
+  activeTab?: IslandTab;
+  onSelectTab?: (tab: IslandTab) => void;
+  onPrefetchTab?: (tab: IslandTab) => void;
   displayName: string;
   /** Optional override (used on Weekly page when browsing past/future weeks). Omit on other pages to automatically display the persistent current-week companion rail. */
   rightRailSummary?: WeekSummary | null;
@@ -34,6 +45,7 @@ function IslandRailSkeleton() {
 }
 
 export function IslandShell({
+  activeTab, onSelectTab, onPrefetchTab,
   displayName,
   rightRailSummary,
   leftRailExtra,
@@ -46,8 +58,7 @@ export function IslandShell({
     toggleTheme,
     locale,
     today,
-    railWeekSummary,
-    ensureCurrentWeekSummary,
+    currentWeekStart,
     capaVisible,
     setCapaVisible,
     isModalOpen,
@@ -55,21 +66,30 @@ export function IslandShell({
 
   const t = getAppMessages(locale);
 
-  // If the page did not pass an explicit week summary override, ensure current week is loaded once for the persistent right rail.
   const usesSharedRail = rightRailSummary === undefined;
-  useEffect(() => {
-    if (usesSharedRail) {
-      ensureCurrentWeekSummary();
-    }
-  }, [usesSharedRail, ensureCurrentWeekSummary]);
+  const railWeekSummary = useResource<WeekSummary>("week:" + currentWeekStart, usesSharedRail);
 
   const effectiveRailSummary = usesSharedRail ? railWeekSummary : rightRailSummary;
 
+  const NavLink = onSelectTab ? "a" : Link;
+  const navProps = (tab: IslandTab) => ({
+    href: TAB_PATHS[tab],
+    onPointerEnter: () => onPrefetchTab?.(tab),
+    onTouchStart: () => onPrefetchTab?.(tab),
+    onFocus: () => onPrefetchTab?.(tab),
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (!onSelectTab || event.defaultPrevented || event.button !== 0 ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      onSelectTab(tab);
+    },
+  });
+
   const navItems = [
-    { href: "/", label: t.nav.weekly, icon: Wallet },
-    { href: "/fixed-bills", label: t.nav.fixedBills, icon: CalendarClock },
-    { href: "/reports", label: t.nav.reports, icon: BarChart3 },
-    { href: "/settings", label: t.nav.settings, icon: ShieldCheck },
+    { tab: "weekly", label: t.nav.weekly, icon: Wallet },
+    { tab: "fixed-bills", label: t.nav.fixedBills, icon: CalendarClock },
+    { tab: "reports", label: t.nav.reports, icon: BarChart3 },
+    { tab: "settings", label: t.nav.settings, icon: ShieldCheck },
   ] as const;
 
   return (
@@ -94,12 +114,12 @@ export function IslandShell({
           </div>
 
           <nav aria-label={t.nav.mainAria} className="island-card-surface flex flex-col gap-1.5 p-2.5">
-            {navItems.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href;
+            {navItems.map(({ tab, label, icon: Icon }) => {
+              const active = activeTab ? activeTab === tab : pathname === TAB_PATHS[tab];
               return (
-                <Link
-                  key={href}
-                  href={href}
+                <NavLink
+                  key={tab}
+                  {...navProps(tab)} aria-current={active ? "page" : undefined}
                   className={`flex min-h-[44px] items-center gap-3 rounded-[16px] px-3.5 py-2.5 text-[15px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf ${
                     active
                       ? "border-2 border-island-leaf-deep bg-island-leaf text-white shadow-[0_3px_0_var(--island-leaf-deep)]"
@@ -108,7 +128,7 @@ export function IslandShell({
                 >
                   <Icon className="h-5 w-5 shrink-0" />
                   <span>{label}</span>
-                </Link>
+                </NavLink>
               );
             })}
 
@@ -214,12 +234,12 @@ export function IslandShell({
         className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-island-border bg-island-card/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
-          {navItems.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href;
+          {navItems.map(({ tab, label, icon: Icon }) => {
+            const active = activeTab ? activeTab === tab : pathname === TAB_PATHS[tab];
             return (
-              <Link
-                key={href}
-                href={href}
+              <NavLink
+                key={tab}
+                {...navProps(tab)} aria-current={active ? "page" : undefined}
                 className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-xs font-bold transition-colors ${
                   active
                     ? "bg-island-leaf-soft text-island-leaf"
@@ -228,7 +248,7 @@ export function IslandShell({
               >
                 <Icon className="h-5 w-5" />
                 <span>{label}</span>
-              </Link>
+              </NavLink>
             );
           })}
         </div>

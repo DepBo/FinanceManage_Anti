@@ -5,6 +5,7 @@ import { Download, FileJson, FileSpreadsheet, FileText } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { useIslandApp } from "@/components/providers/island-app-provider";
+import { getClientSessionGeneration } from "@/lib/client-api";
 import { getCurrentMonth } from "@/lib/dates";
 import { formatApiErrorMessage, getAppMessages } from "@/lib/i18n";
 
@@ -13,7 +14,7 @@ interface ExportBackupCardProps {
 }
 
 export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
-  const { locale } = useIslandApp();
+  const { locale, clearSession } = useIslandApp();
   const t = getAppMessages(locale).exportCard;
 
   const curMonth = defaultMonth ?? getCurrentMonth();
@@ -27,6 +28,7 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
     setError(null);
     setDownloading(format);
     try {
+      const generation = getClientSessionGeneration();
       const params = new URLSearchParams({ format, scope });
       if (scope === "month") params.set("period", month);
       if (scope === "year") params.set("period", year);
@@ -36,10 +38,16 @@ export function ExportBackupCard({ defaultMonth }: ExportBackupCardProps) {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
+        if (generation !== getClientSessionGeneration()) return;
+        if (res.status === 401) {
+          clearSession(body?.error?.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
+          return;
+        }
         throw new Error(formatApiErrorMessage(body?.error, locale, t.exportFailed));
       }
 
       const blob = await res.blob();
+      if (generation !== getClientSessionGeneration()) return;
       const disp = res.headers.get("content-disposition") ?? "";
       const match = /filename="([^"]+)"/.exec(disp);
       const filename = match?.[1] ?? `so-dao-capa.${format}`;

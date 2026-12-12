@@ -477,7 +477,7 @@ export function QuickPresetsBar({
               placeholder={t.txModal.amountPlaceholder}
               value={amountText}
               onChange={(e) => setAmountText(formatInputDigits(e.target.value))}
-              autoFocus
+              data-modal-autofocus
             />
             <QuickAmountChips value={amountText} onSelect={setAmountText} />
           </div>

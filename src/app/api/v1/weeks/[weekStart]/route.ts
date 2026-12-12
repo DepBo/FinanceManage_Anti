@@ -7,8 +7,8 @@ import {
   requireTokenHash,
 } from "@/lib/auth";
 import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
-import { computeWeekTotals, upsertOpeningBalance, type WeekTransactionItem } from "@/lib/weeks";
-import { assertOpeningAmount, parseSafeVnd } from "@/lib/money";
+import { normalizeWeekDashboard, upsertOpeningBalance } from "@/lib/weeks";
+import { assertOpeningAmount } from "@/lib/money";
 import { isIsoMonday } from "@/lib/dates";
 
 const putBudgetSchema = z.object({
@@ -37,32 +37,7 @@ export async function GET(
       mapRpcError(error, "WEEK_LOAD_FAILED", "Không thể tải dữ liệu tuần này.");
     }
 
-    const rawTxs = (data.transactions ?? []) as Array<
-      Omit<WeekTransactionItem, "amount"> & { amount: string | number }
-    >;
-    const transactions: WeekTransactionItem[] = rawTxs.map((t) => ({
-      ...t,
-      amount: parseSafeVnd(t.amount),
-    }));
-
-    const totals = computeWeekTotals(data.openingAmount, transactions);
-
-    return jsonOk({
-      weekStart: data.weekStart,
-      weekEnd: data.weekEnd,
-      openingAmount: totals.openingAmount,
-      openingNote: data.openingNote ?? null,
-      hasOpeningBudget: Boolean(data.hasOpeningBudget),
-      suggestedCarryOver:
-        data.suggestedCarryOver !== null && data.suggestedCarryOver !== undefined
-          ? parseSafeVnd(data.suggestedCarryOver)
-          : null,
-      totalIncome: totals.totalIncome,
-      totalExpense: totals.totalExpense,
-      currentBalance: totals.currentBalance,
-      transactions,
-      categories: data.categories ?? [],
-    });
+    return jsonOk(normalizeWeekDashboard(data));
   } catch (err) {
     const res = handleRouteError(err);
     if (err instanceof AppError && err.status === 401) clearSessionCookie(res);

@@ -1,5 +1,5 @@
-import { FixedBillsView } from "@/components/bills/fixed-bills-view";
+import { IslandWorkspace } from "@/components/workspace/island-workspace";
 
 export default function FixedBillsPage() {
-  return <FixedBillsView />;
+  return <IslandWorkspace initialTab="fixed-bills" />;
 }

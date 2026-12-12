@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -18,8 +18,8 @@ import { MoneyText } from "@/components/ui/money-text";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { BillFormModal } from "@/components/bills/bill-form-modal";
-import { useIslandApp } from "@/components/providers/island-app-provider";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
 import { getCurrentMonth, shiftMonth } from "@/lib/dates";
 import {
   formatApiErrorMessage,
@@ -58,15 +58,15 @@ function recalcBillsSummary(
   };
 }
 
-export function FixedBillsView() {
+export function FixedBillsView({ embedded = false, active = true }: { embedded?: boolean; active?: boolean } = {}) {
   const {
     me,
     loadingMe,
     revokedNotice,
     onAuthenticated,
-    clearSession,
     getCached,
     setCached,
+    beginMutation,
     invalidatePrefix,
     refreshCurrentWeekSummary,
     locale,
@@ -76,147 +76,69 @@ export function FixedBillsView() {
 
   const [month, setMonth] = useState(getCurrentMonth());
   const cacheKey = `bills:${month}`;
-  const [data, setData] = useState<BillsResponseWithCategories | null>(
-    () => getCached<BillsResponseWithCategories>(cacheKey) ?? null
-  );
-  const [categories, setCategories] = useState<CategoryOption[]>(
-    () => getCached<CategoryOption[]>("categories") ?? []
-  );
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyIds, setBusyIds] = useState(() => new Set<string>());
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<RecurringBillItem | null>(null);
 
-  const loadAll = useCallback(
-    async (targetMonth: string) => {
-      const key = `bills:${targetMonth}`;
-      const cached = getCached<BillsResponseWithCategories>(key);
-      if (cached) {
-        setData(cached);
-        if (cached.categories) setCategories(cached.categories);
-      }
-
-      setErrorBanner(null);
-      try {
-        const res = await apiFetch<BillsResponseWithCategories>(`/api/v1/bills?month=${targetMonth}`);
-        setCached(key, res);
-        if (res.categories) setCached("categories", res.categories);
-        setData(res);
-        setCategories(res.categories ?? []);
-      } catch (err) {
-        if (err instanceof ClientApiError && err.status === 401) {
-          clearSession(err.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
-        } else {
-          setErrorBanner(
-            formatApiErrorMessage(err, locale, getAppMessages(locale).bills.loadFailed)
-          );
-        }
-      }
-    },
-    [getCached, setCached, clearSession, locale]
+  const data = useResource<BillsResponseWithCategories>(cacheKey, active, (err) =>
+    setErrorBanner(formatApiErrorMessage(err, locale, t.loadFailed))
   );
+  const categories = useResource<CategoryOption[]>("categories", false) ?? data?.categories ?? [];
+  useEffect(() => setErrorBanner(null), [month, active]);
 
-  useEffect(() => {
-    if (me) loadAll(month);
-  }, [me, month, loadAll]);
+  function billsChanged() {
+    invalidatePrefix("bills:");
+    invalidatePrefix("week:");
+    invalidatePrefix("report:");
+    void refreshCurrentWeekSummary();
+  }
 
-  async function handlePay(occ: BillOccurrenceItem) {
-    const prev = data;
-    setBusyId(occ.id);
+  async function changeOccurrence(
+    id: string,
+    action: "pay" | "unpay" | "skip",
+    skipped = false
+  ) {
+    const latest = getCached<BillsResponseWithCategories>(cacheKey);
+    const original = latest?.occurrences.find((item) => item.id === id);
+    if (!latest || !original || busyIds.has(id)) return;
+    if (action === "unpay" && !window.confirm(t.unpayConfirm(original.title))) return;
+    setBusyIds((ids) => new Set(ids).add(id));
     setErrorBanner(null);
 
-    if (prev) {
-      const optimistic = recalcBillsSummary(
-        prev,
-        prev.occurrences.map((o) => (o.id === occ.id ? { ...o, status: "paid" } : o))
-      );
-      setData(optimistic);
-      setCached(cacheKey, optimistic);
-    }
+    const optimistic: BillOccurrenceItem = action === "unpay"
+      ? { ...original, status: "pending", paidAt: null, transactionId: null }
+      : { ...original, status: action === "pay" ? "paid" : skipped ? "skipped" : "pending" };
+    const finishMutation = beginMutation(cacheKey);
+    setCached(cacheKey, recalcBillsSummary(
+      latest, latest.occurrences.map((item) => item.id === id ? optimistic : item)
+    ));
 
     try {
-      await apiFetch(`/api/v1/bill-occurrences/${occ.id}/pay`, {
+      await apiFetch("/api/v1/bill-occurrences/" + id + "/" + action, {
         method: "POST",
-        body: JSON.stringify({}),
+        body: action === "unpay" ? undefined : JSON.stringify(action === "skip" ? { skipped } : {}),
       });
-      invalidatePrefix("week:");
-      invalidatePrefix("report:");
-      void refreshCurrentWeekSummary();
+      billsChanged();
     } catch (err) {
-      if (prev) {
-        setData(prev);
-        setCached(cacheKey, prev);
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      const current = getCached<BillsResponseWithCategories>(cacheKey);
+      // A newer server response may already have replaced this optimistic row.
+      if (current?.occurrences.includes(optimistic)) {
+        setCached(cacheKey, recalcBillsSummary(
+          current, current.occurrences.map((item) => item === optimistic ? original : item)
+        ));
       }
-      setErrorBanner(formatApiErrorMessage(err, locale, t.payFailed));
+      const failed = { pay: t.payFailed, unpay: t.unpayFailed, skip: t.skipFailed };
+      setErrorBanner(formatApiErrorMessage(err, locale, failed[action]));
     } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleUnpay(occ: BillOccurrenceItem) {
-    if (!window.confirm(t.unpayConfirm(occ.title))) {
-      return;
-    }
-    const prev = data;
-    setBusyId(occ.id);
-
-    if (prev) {
-      const optimistic = recalcBillsSummary(
-        prev,
-        prev.occurrences.map((o) =>
-          o.id === occ.id ? { ...o, status: "pending", paidAt: null, transactionId: null } : o
-        )
-      );
-      setData(optimistic);
-      setCached(cacheKey, optimistic);
-    }
-
-    try {
-      await apiFetch(`/api/v1/bill-occurrences/${occ.id}/unpay`, { method: "POST" });
-      invalidatePrefix("week:");
-      invalidatePrefix("report:");
-      void refreshCurrentWeekSummary();
-    } catch (err) {
-      if (prev) {
-        setData(prev);
-        setCached(cacheKey, prev);
-      }
-      setErrorBanner(formatApiErrorMessage(err, locale, t.unpayFailed));
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleSkip(occ: BillOccurrenceItem, skipped: boolean) {
-    const prev = data;
-    setBusyId(occ.id);
-
-    if (prev) {
-      const optimistic = recalcBillsSummary(
-        prev,
-        prev.occurrences.map((o) =>
-          o.id === occ.id ? { ...o, status: skipped ? "skipped" : "pending" } : o
-        )
-      );
-      setData(optimistic);
-      setCached(cacheKey, optimistic);
-    }
-
-    try {
-      await apiFetch(`/api/v1/bill-occurrences/${occ.id}/skip`, {
-        method: "POST",
-        body: JSON.stringify({ skipped }),
+      finishMutation();
+      setBusyIds((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
       });
-      invalidatePrefix("report:");
-    } catch (err) {
-      if (prev) {
-        setData(prev);
-        setCached(cacheKey, prev);
-      }
-      setErrorBanner(formatApiErrorMessage(err, locale, t.skipFailed));
-    } finally {
-      setBusyId(null);
     }
   }
 
@@ -229,9 +151,7 @@ export function FixedBillsView() {
         method: "POST",
         body: JSON.stringify({ effectiveMonth: month }),
       });
-      invalidatePrefix("bills:");
-      invalidatePrefix("report:");
-      await loadAll(month);
+      billsChanged();
     } catch (err) {
       setErrorBanner(formatApiErrorMessage(err, locale, t.stopFailed));
     }
@@ -254,8 +174,8 @@ export function FixedBillsView() {
   const pendingOccs = data?.occurrences.filter((o) => o.status === "pending") ?? [];
   const completedOccs = data?.occurrences.filter((o) => o.status !== "pending") ?? [];
 
-  return (
-    <IslandShell displayName={me.ledger.displayName}>
+  const content = (
+    <>
       <div className="space-y-4">
         <IslandCard padding="md">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -364,8 +284,8 @@ export function FixedBillsView() {
                   <IslandButton
                     variant="leaf"
                     size="sm"
-                    disabled={busyId === occ.id}
-                    onClick={() => handlePay(occ)}
+                    disabled={busyIds.has(occ.id)}
+                    onClick={() => changeOccurrence(occ.id, "pay")}
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     <span>{t.markPaidBtn}</span>
@@ -374,8 +294,8 @@ export function FixedBillsView() {
                     type="button"
                     title={t.skipTitle}
                     aria-label={t.skipTitle}
-                    disabled={busyId === occ.id}
-                    onClick={() => handleSkip(occ, true)}
+                    disabled={busyIds.has(occ.id)}
+                    onClick={() => changeOccurrence(occ.id, "skip", true)}
                     className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark-muted hover:text-island-bark"
                   >
                     <SkipForward className="h-4 w-4" />
@@ -411,8 +331,8 @@ export function FixedBillsView() {
                     <IslandButton
                       variant="sand"
                       size="sm"
-                      disabled={busyId === occ.id}
-                      onClick={() => handleUnpay(occ)}
+                      disabled={busyIds.has(occ.id)}
+                      onClick={() => changeOccurrence(occ.id, "unpay")}
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                       <span>{t.undoBtn}</span>
@@ -421,8 +341,8 @@ export function FixedBillsView() {
                     <IslandButton
                       variant="sand"
                       size="sm"
-                      disabled={busyId === occ.id}
-                      onClick={() => handleSkip(occ, false)}
+                      disabled={busyIds.has(occ.id)}
+                      onClick={() => changeOccurrence(occ.id, "skip", false)}
                     >
                       <span>{t.reopenBtn}</span>
                     </IslandButton>
@@ -499,11 +419,10 @@ export function FixedBillsView() {
           setEditingBill(null);
         }}
         onSaved={() => {
-          invalidatePrefix("bills:");
-          invalidatePrefix("report:");
-          loadAll(month);
+          billsChanged();
         }}
       />
-    </IslandShell>
+    </>
   );
+  return embedded ? content : <IslandShell displayName={me.ledger.displayName}>{content}</IslandShell>;
 }

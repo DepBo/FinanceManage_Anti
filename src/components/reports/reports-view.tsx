@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
@@ -8,8 +8,7 @@ import { MoneyText } from "@/components/ui/money-text";
 import { CategoryPieChart } from "@/components/reports/category-pie-chart";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
-import { useIslandApp } from "@/components/providers/island-app-provider";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import {
   getCurrentMonth,
   getTodayDate,
@@ -28,15 +27,12 @@ import {
 import { formatVnd } from "@/lib/money";
 import type { MonthlyReport, WeeklyReport } from "@/lib/analytics";
 
-export function ReportsView() {
+export function ReportsView({ embedded = false, active = true }: { embedded?: boolean; active?: boolean } = {}) {
   const {
     me,
     loadingMe,
     revokedNotice,
     onAuthenticated,
-    clearSession,
-    getCached,
-    setCached,
     locale,
   } = useIslandApp();
 
@@ -46,46 +42,17 @@ export function ReportsView() {
   const [month, setMonth] = useState(getCurrentMonth());
   const [weekStart, setWeekStart] = useState(getWeekStartMonday(getTodayDate()));
 
-  const [monthly, setMonthly] = useState<MonthlyReport | null>(
-    () => getCached<MonthlyReport>(`report:monthly:${getCurrentMonth()}`) ?? null
-  );
-  const [weekly, setWeekly] = useState<WeeklyReport | null>(
-    () => getCached<WeeklyReport>(`report:weekly:${getWeekStartMonday(getTodayDate())}`) ?? null
-  );
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-
-  const loadData = useCallback(async () => {
-    setErrorBanner(null);
-    try {
-      if (tab === "monthly") {
-        const key = `report:monthly:${month}`;
-        const cached = getCached<MonthlyReport>(key);
-        if (cached) setMonthly(cached);
-        const res = await apiFetch<MonthlyReport>(`/api/v1/reports/monthly?month=${month}`);
-        setCached(key, res);
-        setMonthly(res);
-      } else {
-        const key = `report:weekly:${weekStart}`;
-        const cached = getCached<WeeklyReport>(key);
-        if (cached) setWeekly(cached);
-        const res = await apiFetch<WeeklyReport>(`/api/v1/reports/weekly?weekStart=${weekStart}`);
-        setCached(key, res);
-        setWeekly(res);
-      }
-    } catch (err) {
-      if (err instanceof ClientApiError && err.status === 401) {
-        clearSession(err.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
-      } else {
-        setErrorBanner(
-          formatApiErrorMessage(err, locale, getAppMessages(locale).reports.loadFailed)
-        );
-      }
-    }
-  }, [tab, month, weekStart, getCached, setCached, clearSession, locale]);
-
-  useEffect(() => {
-    if (me) loadData();
-  }, [me, loadData]);
+  const failed = (err: unknown) => setErrorBanner(formatApiErrorMessage(err, locale, t.loadFailed));
+  const monthData = useResource<MonthlyReport>("report:monthly:" + month, active && tab === "monthly", failed);
+  const weekData = useResource<WeeklyReport>("report:weekly:" + weekStart, active && tab === "weekly", failed);
+  const [lastMonth, rememberMonth] = useState(monthData);
+  const [lastWeek, rememberWeek] = useState(weekData);
+  useEffect(() => rememberMonth((last) => me ? monthData ?? last : undefined), [monthData, me]);
+  useEffect(() => rememberWeek((last) => me ? weekData ?? last : undefined), [weekData, me]);
+  useEffect(() => setErrorBanner(null), [tab, month, weekStart, active, monthData, weekData]);
+  const monthly = monthData ?? lastMonth;
+  const weekly = weekData ?? lastWeek;
 
   if (loadingMe) {
     return (
@@ -104,8 +71,8 @@ export function ReportsView() {
   const maxDailyExpense =
     weekly?.dailySeries.reduce((m, d) => Math.max(m, d.expense), 0) ?? 0;
 
-  return (
-    <IslandShell displayName={me.ledger.displayName}>
+  const content = (
+    <>
       <div className="space-y-4">
         <IslandCard padding="md">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -153,7 +120,7 @@ export function ReportsView() {
             </button>
             <span className="font-display text-lg font-extrabold text-island-bark">
               {tab === "monthly"
-                ? formatMonthLabel(month, locale)
+                ? formatMonthLabel(monthly?.month ?? month, locale)
                 : weekly
                   ? `${formatDateShort(weekly.weekStart, locale)} – ${formatDateShort(weekly.weekEnd, locale)}`
                   : weekStart}
@@ -293,7 +260,7 @@ export function ReportsView() {
 
             <IslandCard padding="md">
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">
-                {t.expenseStructure(formatMonthLabel(month, locale))}
+                {t.expenseStructure(formatMonthLabel(monthly.month, locale))}
               </h2>
               <CategoryPieChart items={monthly.expenseByCategory} />
             </IslandCard>
@@ -361,6 +328,7 @@ export function ReportsView() {
 
         <ExportBackupCard defaultMonth={month} />
       </div>
-    </IslandShell>
+    </>
   );
+  return embedded ? content : <IslandShell displayName={me.ledger.displayName}>{content}</IslandShell>;
 }

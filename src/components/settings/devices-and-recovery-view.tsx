@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Eye,
   EyeOff,
@@ -17,8 +17,8 @@ import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
-import { useIslandApp } from "@/components/providers/island-app-provider";
-import { apiFetch, ClientApiError } from "@/lib/client-api";
+import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
 import {
   formatApiErrorMessage,
   formatDateTimeLocale,
@@ -120,15 +120,14 @@ function LanguageFlagIcon({ locale }: { locale: Locale }) {
   );
 }
 
-export function DevicesAndRecoveryView() {
+export function DevicesAndRecoveryView({ embedded = false, active = true }: { embedded?: boolean; active?: boolean } = {}) {
   const {
     me,
     loadingMe,
     revokedNotice,
     onAuthenticated,
     clearSession,
-    getCached,
-    setCached,
+    invalidatePrefix,
     capaVisible,
     setCapaVisible,
     locale,
@@ -137,32 +136,13 @@ export function DevicesAndRecoveryView() {
 
   const t = getAppMessages(locale).settings;
 
-  const [devices, setDevices] = useState<DeviceItem[]>(
-    () => getCached<DeviceItem[]>("devices") ?? []
-  );
   const [busy, setBusy] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
-  const loadDevices = useCallback(async () => {
-    setErrorBanner(null);
-    try {
-      const res = await apiFetch<{ devices: DeviceItem[] }>("/api/v1/devices");
-      setCached("devices", res.devices);
-      setDevices(res.devices);
-    } catch (err) {
-      if (err instanceof ClientApiError && err.status === 401) {
-        clearSession(err.code === "SESSION_REVOKED" ? "__REVOKED__" : null);
-      } else {
-        setErrorBanner(
-          formatApiErrorMessage(err, locale, getAppMessages(locale).settings.loadDevicesFailed)
-        );
-      }
-    }
-  }, [setCached, clearSession, locale]);
-
-  useEffect(() => {
-    if (me) loadDevices();
-  }, [me, loadDevices]);
+  const devices = useResource<DeviceItem[]>("devices", active, (err) =>
+    setErrorBanner(formatApiErrorMessage(err, locale, t.loadDevicesFailed))
+  ) ?? [];
+  useEffect(() => setErrorBanner(null), [active]);
 
   async function handleRevokeDevice(dev: DeviceItem) {
     if (!window.confirm(t.revokeConfirm(dev.deviceName))) {
@@ -174,7 +154,7 @@ export function DevicesAndRecoveryView() {
       if (dev.isCurrent) {
         clearSession(null);
       } else {
-        await loadDevices();
+        invalidatePrefix("devices");
       }
     } catch (err) {
       setErrorBanner(formatApiErrorMessage(err, locale, t.revokeFailed));
@@ -188,7 +168,7 @@ export function DevicesAndRecoveryView() {
     setBusy(true);
     try {
       await apiFetch("/api/v1/devices/revoke-others", { method: "POST" });
-      await loadDevices();
+      invalidatePrefix("devices");
     } catch (err) {
       setErrorBanner(formatApiErrorMessage(err, locale, t.revokeOthersFailed));
     } finally {
@@ -250,8 +230,8 @@ export function DevicesAndRecoveryView() {
     { key: "en", label: t.languageEn },
   ];
 
-  return (
-    <IslandShell displayName={me.ledger.displayName}>
+  const content = (
+    <>
       <div className="space-y-4">
         {errorBanner ? (
           <IslandCard variant="honey" padding="sm">
@@ -439,6 +419,7 @@ export function DevicesAndRecoveryView() {
 
         <ExportBackupCard />
       </div>
-    </IslandShell>
+    </>
   );
+  return embedded ? content : <IslandShell displayName={me.ledger.displayName}>{content}</IslandShell>;
 }

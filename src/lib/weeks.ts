@@ -68,6 +68,42 @@ export function computeWeekTotals(
   };
 }
 
+export function normalizeWeekDashboard(data: {
+  weekStart: string;
+  weekEnd: string;
+  openingAmount: string | number;
+  openingNote?: string | null;
+  hasOpeningBudget: boolean;
+  suggestedCarryOver?: string | number | null;
+  transactions: Array<Omit<WeekTransactionItem, "amount"> & { amount: string | number }>;
+  categories: unknown[];
+}) {
+  const rawTxs = data.transactions ?? [];
+  const transactions: WeekTransactionItem[] = rawTxs.map((t) => ({
+    ...t,
+    amount: parseSafeVnd(t.amount),
+  }));
+
+  const totals = computeWeekTotals(data.openingAmount, transactions);
+
+  return {
+    weekStart: data.weekStart,
+    weekEnd: data.weekEnd,
+    openingAmount: totals.openingAmount,
+    openingNote: data.openingNote ?? null,
+    hasOpeningBudget: Boolean(data.hasOpeningBudget),
+    suggestedCarryOver:
+      data.suggestedCarryOver !== null && data.suggestedCarryOver !== undefined
+        ? parseSafeVnd(data.suggestedCarryOver)
+        : null,
+    totalIncome: totals.totalIncome,
+    totalExpense: totals.totalExpense,
+    currentBalance: totals.currentBalance,
+    transactions,
+    categories: data.categories ?? [],
+  };
+}
+
 async function computeRawWeekEndingBalance(
   ledgerId: string,
   weekStart: string

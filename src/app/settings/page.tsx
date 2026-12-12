@@ -1,5 +1,5 @@
-import { DevicesAndRecoveryView } from "@/components/settings/devices-and-recovery-view";
+import { IslandWorkspace } from "@/components/workspace/island-workspace";
 
 export default function SettingsPage() {
-  return <DevicesAndRecoveryView />;
+  return <IslandWorkspace initialTab="settings" />;
 }

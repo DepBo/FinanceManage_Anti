@@ -16,31 +16,6 @@ interface WeeklyBeanstalkChartProps {
   locale: Locale;
 }
 
-const PALETTE = {
-  thu: {
-    gradA: "#7FD15B",
-    gradB: "#4A9C3E",
-    gradC: "#2C6B28",
-    strand: "#69C24B",
-    strandDark: "#235920",
-    leafA: "#7ED259",
-    vein: "#A9E886",
-    ink: "#214A1E",
-  },
-  chi: {
-    gradA: "#FDE078",
-    gradB: "#E7A625",
-    gradC: "#B46F0A",
-    strand: "#F5C445",
-    strandDark: "#8F5606",
-    leafA: "#FCD96B",
-    vein: "#FFF2B8",
-    ink: "#6B4108",
-  },
-} as const;
-
-type SeriesKind = keyof typeof PALETTE;
-
 function formatCompactMoney(n: number): string {
   if (n <= 0) return "0";
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}tr`;
@@ -52,201 +27,380 @@ function niceAxisMax(rawMax: number): number {
   if (rawMax <= 0) return 100_000;
   const magnitude = Math.pow(10, Math.floor(Math.log10(rawMax)));
   const normalized = rawMax / magnitude;
-  const step = normalized <= 1.2 ? 1.2 : normalized <= 1.5 ? 1.5 : normalized <= 2 ? 2 : normalized <= 3 ? 3 : normalized <= 5 ? 5 : normalized <= 8 ? 8 : 10;
+  const step =
+    normalized <= 1.2
+      ? 1.2
+      : normalized <= 1.5
+        ? 1.5
+        : normalized <= 2
+          ? 2
+          : normalized <= 3
+            ? 3
+            : normalized <= 5
+              ? 5
+              : normalized <= 8
+                ? 8
+                : 10;
   return Math.ceil((step * magnitude) / 1000) * 1000;
 }
 
-interface BeanstalkProps {
+function LanceLeaf({
+  len,
+  wid,
+  fill,
+  veinColor,
+  stroke,
+  sw,
+  curlAmt = 0,
+}: {
+  len: number;
+  wid: number;
+  fill: string;
+  veinColor: string;
+  stroke: string;
+  sw: number;
+  curlAmt?: number;
+}) {
+  if (!curlAmt) {
+    const d = `M 0 0 C ${(len * 0.22).toFixed(2)} ${(-wid).toFixed(2)}, ${(len * 0.66).toFixed(2)} ${(-wid * 0.62).toFixed(2)}, ${len.toFixed(2)} 0 C ${(len * 0.66).toFixed(2)} ${(wid * 0.62).toFixed(2)}, ${(len * 0.22).toFixed(2)} ${wid.toFixed(2)}, 0 0 Z`;
+    return (
+      <>
+        <path d={d} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />
+        <line
+          x1={0.8}
+          y1={0}
+          x2={Number((len * 0.82).toFixed(2))}
+          y2={0}
+          stroke={veinColor}
+          strokeWidth={0.55}
+          strokeLinecap="round"
+          opacity={0.8}
+        />
+      </>
+    );
+  }
+  const c = curlAmt;
+  const d = `M 0 0 C ${(len * 0.28).toFixed(2)} ${(-wid * 0.8).toFixed(2)}, ${(len * 0.72).toFixed(2)} ${(c * 0.32 - wid * 0.38).toFixed(2)}, ${len.toFixed(2)} ${c.toFixed(2)} C ${(len * 0.7).toFixed(2)} ${(c * 0.58 + wid * 0.55).toFixed(2)}, ${(len * 0.26).toFixed(2)} ${(wid * 0.75).toFixed(2)}, 0 0 Z`;
+  const veinD = `M 0.7 0 Q ${(len * 0.55).toFixed(2)} ${(c * 0.22).toFixed(2)}, ${(len * 0.84).toFixed(2)} ${(c * 0.78).toFixed(2)}`;
+  return (
+    <>
+      <path d={d} fill={fill} stroke={stroke} strokeWidth={sw} strokeLinejoin="round" />
+      <path d={veinD} fill="none" stroke={veinColor} strokeWidth={0.5} strokeLinecap="round" opacity={0.7} />
+    </>
+  );
+}
+
+function TwigLeafFan({
+  nx,
+  ny,
+  dir,
+  scale,
+  wilted,
+}: {
+  nx: number;
+  ny: number;
+  dir: number;
+  scale: number;
+  wilted: boolean;
+}) {
+  const stroke = wilted ? "#573B0F" : "#16451F";
+  const sw = 0.8;
+
+  if (!wilted) {
+    const tx = nx + dir * 4.4 * scale;
+    const ty = ny - 4.0 * scale;
+    const twigD = `M ${nx.toFixed(2)} ${ny.toFixed(2)} Q ${(nx + dir * 2.1 * scale).toFixed(2)} ${(ny - 2.3 * scale).toFixed(2)}, ${tx.toFixed(2)} ${ty.toFixed(2)}`;
+    const angles = dir > 0 ? [-48, -17, 13] : [-132, -163, 167];
+    const lens = [11.2, 13.4, 9.8];
+    const fills = ["#65C866", "#45A84C", "#7FD87A"];
+    return (
+      <g>
+        <path d={twigD} fill="none" stroke={stroke} strokeWidth={0.95 * scale} strokeLinecap="round" />
+        {angles.map((ang, idx) => (
+          <g key={idx} transform={`translate(${tx.toFixed(2)},${ty.toFixed(2)}) rotate(${ang})`}>
+            <LanceLeaf
+              len={lens[idx] * scale}
+              wid={1.52 * scale}
+              fill={fills[idx]}
+              veinColor="#BFF5BA"
+              stroke={stroke}
+              sw={sw}
+            />
+          </g>
+        ))}
+      </g>
+    );
+  }
+
+  const tx = nx + dir * 3.8 * scale;
+  const ty = ny + 3.0 * scale;
+  const twigD = `M ${nx.toFixed(2)} ${ny.toFixed(2)} Q ${(nx + dir * 2.6 * scale).toFixed(2)} ${(ny + 0.2 * scale).toFixed(2)}, ${tx.toFixed(2)} ${ty.toFixed(2)}`;
+  const angles = dir > 0 ? [58, 80, 104] : [122, 100, 76];
+  const lens = [10.4, 12.4, 9.0];
+  const fills = ["#C79A44", "#AD7E2B", "#D8B15E"];
+  return (
+    <g>
+      <path d={twigD} fill="none" stroke={stroke} strokeWidth={0.9 * scale} strokeLinecap="round" />
+      {angles.map((ang, idx) => (
+        <g key={idx} transform={`translate(${tx.toFixed(2)},${ty.toFixed(2)}) rotate(${ang})`}>
+          <LanceLeaf
+            len={lens[idx] * scale}
+            wid={1.32 * scale}
+            fill={fills[idx]}
+            veinColor="#8A611B"
+            stroke={stroke}
+            sw={sw}
+            curlAmt={(dir > 0 ? 1.9 : -1.9) * scale}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function BambooPlant({
+  cx,
+  baseY,
+  h,
+  kind,
+  hasBoth,
+  gradId,
+}: {
   cx: number;
   baseY: number;
   h: number;
-  kind: SeriesKind;
+  kind: "chi" | "thu";
+  hasBoth: boolean;
   gradId: string;
-}
-
-function Beanstalk({ cx, baseY, h, kind, gradId }: BeanstalkProps) {
-  const c = PALETTE[kind];
+}) {
+  const wilted = kind === "chi";
+  const stroke = wilted ? "#573B0F" : "#16451F";
+  const sw = 1.05;
+  const preferDir = hasBoth ? (wilted ? -1 : 1) : wilted ? -1 : 0;
+  const droopDir = preferDir !== 0 ? preferDir : -1;
 
   const geom = useMemo(() => {
-    const N = Math.max(8, Math.round(h / 5));
-    // Reduced curve amplitude (Variant C geometry) paired with Variant B hand-drawn ink styling
-    const amp = Math.min(3.2, h * 0.055);
-    const waves = Math.max(0.75, h / 42);
-    const pts: { x: number; y: number; t: number; halfW: number }[] = [];
+    const baseHW = 3.55;
+    const tipHW = 2.05;
+    const segCount = Math.max(1, Math.round(h / 18.5));
+    const segH = h / segCount;
 
-    for (let i = 0; i <= N; i++) {
-      const t = i / N;
-      const y = baseY - t * h;
-      const x = cx + Math.sin(t * Math.PI * 2 * waves) * amp * (1 - t * 0.25);
-      const rootFlare = Math.pow(1 - t, 3) * 3.8;
-      const halfW = 1.25 + (1 - t) * 3.4 + rootFlare;
-      pts.push({ x, y, t, halfW });
-    }
+    const xAt = (t: number) => {
+      if (wilted) {
+        return cx + droopDir * Math.pow(t, 2.0) * Math.min(5.2, h * 0.058);
+      }
+      return cx + (preferDir || 1) * Math.sin(t * Math.PI * 0.9) * Math.min(1.1, h * 0.012);
+    };
+    const hwAt = (t: number) => baseHW + (tipHW - baseHW) * Math.pow(t, 0.82);
 
-    const leftPts: string[] = [];
-    const rightPts: string[] = [];
-    const wrapPts: string[] = [];
-
-    for (let i = 0; i <= N; i++) {
-      const p = pts[i];
-      leftPts.push(`${(p.x - p.halfW).toFixed(1)},${p.y.toFixed(1)}`);
-      rightPts.unshift(`${(p.x + p.halfW).toFixed(1)},${p.y.toFixed(1)}`);
-      const wx = p.x + Math.cos(p.t * Math.PI * 2 * waves * 1.55) * (p.halfW * 0.78);
-      wrapPts.push(`${wx.toFixed(1)},${p.y.toFixed(1)}`);
-    }
-
-    const trunkPath = `M ${leftPts[0]} L ${leftPts.slice(1).join(" L ")} L ${rightPts.join(" L ")} Z`;
-    const wrapPath = `M ${wrapPts[0]} L ${wrapPts.slice(1).join(" L ")}`;
-
-    const leafSpacing = 19;
-    const leafCount = h < 18 ? 0 : Math.max(1, Math.floor((h - 10) / leafSpacing));
-    const nodes: {
-      x: number;
-      y: number;
-      dir: number;
-      leafScale: number;
-      tx: number;
-      ty: number;
-      tDir: number;
+    const segments: {
+      d: string;
+      x0: number;
+      y0: number;
+      x1: number;
+      y1: number;
+      xm: number;
+      hw0: number;
+      hw1: number;
     }[] = [];
 
-    for (let k = 1; k <= leafCount; k++) {
-      const frac = k / (leafCount + 0.65);
-      const idx = Math.min(N - 1, Math.max(1, Math.round(frac * N)));
-      const p = pts[idx];
-      const dir = k % 2 === 0 ? 1 : -1;
-      const leafScale = 0.74 * (1 - frac * 0.25);
-      nodes.push({
-        x: p.x + dir * (p.halfW * 0.7),
-        y: p.y,
-        dir,
-        leafScale,
-        tx: p.x - dir * (p.halfW * 0.65),
-        ty: p.y - 2,
-        tDir: -dir,
-      });
+    for (let s = 0; s < segCount; s++) {
+      const t0 = s / segCount;
+      const t1 = (s + 1) / segCount;
+      const y0 = baseY - s * segH;
+      const y1 = baseY - (s + 1) * segH;
+      const x0 = xAt(t0);
+      const x1 = xAt(t1);
+      const xm = (x0 + x1) / 2;
+      const ym = (y0 + y1) / 2;
+      const hw0 = hwAt(t0);
+      const hw1 = hwAt(t1);
+      const flare0 = s === 0 ? 0.55 : 0.34;
+      const flare1 = 0.34;
+      const waist = (hw0 + hw1) / 2 - 0.32;
+
+      const d = `M ${(x0 - hw0 - flare0).toFixed(2)} ${y0.toFixed(2)} Q ${(xm - waist).toFixed(2)} ${ym.toFixed(2)}, ${(x1 - hw1 - flare1).toFixed(2)} ${y1.toFixed(2)} L ${(x1 + hw1 + flare1).toFixed(2)} ${y1.toFixed(2)} Q ${(xm + waist).toFixed(2)} ${ym.toFixed(2)}, ${(x0 + hw0 + flare0).toFixed(2)} ${y0.toFixed(2)} Z`;
+      segments.push({ d, x0, y0, x1, y1, xm, hw0, hw1 });
     }
 
-    return { trunkPath, wrapPath, nodes, tip: pts[N] };
-  }, [cx, baseY, h]);
+    const joints: {
+      nx: number;
+      ny: number;
+      collarHW: number;
+      twigDir: number | null;
+      leafSc: number;
+    }[] = [];
 
-  const moundPath = `M ${cx - 9.5} ${baseY + 1} Q ${cx - 4} ${baseY - 2.2}, ${cx} ${baseY - 1.5} Q ${cx + 5} ${baseY - 2.2}, ${cx + 9.5} ${baseY + 1} Q ${cx + 4} ${baseY + 2.8}, ${cx} ${baseY + 2.4} Q ${cx - 5} ${baseY + 2.8}, ${cx - 9.5} ${baseY + 1} Z`;
+    for (let s = 1; s < segCount; s++) {
+      const t = s / segCount;
+      const ny = baseY - s * segH;
+      const nx = xAt(t);
+      const collarHW = hwAt(t) + 0.92;
+      const isUpperNode = s >= Math.max(1, segCount - 4);
+      let twigDir: number | null = null;
+      if (isUpperNode && (s % 2 === 1 || s === segCount - 1 || segCount <= 2)) {
+        twigDir = preferDir !== 0 && s < segCount - 1 ? preferDir : s % 2 === 1 ? 1 : -1;
+      }
+      joints.push({ nx, ny, collarHW, twigDir, leafSc: 0.68 + 0.14 * t });
+    }
+
+    return {
+      segH,
+      segments,
+      joints,
+      topX: xAt(1),
+      topY: baseY - h,
+      topHW: hwAt(1),
+    };
+  }, [cx, baseY, h, wilted, droopDir, preferDir]);
+
+  const moundD = `M ${(cx - 6).toFixed(1)} ${(baseY + 0.9).toFixed(1)} Q ${cx.toFixed(1)} ${(baseY - 1.9).toFixed(1)}, ${(cx + 6).toFixed(1)} ${(baseY + 0.9).toFixed(1)} Q ${cx.toFixed(1)} ${(baseY + 2.3).toFixed(1)}, ${(cx - 6).toFixed(1)} ${(baseY + 0.9).toFixed(1)} Z`;
+
+  const spireH = Math.min(6.5, Math.max(3.8, h * 0.07));
+  const hookX = geom.topX + droopDir * 6.2;
+  const hookY = geom.topY + 5.2;
+  const hookD = `M ${(geom.topX - geom.topHW * 0.55).toFixed(2)} ${geom.topY.toFixed(2)} Q ${(geom.topX + droopDir * 2.8).toFixed(2)} ${(geom.topY - 2.6).toFixed(2)}, ${hookX.toFixed(2)} ${hookY.toFixed(2)} Q ${(geom.topX + droopDir * 2.0).toFixed(2)} ${(geom.topY - 0.2).toFixed(2)}, ${(geom.topX + geom.topHW * 0.55).toFixed(2)} ${geom.topY.toFixed(2)} Z`;
 
   return (
     <g>
-      {/* Hand-drawn earthy root mound */}
-      <path d={moundPath} fill="#8C6D4F" stroke={c.ink} strokeWidth={1.1} />
+      {/* Root mound */}
+      <path d={moundD} fill={wilted ? "#A68B5B" : "#659E52"} stroke={stroke} strokeWidth={0.85} />
 
-      {/* Main tapered beanstalk trunk */}
-      <path
-        d={geom.trunkPath}
-        fill={`url(#${gradId})`}
-        stroke={c.ink}
-        strokeWidth={1.45}
-        strokeLinejoin="round"
-      />
-
-      {/* Secondary twisted vine wrapping around trunk */}
-      <path
-        d={geom.wrapPath}
-        fill="none"
-        stroke={c.ink}
-        strokeWidth={3.1}
-        strokeLinecap="round"
-        opacity={0.55}
-      />
-      <path
-        d={geom.wrapPath}
-        fill="none"
-        stroke={c.strand}
-        strokeWidth={1.65}
-        strokeLinecap="round"
-      />
-
-      {/* Leaves & spiral tendrils */}
-      {geom.nodes.map((n, idx) => (
+      {/* Bamboo internodes */}
+      {geom.segments.map((seg, idx) => (
         <g key={idx}>
-          <g
-            transform={`translate(${n.x.toFixed(1)},${n.y.toFixed(1)}) rotate(${n.dir > 0 ? -24 : 24}) scale(${(n.dir > 0 ? n.leafScale : -n.leafScale).toFixed(2)},${n.leafScale.toFixed(2)})`}
-          >
-            <path
-              d="M 0 0 C 3 -4.5, 9.5 -4.2, 13.5 -0.2 C 9.5 4.2, 3.2 4.5, 0 0 Z"
-              fill={c.leafA}
-              stroke={c.ink}
-              strokeWidth={1.25}
-              strokeLinejoin="round"
-            />
-            <path
-              d="M 0.5 0 C 4 -0.4, 8 -0.3, 11.8 -0.2"
-              fill="none"
-              stroke={c.vein}
-              strokeWidth={0.9}
+          <path
+            d={seg.d}
+            fill={`url(#${gradId})`}
+            stroke={stroke}
+            strokeWidth={sw}
+            strokeLinejoin="round"
+          />
+          {!wilted && geom.segH >= 7 ? (
+            <line
+              x1={seg.x0 - seg.hw0 * 0.38}
+              y1={seg.y0 - 1.8}
+              x2={seg.x1 - seg.hw1 * 0.38}
+              y2={seg.y1 + 2.0}
+              stroke="#D4F9CE"
+              strokeWidth={1.05}
               strokeLinecap="round"
-              opacity={0.85}
+              opacity={0.72}
             />
-          </g>
-          <g
-            transform={`translate(${n.tx.toFixed(1)},${n.ty.toFixed(1)}) scale(${(n.tDir > 0 ? 0.68 : -0.68).toFixed(2)},0.68)`}
-          >
-            <path
-              d="M 0 0 C 4 -4, 9 -5, 10 -1.5 C 11 1.5, 7.5 3.5, 6 1.5 C 4.8 0, 6.8 -1.8, 8.2 -0.6"
-              fill="none"
-              stroke={c.ink}
-              strokeWidth={1.45}
+          ) : wilted && geom.segH >= 11 ? (
+            <line
+              x1={seg.xm + 0.4}
+              y1={seg.y0 - 2.2}
+              x2={seg.x1 + 0.3}
+              y2={seg.y1 + 3.0}
+              stroke="#7A561A"
+              strokeWidth={0.65}
               strokeLinecap="round"
+              opacity={0.5}
             />
-          </g>
+          ) : null}
         </g>
       ))}
 
-      {/* Top 2-leaf magic sprout crown */}
-      <g
-        transform={`translate(${(geom.tip.x - 0.5).toFixed(1)},${(geom.tip.y + 0.5).toFixed(1)}) rotate(24) scale(-0.66,0.66)`}
-      >
-        <path
-          d="M 0 0 C 3 -4.5, 9.5 -4.2, 13.5 -0.2 C 9.5 4.2, 3.2 4.5, 0 0 Z"
-          fill={c.leafA}
-          stroke={c.ink}
-          strokeWidth={1.25}
-          strokeLinejoin="round"
-        />
-        <path
-          d="M 0.5 0 C 4 -0.4, 8 -0.3, 11.8 -0.2"
-          fill="none"
-          stroke={c.vein}
-          strokeWidth={0.9}
-          strokeLinecap="round"
-          opacity={0.85}
-        />
-      </g>
-      <g
-        transform={`translate(${(geom.tip.x + 0.5).toFixed(1)},${(geom.tip.y + 0.5).toFixed(1)}) rotate(-24) scale(0.61,0.61)`}
-      >
-        <path
-          d="M 0 0 C 3 -4.5, 9.5 -4.2, 13.5 -0.2 C 9.5 4.2, 3.2 4.5, 0 0 Z"
-          fill={c.leafA}
-          stroke={c.ink}
-          strokeWidth={1.25}
-          strokeLinejoin="round"
-        />
-        <path
-          d="M 0.5 0 C 4 -0.4, 8 -0.3, 11.8 -0.2"
-          fill="none"
-          stroke={c.vein}
-          strokeWidth={0.9}
-          strokeLinecap="round"
-          opacity={0.85}
-        />
-      </g>
-      {h >= 22 ? (
-        <g transform={`translate(${(geom.tip.x + 1).toFixed(1)},${(geom.tip.y + 2).toFixed(1)}) scale(0.48,0.48)`}>
-          <path
-            d="M 0 0 C 4 -4, 9 -5, 10 -1.5 C 11 1.5, 7.5 3.5, 6 1.5 C 4.8 0, 6.8 -1.8, 8.2 -0.6"
-            fill="none"
-            stroke={c.ink}
-            strokeWidth={1.45}
-            strokeLinecap="round"
+      {/* Double-collar bamboo joints + side twigs */}
+      {geom.joints.map((j, idx) => (
+        <g key={idx}>
+          <rect
+            x={j.nx - j.collarHW}
+            y={j.ny - 1.15}
+            width={j.collarHW * 2}
+            height={2.3}
+            rx={1.15}
+            fill={wilted ? "#DFBE74" : "#A4EA9E"}
+            stroke={stroke}
+            strokeWidth={sw * 0.88}
           />
+          <line
+            x1={j.nx - j.collarHW + 0.5}
+            y1={j.ny}
+            x2={j.nx + j.collarHW - 0.5}
+            y2={j.ny}
+            stroke={stroke}
+            strokeWidth={0.65}
+            opacity={0.75}
+          />
+          {j.twigDir !== null ? (
+            <TwigLeafFan
+              nx={j.nx + j.twigDir * (j.collarHW * 0.82)}
+              ny={j.ny}
+              dir={j.twigDir}
+              scale={j.leafSc}
+              wilted={wilted}
+            />
+          ) : null}
+        </g>
+      ))}
+
+      {/* Top Crown */}
+      {!wilted ? (
+        <g>
+          <rect
+            x={geom.topX - (geom.topHW + 0.75)}
+            y={geom.topY - 0.4}
+            width={(geom.topHW + 0.75) * 2}
+            height={2.0}
+            rx={1}
+            fill="#A4EA9E"
+            stroke={stroke}
+            strokeWidth={sw * 0.85}
+          />
+          <path
+            d={`M ${(geom.topX - geom.topHW * 0.65).toFixed(2)} ${(geom.topY - 0.2).toFixed(2)} L ${geom.topX.toFixed(2)} ${(geom.topY - spireH).toFixed(2)} L ${(geom.topX + geom.topHW * 0.65).toFixed(2)} ${(geom.topY - 0.2).toFixed(2)} Z`}
+            fill="#77D872"
+            stroke={stroke}
+            strokeWidth={sw * 0.85}
+            strokeLinejoin="round"
+          />
+          <g transform={`translate(${geom.topX.toFixed(2)},${(geom.topY - 0.5).toFixed(2)}) rotate(-56)`}>
+            <LanceLeaf len={11.8} wid={1.45} fill="#57C059" veinColor="#C5F7C0" stroke={stroke} sw={sw * 0.8} />
+          </g>
+          <g transform={`translate(${geom.topX.toFixed(2)},${(geom.topY - 0.5).toFixed(2)}) rotate(-124)`}>
+            <LanceLeaf len={11.0} wid={1.45} fill="#73D370" veinColor="#C5F7C0" stroke={stroke} sw={sw * 0.8} />
+          </g>
+          {h >= 24 ? (
+            <g transform={`translate(${geom.topX.toFixed(2)},${(geom.topY - 0.5).toFixed(2)}) rotate(-24)`}>
+              <LanceLeaf len={9.6} wid={1.45} fill="#43A448" veinColor="#C5F7C0" stroke={stroke} sw={sw * 0.8} />
+            </g>
+          ) : null}
+        </g>
+      ) : (
+        <g>
+          <rect
+            x={geom.topX - (geom.topHW + 0.72)}
+            y={geom.topY - 0.3}
+            width={(geom.topHW + 0.72) * 2}
+            height={2.0}
+            rx={1}
+            fill="#DFBE74"
+            stroke={stroke}
+            strokeWidth={sw * 0.85}
+          />
+          <path d={hookD} fill="#C99B42" stroke={stroke} strokeWidth={sw * 0.82} strokeLinejoin="round" />
+          <g transform={`translate(${hookX.toFixed(2)},${hookY.toFixed(2)}) rotate(${droopDir > 0 ? 74 : 106})`}>
+            <LanceLeaf len={10.6} wid={1.32} fill="#C89A42" veinColor="#875F1A" stroke={stroke} sw={sw * 0.78} curlAmt={droopDir * 1.8} />
+          </g>
+          <g transform={`translate(${geom.topX.toFixed(2)},${(geom.topY + 0.6).toFixed(2)}) rotate(${droopDir > 0 ? 112 : 68})`}>
+            <LanceLeaf len={10.0} wid={1.28} fill="#B3832C" veinColor="#7D5616" stroke={stroke} sw={sw * 0.78} curlAmt={-droopDir * 1.6} />
+          </g>
+          {h >= 22 ? (
+            <g transform={`translate(${geom.topX.toFixed(2)},${(geom.topY + 0.8).toFixed(2)}) rotate(${droopDir > 0 ? 52 : 128})`}>
+              <LanceLeaf len={8.8} wid={1.18} fill="#D8B05B" veinColor="#875F1A" stroke={stroke} sw={sw * 0.78} curlAmt={droopDir * 1.5} />
+            </g>
+          ) : null}
+        </g>
+      )}
+
+      {/* Fallen dry bamboo leaf at base of wilted Chi */}
+      {wilted && h >= 24 ? (
+        <g
+          transform={`translate(${(cx + (hasBoth ? -3.5 : 4.2)).toFixed(1)},${(baseY + 0.8).toFixed(1)}) rotate(${hasBoth ? 168 : 11})`}
+        >
+          <LanceLeaf len={7.8} wid={1.05} fill="#C89A42" veinColor="#875F1A" stroke={stroke} sw={0.6} />
         </g>
       ) : null}
     </g>
@@ -255,8 +409,8 @@ function Beanstalk({ cx, baseY, h, kind, gradId }: BeanstalkProps) {
 
 export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkChartProps) {
   const uid = useId().replace(/:/g, "");
-  const gradThu = `bs_thu_${uid}`;
-  const gradChi = `bs_chi_${uid}`;
+  const gradThu = `bam_fresh_${uid}`;
+  const gradChi = `bam_dry_${uid}`;
 
   const firstActiveIdx = useMemo(() => {
     const idx = dailySeries.findIndex((d) => d.expense > 0 || d.income > 0);
@@ -271,10 +425,10 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
   }, [seriesKey, firstActiveIdx]);
 
   const W = 380;
-  const H = 186;
+  const H = 190;
   const padL = 38;
   const padR = 10;
-  const padT = 22;
+  const padT = 24;
   const padB = 30;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
@@ -296,11 +450,11 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs font-extrabold text-island-bark-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#E7A625] ring-1 ring-[#6B4108]/50" />
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#C49A45] ring-1 ring-[#6E4E15]/60" />
           {locale === "vi" ? "Chi" : "Expense"}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#4A9C3E] ring-1 ring-[#214A1E]/50" />
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#4BA858] ring-1 ring-[#1D5728]/60" />
           {locale === "vi" ? "Thu" : "Income"}
         </span>
         {avgExpense > 0 ? (
@@ -314,34 +468,34 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
         viewBox={`0 0 ${W} ${H}`}
         className="block w-full select-none overflow-visible"
         role="img"
-        aria-label={locale === "vi" ? "Biểu đồ cây đậu thần thu chi 7 ngày" : "7-day beanstalk cashflow chart"}
+        aria-label={locale === "vi" ? "Biểu đồ cây trúc thu chi 7 ngày" : "7-day bamboo cashflow chart"}
       >
         <defs>
           <linearGradient id={gradThu} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor={PALETTE.thu.gradA} />
-            <stop offset="52%" stopColor={PALETTE.thu.gradB} />
-            <stop offset="100%" stopColor={PALETTE.thu.gradC} />
+            <stop offset="0%" stopColor="#96E485" />
+            <stop offset="42%" stopColor="#4FB058" />
+            <stop offset="100%" stopColor="#276C32" />
           </linearGradient>
           <linearGradient id={gradChi} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor={PALETTE.chi.gradA} />
-            <stop offset="52%" stopColor={PALETTE.chi.gradB} />
-            <stop offset="100%" stopColor={PALETTE.chi.gradC} />
+            <stop offset="0%" stopColor="#E7CA7E" />
+            <stop offset="48%" stopColor="#BE923E" />
+            <stop offset="100%" stopColor="#7D581A" />
           </linearGradient>
         </defs>
 
-        {/* Layer 1: Selected column highlight (behind gridlines & dashed avg line) */}
+        {/* Layer 1: Selected column highlight (behind dashed lines) */}
         {dailySeries[selectedIdx] ? (
           <rect
             x={padL + colW * selectedIdx + 2}
-            y={padT - 8}
+            y={padT - 10}
             width={colW - 4}
-            height={plotH + 12}
+            height={plotH + 14}
             rx={12}
             fill="var(--island-honey-soft)"
           />
         ) : null}
 
-        {/* Layer 2: Gridlines & Average daily expense dashed line (above highlight) */}
+        {/* Layer 2: Gridlines & coral dashed avg line (above highlight) */}
         {[0, axisMax / 2, axisMax].map((tick, idx) => {
           const y = yOf(tick);
           return (
@@ -384,31 +538,33 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
           />
         ) : null}
 
-        {/* Layer 3: Beanstalks, compact Day Labels & Hit Targets */}
+        {/* Layer 3: Bamboo plants, compact Day Labels & Hit Targets */}
         {dailySeries.map((day, idx) => {
           const cx = padL + colW * idx + colW / 2;
           const isSelected = idx === selectedIdx;
           const hasBoth = day.expense > 0 && day.income > 0;
-          const offset = hasBoth ? 10 : 0;
+          const offset = hasBoth ? 9.5 : 0;
           const dayLabel = translateWeekdayShort(day.label, locale);
 
           return (
             <g key={day.date}>
               {day.expense > 0 ? (
-                <Beanstalk
+                <BambooPlant
                   cx={cx - offset}
                   baseY={baseY}
-                  h={Math.max(14, plotH * (day.expense / axisMax))}
+                  h={Math.max(15, plotH * (day.expense / axisMax))}
                   kind="chi"
+                  hasBoth={hasBoth}
                   gradId={gradChi}
                 />
               ) : null}
               {day.income > 0 ? (
-                <Beanstalk
+                <BambooPlant
                   cx={cx + offset}
                   baseY={baseY}
-                  h={Math.max(14, plotH * (day.income / axisMax))}
+                  h={Math.max(15, plotH * (day.income / axisMax))}
                   kind="thu"
+                  hasBoth={hasBoth}
                   gradId={gradThu}
                 />
               ) : null}

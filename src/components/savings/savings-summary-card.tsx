@@ -47,11 +47,9 @@ export function SavingsSummaryCard({
 
   const allGoals = summary?.goals ?? [];
   const activeGoals = allGoals.filter((g) => g.status === "active");
-  // Prioritize targeted custom goals first (matching the demo card), fallback to default piggy bank
+  // Show all active custom goals (scrollable when > 3), fallback to default piggy bank
   const targetedGoals = activeGoals.filter((g) => !g.isDefault);
-  const previewGoals = (
-    targetedGoals.length > 0 ? targetedGoals : activeGoals
-  ).slice(0, 3);
+  const previewGoals = targetedGoals.length > 0 ? targetedGoals : activeGoals;
 
   function handleTransferCompleted(tx: WeekTransactionItem, next: SavingsGoalsSummary) {
     setCached("savingsGoals", next);
@@ -133,7 +131,13 @@ export function SavingsSummaryCard({
           </p>
         ) : null}
 
-        <div className="mt-3.5 space-y-3">
+        <div
+          className={`mt-3.5 space-y-3 ${
+            previewGoals.length > 3
+              ? "max-h-[316px] overflow-y-auto pr-1.5 [scrollbar-width:thin]"
+              : ""
+          }`}
+        >
           {previewGoals.map((goal) => {
             const label = goal.isDefault ? s.defaultGoalTitle : goal.title;
             const pct = goal.progressPercent;

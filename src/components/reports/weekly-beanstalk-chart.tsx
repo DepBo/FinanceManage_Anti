@@ -304,9 +304,8 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
           {locale === "vi" ? "Thu" : "Income"}
         </span>
         {avgExpense > 0 ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-island-coral-soft px-2 py-0.5 text-[11px] font-extrabold text-island-coral">
-            <span className="inline-block w-3 border-t-2 border-dashed border-island-coral" />
-            {locale === "vi" ? "TB" : "Avg"} {formatCompactMoney(avgExpense)}
+          <span className="inline-flex items-center rounded-full bg-island-coral-soft px-2.5 py-0.5 text-[11px] font-extrabold text-island-coral">
+            {locale === "vi" ? "TB/ngày:" : "Daily avg:"} {formatCompactMoney(avgExpense)}
           </span>
         ) : null}
       </div>

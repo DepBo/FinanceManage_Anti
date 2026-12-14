@@ -5,10 +5,12 @@ import { ArrowRight, Check, LogOut, Moon, ShieldCheck, Sun } from "lucide-react"
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
+import { WeekStartDayPicker } from "@/components/profile/week-start-day-picker";
 import {
   useIslandApp,
   type SessionInfo,
 } from "@/components/providers/island-app-provider";
+import { DEFAULT_WEEK_START_DAY, type WeekStartDay } from "@/lib/dates";
 import {
   CAPA_WRITING_DELAYS,
   CAPA_WRITING_IDLE_DEBOUNCE_MS,
@@ -256,12 +258,22 @@ function ChibiFlagIcon({ locale }: { locale: Locale }) {
 }
 
 export function LedgerOnboardingScreen() {
-  const { locale, setLocale, theme, toggleTheme, updateSession, clearSession } =
-    useIslandApp();
+  const {
+    me,
+    locale,
+    setLocale,
+    theme,
+    toggleTheme,
+    applyProfileUpdate,
+    clearSession,
+  } = useIslandApp();
   const t = getAppMessages(locale);
 
   // Always start blank for both Email and Google first-time users
   const [displayName, setDisplayName] = useState("");
+  const [weekStartDay, setWeekStartDay] = useState<WeekStartDay>(
+    me?.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY
+  );
   const [coverId, setCoverId] = useState<CoverPaletteId>("forest");
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -387,11 +399,15 @@ export function LedgerOnboardingScreen() {
 
     setSubmitting(true);
     try {
+      const prevWeekStartDay = me?.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY;
       const updated = await apiFetch<SessionInfo>("/api/v1/me", {
         method: "PATCH",
-        body: JSON.stringify({ displayName: trimmedName }),
+        body: JSON.stringify({
+          displayName: trimmedName,
+          weekStartDay,
+        }),
       });
-      updateSession(updated);
+      applyProfileUpdate(updated, prevWeekStartDay !== weekStartDay);
     } catch (err) {
       setError(formatApiErrorMessage(err, locale, t.onboarding.saveFailedFallback));
     } finally {
@@ -824,6 +840,15 @@ export function LedgerOnboardingScreen() {
                     })}
                   </div>
                 </div>
+
+                {/* Week Start Day Picker */}
+                <WeekStartDayPicker
+                  value={weekStartDay}
+                  onChange={setWeekStartDay}
+                  label={t.onboarding.weekStartLabel}
+                  locale={locale}
+                  disabled={submitting}
+                />
 
                 {error ? (
                   <div className="rounded-[16px] border-2 border-island-coral-soft-border bg-island-coral-soft px-3.5 py-2.5 text-sm font-bold text-island-coral">

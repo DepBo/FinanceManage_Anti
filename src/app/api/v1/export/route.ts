@@ -192,6 +192,7 @@ export async function GET(request: Request) {
         ledger: {
           displayName: session.displayName,
           timezone: session.timezone,
+          weekStartDay: session.weekStartDay,
         },
         summary: {
           totalIncome,

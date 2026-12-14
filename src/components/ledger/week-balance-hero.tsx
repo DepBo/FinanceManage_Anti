@@ -14,7 +14,7 @@ import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { MoneyText } from "@/components/ui/money-text";
 import { useIslandApp } from "@/components/providers/island-app-provider";
-import { formatDateShort, getAppMessages } from "@/lib/i18n";
+import { formatDateShort, formatWeekSpanLabel, getAppMessages } from "@/lib/i18n";
 import { formatVnd } from "@/lib/money";
 import type { WeekSummary } from "@/lib/weeks";
 
@@ -41,7 +41,7 @@ export function WeekBalanceHero({
   onQuickAddIncome,
   footer,
 }: WeekBalanceHeroProps) {
-  const { locale } = useIslandApp();
+  const { locale, weekStartDay } = useIslandApp();
   const t = getAppMessages(locale).ledger;
 
   const totalAvailable = summary.openingAmount + summary.totalIncome;
@@ -86,7 +86,7 @@ export function WeekBalanceHero({
             )}
           </div>
           <span className="text-xs font-semibold text-island-bark-muted">
-            {t.weekSpanCaption}
+            {formatWeekSpanLabel(weekStartDay, locale)}
           </span>
         </div>
 

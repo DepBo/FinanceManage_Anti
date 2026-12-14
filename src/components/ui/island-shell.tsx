@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, Eye, Moon, ShieldCheck, Sun, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, Eye, Moon, Pencil, ShieldCheck, Sun, Wallet } from "lucide-react";
 import { IslandCompanionRail } from "@/components/island/island-companion-rail";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import { getAppMessages } from "@/lib/i18n";
@@ -62,6 +62,7 @@ export function IslandShell({
     capaVisible,
     setCapaVisible,
     isModalOpen,
+    openProfileModal,
   } = useIslandApp();
 
   const t = getAppMessages(locale);
@@ -97,21 +98,28 @@ export function IslandShell({
       <div className="mx-auto flex max-w-5xl flex-col md:flex-row md:gap-6 md:px-6 md:pt-6 xl:max-w-[1320px]">
         {/* Desktop Sidebar */}
         <aside className="hidden md:sticky md:top-6 md:flex md:w-56 md:shrink-0 md:self-start md:flex-col md:gap-4">
-          <div className="island-card-surface p-4">
+          <button
+            type="button"
+            onClick={() => openProfileModal("profile")}
+            aria-label={t.profile.editProfileAria}
+            title={t.profile.editProfileAria}
+            className="island-card-surface group w-full cursor-pointer p-4 text-left transition-colors hover:bg-island-sand/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
+          >
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#E6C88C] bg-[#FFFDF6] p-1 shadow-[0_3px_0_#E6C88C]">
                 <img src="/brand-logo.png" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="whitespace-nowrap font-display text-lg font-extrabold leading-tight text-island-bark">
                   {t.brand.name}
                 </p>
-                <p className="truncate text-xs font-bold text-island-bark-muted">
-                  {t.brand.ledgerOf(displayName)}
+                <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-island-bark-muted">
+                  <span className="truncate">{t.brand.ledgerOf(displayName)}</span>
+                  <Pencil className="h-3 w-3 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" />
                 </p>
               </div>
             </div>
-          </div>
+          </button>
 
           <nav aria-label={t.nav.mainAria} className="island-card-surface flex flex-col gap-1.5 p-2.5">
             {navItems.map(({ tab, label, icon: Icon }) => {
@@ -174,19 +182,25 @@ export function IslandShell({
           <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-4 md:max-w-none md:px-0 md:pt-0 xl:min-w-0">
             {/* Mobile Header */}
             <header className="mb-4 flex items-center justify-between md:hidden">
-              <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => openProfileModal("profile")}
+                aria-label={t.profile.editProfileAria}
+                className="group flex min-w-0 cursor-pointer items-center gap-2.5 rounded-2xl pr-2 text-left transition-colors hover:bg-island-sand/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
+              >
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#E6C88C] bg-[#FFFDF6] p-1 shadow-[0_3px_0_#E6C88C]">
                   <img src="/brand-logo.png" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="whitespace-nowrap font-display text-lg font-extrabold leading-none text-island-bark">
                     {t.brand.name}
                   </p>
-                  <p className="mt-0.5 text-xs font-bold text-island-bark-muted">
-                    {t.brand.greeting(displayName)}
+                  <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-island-bark-muted">
+                    <span className="truncate">{t.brand.greeting(displayName)}</span>
+                    <Pencil className="h-3 w-3 shrink-0 opacity-65" />
                   </p>
                 </div>
-              </div>
+              </button>
 
               <button
                 type="button"

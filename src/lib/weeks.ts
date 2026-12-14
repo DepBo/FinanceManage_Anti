@@ -4,7 +4,7 @@ import {
   parseSafeVnd,
   sumVnd,
 } from "@/lib/money";
-import { getWeekEndSunday, isIsoMonday, shiftWeek } from "@/lib/dates";
+import { addDays, getWeekEnd, isWeekStartDay, type WeekStartDay } from "@/lib/dates";
 import { AppError } from "@/lib/api-response";
 
 export interface WeekTransactionItem {
@@ -26,6 +26,7 @@ export interface WeekTransactionItem {
 }
 
 export interface WeekSummary {
+  weekStartDay?: WeekStartDay;
   weekStart: string;
   weekEnd: string;
   openingAmount: number;
@@ -69,6 +70,7 @@ export function computeWeekTotals(
 }
 
 export function normalizeWeekDashboard(data: {
+  weekStartDay: WeekStartDay;
   weekStart: string;
   weekEnd: string;
   openingAmount: string | number;
@@ -88,6 +90,7 @@ export function normalizeWeekDashboard(data: {
 
   return {
     weekStart: data.weekStart,
+    weekStartDay: data.weekStartDay,
     weekEnd: data.weekEnd,
     openingAmount: totals.openingAmount,
     openingNote: data.openingNote ?? null,
@@ -104,44 +107,38 @@ export function normalizeWeekDashboard(data: {
   };
 }
 
-async function computeRawWeekEndingBalance(
-  ledgerId: string,
-  weekStart: string
-): Promise<{ hasData: boolean; endingBalance: number }> {
-  const supabase = getSupabaseAdmin();
-  const weekEnd = getWeekEndSunday(weekStart);
+async function getSuggestedCarryOver(ledgerId: string, weekStart: string): Promise<number | null> {
+  const db = getSupabaseAdmin();
+  const previous = addDays(weekStart, -7);
+  const { data: budgets, error } = await db.from("weekly_budgets")
+    .select("week_start, opening_amount")
+    .eq("ledger_id", ledgerId)
+    .gte("week_start", addDays(weekStart, -13))
+    .lt("week_start", weekStart)
+    .order("week_start", { ascending: false });
+  if (error) throw new AppError(500, "WEEK_LOAD_FAILED", "Không thể tải số dư tuần trước.");
 
-  const [{ data: budgetRow }, { data: txRows }] = await Promise.all([
-    supabase
-      .from("weekly_budgets")
-      .select("opening_amount")
-      .eq("ledger_id", ledgerId)
-      .eq("week_start", weekStart)
-      .maybeSingle(),
-    supabase
-      .from("transactions")
-      .select("type, amount")
-      .eq("ledger_id", ledgerId)
-      .gte("occurred_on", weekStart)
-      .lte("occurred_on", weekEnd),
-  ]);
-
-  const hasData = Boolean(budgetRow) || Boolean(txRows && txRows.length > 0);
-  if (!hasData) return { hasData: false, endingBalance: 0 };
-
-  const totals = computeWeekTotals(
-    budgetRow?.opening_amount ?? 0,
-    (txRows ?? []) as Array<{ type: "income" | "expense"; amount: string | number }>
-  );
-  return { hasData: true, endingBalance: totals.currentBalance };
+  const budget = budgets.find((row) => row.week_start === previous) ?? budgets[0];
+  const { data: rows, error: txError } = await db.from("transactions")
+    .select("type, amount")
+    .eq("ledger_id", ledgerId)
+    .gte("occurred_on", budget?.week_start ?? previous)
+    .lt("occurred_on", weekStart);
+  if (txError) throw new AppError(500, "WEEK_LOAD_FAILED", "Không thể tải giao dịch tuần trước.");
+  const { currentBalance } = computeWeekTotals(budget?.opening_amount ?? 0, rows);
+  return currentBalance > 0 ? currentBalance : null;
 }
 
-export async function getWeekSummary(ledgerId: string, weekStart: string): Promise<WeekSummary> {
-  if (!isIsoMonday(weekStart)) {
-    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần phải là Thứ 2 (YYYY-MM-DD).");
+export async function getWeekSummary(
+  ledgerId: string,
+  weekStart: string,
+  weekStartDay: WeekStartDay = 1
+): Promise<WeekSummary> {
+  if (!isWeekStartDay(weekStart, weekStartDay)) {
+    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần không khớp với cài đặt của sổ (YYYY-MM-DD).");
   }
 
-  const weekEnd = getWeekEndSunday(weekStart);
+  const weekEnd = getWeekEnd(weekStart, weekStartDay);
   const supabase = getSupabaseAdmin();
 
   const [{ data: budgetRow, error: budgetErr }, { data: txRows, error: txErr }] = await Promise.all([
@@ -190,16 +187,10 @@ export async function getWeekSummary(ledgerId: string, weekStart: string): Promi
 
   const totals = computeWeekTotals(budgetRow?.opening_amount ?? 0, normalizedTx);
 
-  let suggestedCarryOver: number | null = null;
-  if (!budgetRow) {
-    const prevWeekStart = shiftWeek(weekStart, -1);
-    const prev = await computeRawWeekEndingBalance(ledgerId, prevWeekStart);
-    if (prev.hasData && prev.endingBalance > 0) {
-      suggestedCarryOver = prev.endingBalance;
-    }
-  }
+  const suggestedCarryOver = budgetRow ? null : await getSuggestedCarryOver(ledgerId, weekStart);
 
   return {
+    weekStartDay,
     weekStart,
     weekEnd,
     openingAmount: totals.openingAmount,
@@ -217,10 +208,11 @@ export async function upsertOpeningBalance(
   ledgerId: string,
   weekStart: string,
   openingAmount: number,
-  note?: string | null
+  note?: string | null,
+  weekStartDay: WeekStartDay = 1
 ): Promise<{ weekStart: string; openingAmount: number; note: string | null }> {
-  if (!isIsoMonday(weekStart)) {
-    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần phải là Thứ 2 (YYYY-MM-DD).");
+  if (!isWeekStartDay(weekStart, weekStartDay)) {
+    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần không khớp với cài đặt của sổ (YYYY-MM-DD).");
   }
 
   const safeOpening = assertOpeningAmount(openingAmount);

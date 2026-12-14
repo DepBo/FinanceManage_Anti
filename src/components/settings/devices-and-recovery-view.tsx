@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import {
+  CalendarDays,
   Eye,
   EyeOff,
   Globe,
+  KeyRound,
   Laptop,
   LogOut,
+  Pencil,
   ShieldAlert,
   Trash2,
   Unplug,
@@ -22,6 +25,7 @@ import { apiFetch } from "@/lib/client-api";
 import {
   formatApiErrorMessage,
   formatDateTimeLocale,
+  formatWeekSpanLabel,
   getAppMessages,
   type Locale,
 } from "@/lib/i18n";
@@ -132,6 +136,8 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
     setCapaVisible,
     locale,
     setLocale,
+    weekStartDay,
+    openProfileModal,
   } = useIslandApp();
 
   const t = getAppMessages(locale).settings;
@@ -254,10 +260,34 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
               <p className="truncate text-xs font-semibold text-island-bark-muted">
                 {me.ledger.email ?? t.noEmail}
               </p>
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-island-leaf-soft-border bg-island-leaf-soft px-2.5 py-0.5 text-xs font-extrabold text-island-leaf-ink">
+                <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {t.weekScheduleLabel}: {formatWeekSpanLabel(weekStartDay, locale)}
+                </span>
+              </div>
             </div>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2.5">
+            <IslandButton
+              variant="leaf"
+              size="md"
+              disabled={busy}
+              onClick={() => openProfileModal("profile")}
+            >
+              <Pencil className="h-4 w-4" />
+              <span>{t.editProfileBtn}</span>
+            </IslandButton>
+            <IslandButton
+              variant="honey"
+              size="md"
+              disabled={busy}
+              onClick={() => openProfileModal("password")}
+            >
+              <KeyRound className="h-4 w-4" />
+              <span>{t.changePasswordBtn}</span>
+            </IslandButton>
             <IslandButton variant="sand" size="md" disabled={busy} onClick={handleLogoutCurrent}>
               <LogOut className="h-4 w-4" />
               <span>{t.logoutBtn}</span>

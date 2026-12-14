@@ -1,16 +1,16 @@
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { clearSessionCookie, mapRpcError, requireTokenHash } from "@/lib/auth";
 import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
-import { getTodayDate, getWeekStartMonday, isIsoMonday } from "@/lib/dates";
+import { isValidDateString } from "@/lib/dates";
 import { buildWeeklyReportFromRaw } from "@/lib/analytics";
 
 export async function GET(request: Request) {
   try {
     const tokenHash = requireTokenHash(request);
     const url = new URL(request.url);
-    const weekStart = url.searchParams.get("weekStart") ?? getWeekStartMonday(getTodayDate());
-    if (!isIsoMonday(weekStart)) {
-      throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần phải là Thứ 2 (YYYY-MM-DD).");
+    const weekStart = url.searchParams.get("weekStart");
+    if (weekStart !== null && !isValidDateString(weekStart)) {
+      throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần không hợp lệ (YYYY-MM-DD).");
     }
 
     const supabase = getSupabaseAdmin();
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       rows: data.rows ?? [],
     });
 
-    return jsonOk(report);
+    return jsonOk({ ...report, weekStartDay: data.weekStartDay });
   } catch (err) {
     const res = handleRouteError(err);
     if (err instanceof AppError && err.status === 401) clearSessionCookie(res);

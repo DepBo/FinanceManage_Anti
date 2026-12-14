@@ -84,27 +84,42 @@ export function getIsoDayOfWeek(dateStr: string): number {
   return dow === 0 ? 7 : dow; // Mon=1 .. Sun=7
 }
 
-export function isIsoMonday(dateStr: string): boolean {
-  return isValidDateString(dateStr) && getIsoDayOfWeek(dateStr) === 1;
+export type WeekStartDay = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export const DEFAULT_WEEK_START_DAY: WeekStartDay = 1;
+
+export function isValidWeekStartDay(value: unknown): value is WeekStartDay {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 7;
 }
 
-export function getWeekStartMonday(dateStr: string): string {
-  const isoDow = getIsoDayOfWeek(dateStr);
-  return addDays(dateStr, -(isoDow - 1));
+export function isWeekStartDay(dateStr: string, weekStartDay: WeekStartDay = DEFAULT_WEEK_START_DAY): boolean {
+  return isValidDateString(dateStr) && getIsoDayOfWeek(dateStr) === weekStartDay;
 }
 
-export function getWeekEndSunday(weekStart: string): string {
-  if (!isIsoMonday(weekStart)) {
-    throw new Error(`weekStart must be an ISO Monday: ${weekStart}`);
-  }
+export function getWeekStartForDate(dateStr: string, weekStartDay: WeekStartDay = DEFAULT_WEEK_START_DAY): string {
+  if (!isValidWeekStartDay(weekStartDay)) throw new Error("Invalid weekStartDay");
+  return addDays(dateStr, -((getIsoDayOfWeek(dateStr) - weekStartDay + 7) % 7));
+}
+
+export function getWeekEnd(weekStart: string, weekStartDay: WeekStartDay = DEFAULT_WEEK_START_DAY): string {
+  if (!isWeekStartDay(weekStart, weekStartDay)) throw new Error("Invalid weekStart");
   return addDays(weekStart, 6);
 }
 
-export function shiftWeek(weekStart: string, deltaWeeks: number): string {
-  if (!isIsoMonday(weekStart)) {
-    throw new Error(`weekStart must be an ISO Monday: ${weekStart}`);
-  }
+export function shiftWeek(weekStart: string, deltaWeeks: number, weekStartDay: WeekStartDay = DEFAULT_WEEK_START_DAY): string {
+  if (!isWeekStartDay(weekStart, weekStartDay)) throw new Error("Invalid weekStart");
   return addDays(weekStart, deltaWeeks * 7);
+}
+
+export function isIsoMonday(dateStr: string): boolean {
+  return isWeekStartDay(dateStr);
+}
+
+export function getWeekStartMonday(dateStr: string): string {
+  return getWeekStartForDate(dateStr);
+}
+
+export function getWeekEndSunday(weekStart: string): string {
+  return getWeekEnd(weekStart);
 }
 
 export function getDaysInMonth(monthStr: string): number {

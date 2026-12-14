@@ -41,12 +41,12 @@ export function resolveSafeAppOrigin(request: Request): string {
  * Fresh per-request Supabase Auth client with persistSession=false
  * so signInWithPassword / resetPasswordForEmail never mutates the shared admin singleton.
  */
-export function createStatelessSupabaseAuthClient(): SupabaseClient {
+export function createStatelessSupabaseAuthClient(publicKeyOnly = false): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY;
+    (publicKeyOnly ? undefined : process.env.SUPABASE_SERVICE_ROLE_KEY);
 
   if (!url || !key) {
     throw new AppError(500, "AUTH_CONFIG_MISSING", "Thiếu cấu hình Supabase Auth trên máy chủ.");
@@ -130,4 +130,18 @@ export async function issueAccountSessionResponse(
     attachSessionCookie(res, session.rawToken, session.expiresAt);
   }
   return res;
+}
+
+export async function canChangePassword(session: {
+  authUserId: string | null;
+  email: string | null;
+}): Promise<boolean> {
+  if (!session.authUserId || !session.email) return false;
+  const { data, error } = await getSupabaseAdmin().auth.admin.getUserById(session.authUserId);
+  if (error || !data.user) {
+    throw new AppError(502, "AUTH_LOOKUP_FAILED", "Không thể kiểm tra phương thức đăng nhập.");
+  }
+  const providers = data.user.app_metadata?.providers;
+  return (Array.isArray(providers) && providers.includes("email")) ||
+    Boolean(data.user.identities?.some((identity) => identity.provider === "email"));
 }

@@ -1,3 +1,4 @@
+import { buildWeeklyReportFromRaw } from "@/lib/analytics";
 import { describe, it, expect } from "vitest";
 import { computeWeekTotals } from "@/lib/weeks";
 
@@ -28,4 +29,11 @@ describe("weekly balance calculation", () => {
     ]);
     expect(res.currentBalance).toBe(1_999_999_999_999);
   });
+});
+
+it("aligns weekly report labels with Sunday through Saturday", () => {
+  const report = buildWeeklyReportFromRaw({
+    weekStart: "2026-12-06", weekEnd: "2026-12-12", openingAmount: 0, rows: [],
+  });
+  expect(report.dailySeries.map((day) => day.label)).toEqual(["CN", "T2", "T3", "T4", "T5", "T6", "T7"]);
 });

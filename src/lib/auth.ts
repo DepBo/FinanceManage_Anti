@@ -1,3 +1,4 @@
+import { DEFAULT_WEEK_START_DAY, isValidWeekStartDay, type WeekStartDay } from "@/lib/dates";
 import crypto from "crypto";
 import type { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -20,6 +21,7 @@ export interface ActiveSession {
   email: string | null;
   displayName: string;
   timezone: string;
+  weekStartDay: WeekStartDay;
   needsOnboarding: boolean;
   deviceName: string;
   createdAt: string;
@@ -215,7 +217,7 @@ export function mapRpcError(error: { message?: string } | null, fallbackCode: st
     throw new AppError(401, "UNAUTHORIZED", "Phiên truy cập không hợp lệ.");
   }
   if (msg.includes("INVALID_WEEK_START")) {
-    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần phải là Thứ 2 (YYYY-MM-DD).");
+    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần không khớp với cài đặt của sổ (YYYY-MM-DD).");
   }
   if (msg.includes("INVALID_MONTH")) {
     throw new AppError(400, "INVALID_MONTH", "Tháng không hợp lệ (YYYY-MM).");
@@ -241,7 +243,7 @@ export async function requireActiveSession(request: Request): Promise<ActiveSess
   const { data, error } = await supabase
     .from("device_sessions")
     .select(
-      "id, ledger_id, device_name, created_at, last_seen_at, expires_at, revoked_at, ledgers!inner(display_name, timezone, email, auth_user_id, onboarding_completed_at)"
+      "id, ledger_id, device_name, created_at, last_seen_at, expires_at, revoked_at, ledgers!inner(display_name, timezone, email, auth_user_id, week_start_day, onboarding_completed_at)"
     )
     .eq("token_hash", tokenHash)
     .maybeSingle();
@@ -284,6 +286,7 @@ export async function requireActiveSession(request: Request): Promise<ActiveSess
     email: ledgerRel?.email ?? null,
     displayName: ledgerRel?.display_name ?? "Bạn",
     timezone: ledgerRel?.timezone ?? "Asia/Ho_Chi_Minh",
+    weekStartDay: isValidWeekStartDay(ledgerRel?.week_start_day) ? ledgerRel.week_start_day : DEFAULT_WEEK_START_DAY,
     needsOnboarding: (ledgerRel?.onboarding_completed_at ?? null) === null,
     deviceName: data.device_name,
     createdAt: data.created_at,

@@ -385,10 +385,11 @@ export function computeWeeklyStreak(
       state = hasTx ? "logged" : "missed";
     }
 
+    const labelEntry = dayLabels[getIsoDayOfWeek(date) - 1] ?? dayLabels[i];
     days.push({
       date,
-      shortLabel: dayLabels[i].short,
-      fullLabel: dayLabels[i].full,
+      shortLabel: labelEntry.short,
+      fullLabel: labelEntry.full,
       state,
       txCount,
     });

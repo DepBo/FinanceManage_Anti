@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  getWeekStartForDate,
+  getWeekEnd,
+  isValidWeekStartDay,
+  isWeekStartDay,
   DEFAULT_TIMEZONE,
   getTodayDate,
   getCurrentMonth,
@@ -65,5 +69,32 @@ describe("dates and ISO week/month boundaries", () => {
     ]);
     expect(enumerateMonthsInclusive("2026-05", "2026-04")).toEqual([]);
     expect(enumerateMonthsInclusive("2020-01", "2030-01", 60)).toHaveLength(60);
+  });
+});
+
+describe("custom weeks", () => {
+  it.each([
+    [1, "2025-12-29", "2026-01-04"],
+    [2, "2025-12-30", "2026-01-05"],
+    [3, "2025-12-31", "2026-01-06"],
+    [4, "2026-01-01", "2026-01-07"],
+    [5, "2025-12-26", "2026-01-01"],
+    [6, "2025-12-27", "2026-01-02"],
+    [7, "2025-12-28", "2026-01-03"],
+  ] as const)("starts on ISO day %i", (day, start, end) => {
+    expect(isValidWeekStartDay(day)).toBe(true);
+    expect(getWeekStartForDate("2026-01-01", day)).toBe(start);
+    expect(getWeekStartForDate(end, day)).toBe(start);
+    expect(isWeekStartDay(start, day)).toBe(true);
+    expect(getWeekEnd(start, day)).toBe(end);
+    expect(shiftWeek(shiftWeek(start, 1, day), -1, day)).toBe(start);
+  });
+
+  it("rejects invalid days, dates and misaligned weeks", () => {
+    for (const day of [0, 8, 1.5, "1", null, NaN]) expect(isValidWeekStartDay(day)).toBe(false);
+    expect(isWeekStartDay("2026-02-29", 7)).toBe(false);
+    expect(() => getWeekEnd("2026-12-06")).toThrow();
+    expect(() => shiftWeek("2026-12-06", 1, 2)).toThrow();
+    expect(shiftWeek("2026-12-01", -1, 2)).toBe("2026-11-24");
   });
 });

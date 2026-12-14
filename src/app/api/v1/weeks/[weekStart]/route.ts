@@ -9,7 +9,7 @@ import {
 import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
 import { normalizeWeekDashboard, upsertOpeningBalance } from "@/lib/weeks";
 import { assertOpeningAmount } from "@/lib/money";
-import { isIsoMonday } from "@/lib/dates";
+import { isValidDateString } from "@/lib/dates";
 
 const putBudgetSchema = z.object({
   openingAmount: z.union([z.number(), z.string()]),
@@ -23,8 +23,8 @@ export async function GET(
   try {
     const tokenHash = requireTokenHash(request);
     const { weekStart } = await context.params;
-    if (!isIsoMonday(weekStart)) {
-      throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần phải là Thứ 2 (YYYY-MM-DD).");
+    if (!isValidDateString(weekStart)) {
+      throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần không hợp lệ (YYYY-MM-DD).");
     }
 
     const supabase = getSupabaseAdmin();
@@ -60,7 +60,8 @@ export async function PUT(
       session.ledgerId,
       weekStart,
       safeAmount,
-      parsed.note
+      parsed.note,
+      session.weekStartDay
     );
     return jsonOk(saved);
   } catch (err) {

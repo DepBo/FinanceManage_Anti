@@ -22,7 +22,12 @@ import {
 } from "@/lib/client-api";
 import { CAPA_VISIBLE_STORAGE_KEY } from "@/lib/capa-state";
 import type { QuickPresetItem } from "@/lib/quick-presets";
-import { getTodayDate, getWeekStartMonday } from "@/lib/dates";
+import {
+  DEFAULT_WEEK_START_DAY,
+  getTodayDate,
+  getWeekStartForDate,
+  type WeekStartDay,
+} from "@/lib/dates";
 import {
   getAppMessages,
   LOCALE_STORAGE_KEY,
@@ -33,6 +38,10 @@ import type { WeekSummary } from "@/lib/weeks";
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
 import type { LedgerCreatedPayload } from "@/components/onboarding/welcome-screen";
 import { LedgerOnboardingScreen } from "@/components/onboarding/ledger-onboarding-screen";
+import {
+  EditProfileModal,
+  type ProfileModalTab,
+} from "@/components/profile/edit-profile-modal";
 
 const CapaCompanion = dynamic(
   () => import("@/components/capa/capa-companion").then((m) => m.CapaCompanion),
@@ -45,6 +54,9 @@ export interface SessionInfo {
     displayName: string;
     email?: string | null;
     timezone: string;
+    weekStartDay?: WeekStartDay;
+    hasEmailAuth?: boolean;
+    canChangePassword?: boolean;
     needsOnboarding?: boolean;
   };
   device: { id: string; deviceName: string; expiresAt: string };
@@ -70,6 +82,9 @@ interface IslandAppContextValue {
   setPendingRecoveryCode: (code: string | null) => void;
   onAuthenticated: (payload: LedgerCreatedPayload) => void;
   updateSession: (next: SessionInfo) => void;
+  applyProfileUpdate: (next: SessionInfo, weekStartChanged?: boolean, broadcast?: boolean) => void;
+  setCanChangePasswordCache: (canChange: boolean) => void;
+  openProfileModal: (initialTab?: ProfileModalTab) => void;
   clearSession: (notice?: string | null) => void;
   getCached: <T>(key: string) => T | undefined;
   setCached: <T>(key: string, value: T) => void;
@@ -86,6 +101,7 @@ interface IslandAppContextValue {
   localeHydrated: boolean;
   setLocale: (next: Locale) => void;
   today: string;
+  weekStartDay: WeekStartDay;
   currentWeekStart: string;
   railWeekSummary: WeekSummary | null;
   ensureCurrentWeekSummary: () => void;
@@ -162,8 +178,14 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   const [capaVisible, setCapaVisibleState] = useState(true);
   const [capaSpentPercent, setCapaSpentPercent] = useState(0);
   const [openModalCount, setOpenModalCount] = useState(0);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileModalTab, setProfileModalTab] = useState<ProfileModalTab>("profile");
   const [today, setToday] = useState<string>(() => getTodayDate());
-  const currentWeekStart = useMemo(() => getWeekStartMonday(today), [today]);
+  const weekStartDay: WeekStartDay = me?.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY;
+  const currentWeekStart = useMemo(
+    () => getWeekStartForDate(today, weekStartDay),
+    [today, weekStartDay]
+  );
   const [railWeekSummary, setRailWeekSummary] = useState<WeekSummary | null>(null);
 
   const cacheRef = useRef<Map<string, CacheEntry>>(new Map());
@@ -367,6 +389,15 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     setMe(next);
   }, []);
 
+  const openProfileModal = useCallback((initialTab: ProfileModalTab = "profile") => {
+    setProfileModalTab(initialTab);
+    setProfileModalOpen(true);
+  }, []);
+
+  const closeProfileModal = useCallback(() => {
+    setProfileModalOpen(false);
+  }, []);
+
   const announceSession = useCallback((session: SessionInfo) => {
     const ids = sessionIds(session);
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(ids)); } catch { /* Storage disabled */ }
@@ -379,9 +410,8 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     setLoadingMe(true);
     const controller = new AbortController();
     bootstrapRef.current = controller;
-    const start = currentWeekStartRef.current;
     try {
-      const data = await apiFetch<Bootstrap>("/api/v1/bootstrap?weekStart=" + start, {
+      const data = await apiFetch<Bootstrap>("/api/v1/bootstrap", {
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -397,8 +427,9 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       if (changed && !fromPeer) announceSession(data.me);
       verifiedRef.current = true;
       setVerified(true);
+      currentWeekStartRef.current = data.week.weekStart;
       updateSession(data.me);
-      setCached("week:" + start, data.week);
+      setCached("week:" + data.week.weekStart, data.week);
       setCached("categories", data.week.categories);
       setCached("quickPresets", data.quickPresets);
       setLoadingMe(false);
@@ -432,6 +463,16 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     if (channel) channel.onmessage = (event) => {
       if (event.data?.type === "SESSION_CLEARED") clearSession(null, false);
       if (event.data?.type === "SESSION_CHANGED") changed(event.data);
+      if (event.data?.type === "PROFILE_UPDATED" && event.data.ledger && meRef.current) {
+        if (event.data.ledger.id !== meRef.current.ledger.id) return;
+        const prevDay = meRef.current.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY;
+        const nextDay = event.data.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY;
+        const nextSession: SessionInfo = {
+          ...meRef.current,
+          ledger: { ...meRef.current.ledger, ...event.data.ledger },
+        };
+        applyProfileUpdateRef.current(nextSession, prevDay !== nextDay, false);
+      }
     };
     const onRevoked = (event: Event) => {
       const { sessionGen, code } = (event as CustomEvent).detail ?? {};
@@ -547,6 +588,64 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     }
   }, [fetchWeekDashboard]);
 
+  const setCanChangePasswordCache = useCallback((canChange: boolean) => {
+    const current = meRef.current;
+    if (!current || current.ledger.canChangePassword === canChange) return;
+    updateSession({
+      ...current,
+      ledger: {
+        ...current.ledger,
+        canChangePassword: canChange,
+      },
+    });
+  }, [updateSession]);
+
+  const applyProfileUpdate = useCallback(
+    (next: SessionInfo, weekStartChanged = false, broadcast = true) => {
+      const merged: SessionInfo = {
+        ...next,
+        ledger: {
+          ...meRef.current?.ledger,
+          ...next.ledger,
+        },
+      };
+      if (broadcast) {
+        sync.current?.postMessage({
+          type: "PROFILE_UPDATED",
+          ledger: merged.ledger,
+          weekStartChanged,
+        });
+      }
+      if (weekStartChanged) {
+        for (const key of Array.from(inflight.current.keys())) {
+          if (key.startsWith("week:") || key.startsWith("report:weekly:")) {
+            cancel(key);
+          }
+        }
+        for (const key of Array.from(cacheRef.current.keys())) {
+          if (key.startsWith("week:") || key.startsWith("report:weekly:")) {
+            cacheRef.current.delete(key);
+          }
+        }
+        const nextDay = merged.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY;
+        const nextCurrentWeek = getWeekStartForDate(today, nextDay);
+        currentWeekStartRef.current = nextCurrentWeek;
+        setRailWeekSummary(null);
+        updateSession(merged);
+        listeners.current.forEach((notify) => notify());
+        void fetchWeekDashboard(nextCurrentWeek, { force: true }).catch(() => {
+          // ignore passive refresh failures
+        });
+        return;
+      }
+      updateSession(merged);
+    },
+    [cancel, fetchWeekDashboard, today, updateSession]
+  );
+
+  const applyProfileUpdateRef = useRef(applyProfileUpdate);
+  applyProfileUpdateRef.current = applyProfileUpdate;
+
   // If the calendar rolls over into a new week while the app is open, load the new current week
   useEffect(() => {
     if (!verified || railWeekSummary?.weekStart === currentWeekStart) return;
@@ -579,6 +678,9 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       setPendingRecoveryCode,
       onAuthenticated,
       updateSession,
+      applyProfileUpdate,
+      setCanChangePasswordCache,
+      openProfileModal,
       clearSession,
       getCached,
       setCached,
@@ -592,6 +694,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       localeHydrated,
       setLocale,
       today,
+      weekStartDay,
       currentWeekStart,
       railWeekSummary,
       ensureCurrentWeekSummary,
@@ -616,6 +719,9 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       pendingRecoveryCode,
       onAuthenticated,
       updateSession,
+      applyProfileUpdate,
+      setCanChangePasswordCache,
+      openProfileModal,
       clearSession,
       getCached,
       setCached,
@@ -629,6 +735,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       localeHydrated,
       setLocale,
       today,
+      weekStartDay,
       currentWeekStart,
       railWeekSummary,
       ensureCurrentWeekSummary,
@@ -650,6 +757,13 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       {showOnboardingGate ? <LedgerOnboardingScreen /> : (
         <div className="contents" inert={!!me && !verified}>{children}</div>
       )}
+      {verified && me && !showOnboardingGate ? (
+        <EditProfileModal
+          open={profileModalOpen}
+          initialTab={profileModalTab}
+          onClose={closeProfileModal}
+        />
+      ) : null}
       {verified && me && !showOnboardingGate && capaVisible ? (
         <CapaCompanion
           spentPercent={capaSpentPercent}

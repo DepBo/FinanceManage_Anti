@@ -3,8 +3,10 @@ import { calcDeltaPercent, parseSafeVnd, sumVnd } from "@/lib/money";
 import {
   addDays,
   getMonthDateRange,
-  getWeekEndSunday,
-  isIsoMonday,
+  getWeekEnd,
+  getIsoDayOfWeek,
+  isWeekStartDay,
+  type WeekStartDay,
   isValidMonthString,
   shiftMonth,
 } from "@/lib/dates";
@@ -22,6 +24,7 @@ export interface CategoryBreakdownItem {
 }
 
 export interface WeeklyReport {
+  weekStartDay?: WeekStartDay;
   weekStart: string;
   weekEnd: string;
   openingAmount: number;
@@ -155,12 +158,12 @@ export function buildWeeklyReportFromRaw(params: {
   const { totalExpense, items: expenseByCategory } = buildExpenseBreakdown(params.rows);
   const endingBalance = sumVnd([openingAmount, totalIncome, -BigInt(totalExpense)]);
 
-  const dailySeries = WEEKDAY_LABELS.map((label, idx) => {
+  const dailySeries = WEEKDAY_LABELS.map((_, idx) => {
     const date = addDays(params.weekStart, idx);
     const dayRows = params.rows.filter((r) => r.occurred_on === date);
     return {
       date,
-      label,
+      label: WEEKDAY_LABELS[getIsoDayOfWeek(date) - 1],
       income: sumVnd(dayRows.filter((r) => r.type === "income").map((r) => r.amount)),
       expense: sumVnd(dayRows.filter((r) => r.type === "expense").map((r) => r.amount)),
     };
@@ -258,13 +261,14 @@ export function buildMonthlyReportFromRaw(params: {
 
 export async function getWeeklyReport(
   ledgerId: string,
-  weekStart: string
+  weekStart: string,
+  weekStartDay: WeekStartDay = 1
 ): Promise<WeeklyReport> {
-  if (!isIsoMonday(weekStart)) {
-    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần phải là Thứ 2 (YYYY-MM-DD).");
+  if (!isWeekStartDay(weekStart, weekStartDay)) {
+    throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần không khớp với cài đặt của sổ (YYYY-MM-DD).");
   }
 
-  const weekEnd = getWeekEndSunday(weekStart);
+  const weekEnd = getWeekEnd(weekStart, weekStartDay);
   const supabase = getSupabaseAdmin();
 
   const [{ data: budgetRow }, { data: txRows, error: txErr }] = await Promise.all([
@@ -286,32 +290,14 @@ export async function getWeeklyReport(
     throw new AppError(500, "WEEKLY_REPORT_FAILED", "Không thể tải tổng kết tuần.");
   }
 
-  const rows = (txRows ?? []) as RawTxWithCat[];
-  const openingAmount = budgetRow ? parseSafeVnd(budgetRow.opening_amount) : 0;
-  const totalIncome = sumVnd(rows.filter((r) => r.type === "income").map((r) => r.amount));
-  const { totalExpense, items: expenseByCategory } = buildExpenseBreakdown(rows);
-  const endingBalance = sumVnd([openingAmount, totalIncome, -BigInt(totalExpense)]);
-
-  const dailySeries = WEEKDAY_LABELS.map((label, idx) => {
-    const date = addDays(weekStart, idx);
-    const dayRows = rows.filter((r) => r.occurred_on === date);
-    return {
-      date,
-      label,
-      income: sumVnd(dayRows.filter((r) => r.type === "income").map((r) => r.amount)),
-      expense: sumVnd(dayRows.filter((r) => r.type === "expense").map((r) => r.amount)),
-    };
-  });
-
   return {
-    weekStart,
-    weekEnd,
-    openingAmount,
-    totalIncome,
-    totalExpense,
-    endingBalance,
-    dailySeries,
-    expenseByCategory,
+    weekStartDay,
+    ...buildWeeklyReportFromRaw({
+      weekStart,
+      weekEnd,
+      openingAmount: budgetRow?.opening_amount ?? 0,
+      rows: (txRows ?? []) as RawTxWithCat[],
+    }),
   };
 }
 

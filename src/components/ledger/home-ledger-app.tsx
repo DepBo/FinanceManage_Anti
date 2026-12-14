@@ -20,7 +20,7 @@ import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
 import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
 import { useIslandApp, useResource, type WeekDashboardData } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
-import { getWeekStartMonday, shiftWeek } from "@/lib/dates";
+import { getWeekStartForDate, isWeekStartDay, shiftWeek } from "@/lib/dates";
 import {
   formatApiErrorMessage,
   getAppMessages,
@@ -79,24 +79,34 @@ export function HomeLedgerApp({
     ensureCurrentWeekSummary,
     locale,
     today,
+    weekStartDay,
     currentWeekStart,
+    isModalOpen,
   } = useIslandApp();
 
   const t = getAppMessages(locale);
   const [weekStart, setWeekStart] = useState<string>(currentWeekStart);
   const prevCurrentWeekRef = useRef(currentWeekStart);
+  const prevWeekStartDayRef = useRef(weekStartDay);
   useEffect(() => {
+    if (prevWeekStartDayRef.current !== weekStartDay) {
+      prevWeekStartDayRef.current = weekStartDay;
+      prevCurrentWeekRef.current = currentWeekStart;
+      setWeekStart(currentWeekStart);
+      return;
+    }
     if (prevCurrentWeekRef.current !== currentWeekStart) {
       if (weekStart === prevCurrentWeekRef.current) {
         setWeekStart(currentWeekStart);
       }
       prevCurrentWeekRef.current = currentWeekStart;
     }
-  }, [currentWeekStart, weekStart]);
+  }, [currentWeekStart, weekStart, weekStartDay]);
 
   const cacheKey = `week:${weekStart}`;
+  const weekAligned = isWeekStartDay(weekStart, weekStartDay);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const weekSummary = useResource<WeekDashboardData>(cacheKey, active, (err) =>
+  const weekSummary = useResource<WeekDashboardData>(cacheKey, active && weekAligned, (err) =>
     setErrorBanner(formatApiErrorMessage(err, locale, t.ledger.loadWeekFailed))
   ) ?? null;
   const categories = useResource<CategoryOption[]>("categories", false) ?? weekSummary?.categories ?? [];
@@ -138,7 +148,7 @@ export function HomeLedgerApp({
           target.tagName === "SELECT" ||
           target.isContentEditable);
       if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (composerOpen || openingModalOpen || categoryManagerOpen || pendingRecoveryCode) return;
+      if (isModalOpen || composerOpen || openingModalOpen || categoryManagerOpen || pendingRecoveryCode) return;
 
       if (e.key === "n" || e.key === "N") {
         e.preventDefault();
@@ -152,7 +162,7 @@ export function HomeLedgerApp({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [me, active, verified, composerOpen, openingModalOpen, categoryManagerOpen, pendingRecoveryCode]);
+  }, [me, active, verified, isModalOpen, composerOpen, openingModalOpen, categoryManagerOpen, pendingRecoveryCode]);
 
   const handleQuickPresetsChange = useCallback(
     (next: QuickPresetItem[]) => {
@@ -163,7 +173,8 @@ export function HomeLedgerApp({
 
   function weekChanged(targetWeek: string) {
     invalidatePrefix("week:" + targetWeek);
-    invalidatePrefix("week:" + shiftWeek(targetWeek, 1));
+    invalidatePrefix("week:" + shiftWeek(targetWeek, 1, weekStartDay));
+    invalidatePrefix("week:" + shiftWeek(targetWeek, 2, weekStartDay));
     invalidatePrefix("report:");
     ensureCurrentWeekSummary();
   }
@@ -178,7 +189,7 @@ export function HomeLedgerApp({
   }
 
   function handleTransactionSaved(savedTx: WeekTransactionItem, isEdit: boolean) {
-    const targetWeek = getWeekStartMonday(savedTx.occurredOn);
+    const targetWeek = getWeekStartForDate(savedTx.occurredOn, weekStartDay);
     if (isEdit && targetWeek !== weekStart) {
       updateTransactions(cacheKey, (items) => items.filter((item) => item.id !== savedTx.id));
       weekChanged(weekStart);
@@ -212,8 +223,14 @@ export function HomeLedgerApp({
     }
   }
 
-  const handlePrevWeek = useCallback(() => setWeekStart((w) => shiftWeek(w, -1)), []);
-  const handleNextWeek = useCallback(() => setWeekStart((w) => shiftWeek(w, 1)), []);
+  const handlePrevWeek = useCallback(
+    () => setWeekStart((w) => shiftWeek(w, -1, weekStartDay)),
+    [weekStartDay]
+  );
+  const handleNextWeek = useCallback(
+    () => setWeekStart((w) => shiftWeek(w, 1, weekStartDay)),
+    [weekStartDay]
+  );
   const handleJumpToday = useCallback(() => setWeekStart(currentWeekStart), [currentWeekStart]);
   const handleEditOpening = useCallback(() => setOpeningModalOpen(true), []);
   const handleQuickAddExpense = useCallback(() => {

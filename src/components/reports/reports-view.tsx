@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
@@ -11,8 +11,7 @@ import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import {
   getCurrentMonth,
-  getTodayDate,
-  getWeekStartMonday,
+  isWeekStartDay,
   shiftMonth,
   shiftWeek,
 } from "@/lib/dates";
@@ -34,18 +33,37 @@ export function ReportsView({ embedded = false, active = true }: { embedded?: bo
     revokedNotice,
     onAuthenticated,
     locale,
+    weekStartDay,
+    currentWeekStart,
   } = useIslandApp();
 
   const t = getAppMessages(locale).reports;
 
   const [tab, setTab] = useState<"monthly" | "weekly">("monthly");
   const [month, setMonth] = useState(getCurrentMonth());
-  const [weekStart, setWeekStart] = useState(getWeekStartMonday(getTodayDate()));
+  const [weekStart, setWeekStart] = useState(currentWeekStart);
+  const prevWeekStartDayRef = useRef(weekStartDay);
+  const prevCurrentWeekRef = useRef(currentWeekStart);
+
+  useEffect(() => {
+    if (prevWeekStartDayRef.current !== weekStartDay) {
+      prevWeekStartDayRef.current = weekStartDay;
+      prevCurrentWeekRef.current = currentWeekStart;
+      setWeekStart(currentWeekStart);
+      rememberWeek(undefined);
+      return;
+    }
+    if (prevCurrentWeekRef.current !== currentWeekStart) {
+      setWeekStart((w) => (w === prevCurrentWeekRef.current ? currentWeekStart : w));
+      prevCurrentWeekRef.current = currentWeekStart;
+    }
+  }, [weekStartDay, currentWeekStart]);
 
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const failed = (err: unknown) => setErrorBanner(formatApiErrorMessage(err, locale, t.loadFailed));
   const monthData = useResource<MonthlyReport>("report:monthly:" + month, active && tab === "monthly", failed);
-  const weekData = useResource<WeeklyReport>("report:weekly:" + weekStart, active && tab === "weekly", failed);
+  const weekAligned = isWeekStartDay(weekStart, weekStartDay);
+  const weekData = useResource<WeeklyReport>("report:weekly:" + weekStart, active && tab === "weekly" && weekAligned, failed);
   const [lastMonth, rememberMonth] = useState(monthData);
   const [lastWeek, rememberWeek] = useState(weekData);
   useEffect(() => rememberMonth((last) => me ? monthData ?? last : undefined), [monthData, me]);
@@ -111,7 +129,7 @@ export function ReportsView({ embedded = false, active = true }: { embedded?: bo
               onClick={() =>
                 tab === "monthly"
                   ? setMonth((m) => shiftMonth(m, -1))
-                  : setWeekStart((w) => shiftWeek(w, -1))
+                  : setWeekStart((w) => shiftWeek(w, -1, weekStartDay))
               }
               aria-label={t.prevPeriodAria}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-island-card text-island-bark hover:bg-island-cream"
@@ -130,7 +148,7 @@ export function ReportsView({ embedded = false, active = true }: { embedded?: bo
               onClick={() =>
                 tab === "monthly"
                   ? setMonth((m) => shiftMonth(m, 1))
-                  : setWeekStart((w) => shiftWeek(w, 1))
+                  : setWeekStart((w) => shiftWeek(w, 1, weekStartDay))
               }
               aria-label={t.nextPeriodAria}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-island-card text-island-bark hover:bg-island-cream"

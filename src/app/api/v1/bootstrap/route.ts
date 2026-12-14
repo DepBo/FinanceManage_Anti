@@ -7,14 +7,14 @@ import {
 import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
 import { normalizeWeekDashboard } from "@/lib/weeks";
 import { parseSafeVnd } from "@/lib/money";
-import { getTodayDate, getWeekStartMonday, isIsoMonday } from "@/lib/dates";
+import { isValidDateString } from "@/lib/dates";
 
 export async function GET(request: Request) {
   try {
     const tokenHash = requireTokenHash(request);
-    const weekStart = new URL(request.url).searchParams.get("weekStart") ?? getWeekStartMonday(getTodayDate());
-    if (!isIsoMonday(weekStart)) {
-      throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần phải là Thứ 2 (YYYY-MM-DD).");
+    const weekStart = new URL(request.url).searchParams.get("weekStart");
+    if (weekStart !== null && !isValidDateString(weekStart)) {
+      throw new AppError(400, "INVALID_WEEK_START", "Ngày đầu tuần không hợp lệ (YYYY-MM-DD).");
     }
 
     const supabase = getSupabaseAdmin();

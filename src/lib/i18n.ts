@@ -1,6 +1,41 @@
+import type { WeekStartDay } from "@/lib/dates";
+
 export type Locale = "vi" | "en";
 
 export const LOCALE_STORAGE_KEY = "island_finance_locale";
+
+export const WEEKDAY_ORDER: readonly WeekStartDay[] = [1, 2, 3, 4, 5, 6, 7] as const;
+
+const WEEKDAY_LABELS_VI: Readonly<Record<WeekStartDay, { short: string; full: string }>> = {
+  1: { short: "T2", full: "Thứ 2" },
+  2: { short: "T3", full: "Thứ 3" },
+  3: { short: "T4", full: "Thứ 4" },
+  4: { short: "T5", full: "Thứ 5" },
+  5: { short: "T6", full: "Thứ 6" },
+  6: { short: "T7", full: "Thứ 7" },
+  7: { short: "CN", full: "Chủ Nhật" },
+};
+
+const WEEKDAY_LABELS_EN: Readonly<Record<WeekStartDay, { short: string; full: string }>> = {
+  1: { short: "Mon", full: "Monday" },
+  2: { short: "Tue", full: "Tuesday" },
+  3: { short: "Wed", full: "Wednesday" },
+  4: { short: "Thu", full: "Thursday" },
+  5: { short: "Fri", full: "Friday" },
+  6: { short: "Sat", full: "Saturday" },
+  7: { short: "Sun", full: "Sunday" },
+};
+
+export function getWeekdayLabel(day: WeekStartDay, locale: Locale): { short: string; full: string } {
+  return (locale === "en" ? WEEKDAY_LABELS_EN : WEEKDAY_LABELS_VI)[day];
+}
+
+export function formatWeekSpanLabel(weekStartDay: WeekStartDay, locale: Locale): string {
+  const endDay = (weekStartDay === 1 ? 7 : weekStartDay - 1) as WeekStartDay;
+  const start = getWeekdayLabel(weekStartDay, locale);
+  const end = getWeekdayLabel(endDay, locale);
+  return locale === "en" ? `${start.short} → ${end.short}` : `${start.full} → ${end.full}`;
+}
 
 const DEFAULT_CATEGORY_EN_MAP: Readonly<Record<string, string>> = {
   "Ăn uống": "Food & Dining",
@@ -92,7 +127,12 @@ const API_ERROR_EN_BY_CODE: Readonly<Record<string, string>> = {
   INVALID_WEEK_START: "Invalid week start date.",
   NOT_FOUND: "Item not found.",
   FORBIDDEN: "You do not have permission to perform this action.",
-  PROFILE_UPDATE_FAILED: "Could not save your display name. Please try again.",
+  PROFILE_UPDATE_FAILED: "Could not update your profile. Please try again.",
+  ACCOUNT_NO_EMAIL_AUTH: "This ledger is not linked to an email and password account.",
+  OAUTH_ONLY_ACCOUNT: "This account signs in with Google, so it does not have a local password to change.",
+  INVALID_CURRENT_PASSWORD: "Current password is incorrect.",
+  PASSWORD_UNCHANGED: "New password must be different from your current password.",
+  PASSWORD_UPDATE_FAILED: "Could not update your password. Please try again.",
   REQUEST_FAILED: "Could not reach the server. Please try again.",
 };
 
@@ -295,11 +335,12 @@ const MESSAGES = {
       capaIdle: "Chào bạn mới! Đặt tên để lên Đảo Capa nhé~",
       capaGreeting: (name: string) => `Chào ${name}! Lên Đảo Capa thôi nào~`,
       coverPlaceholder: "Tên của bạn",
+      weekStartLabel: "Đầu tuần của bạn bắt đầu vào ngày nào?",
       submitBtn: "Mở sổ của tôi",
       submittingBtn: "Đang mở sổ...",
       syncFootnote: "Tự động đồng bộ giữa Web & điện thoại",
       missingNameError: "Vui lòng nhập tên hiển thị của bạn.",
-      saveFailedFallback: "Không thể lưu tên hiển thị. Vui lòng thử lại.",
+      saveFailedFallback: "Không thể lưu thông tin sổ. Vui lòng thử lại.",
       signOutBtn: "Đổi tài khoản",
     },
     ledger: {
@@ -545,6 +586,9 @@ const MESSAGES = {
       deleteAccountFailed: "Không thể xóa tài khoản.",
       accountTitle: "Tài khoản của bạn",
       noEmail: "Chưa liên kết email",
+      weekScheduleLabel: "Khung tuần",
+      editProfileBtn: "Chỉnh sửa hồ sơ",
+      changePasswordBtn: "Đổi mật khẩu",
       logoutBtn: "Đăng xuất",
       deleteAccountBtn: "Xóa tài khoản",
       languageTitle: "Ngôn ngữ hiển thị",
@@ -564,6 +608,40 @@ const MESSAGES = {
       capaHiddenDesc: "Đang ẩn để tiết kiệm không gian màn hình.",
       hideCapaBtn: "Ẩn Capa",
       showCapaBtn: "Hiện Capa",
+    },
+    profile: {
+      modalTitle: "Chỉnh sửa hồ sơ",
+      editProfileAria: "Chỉnh sửa hồ sơ cá nhân",
+      tabProfile: "Hồ sơ & Lịch tuần",
+      tabPassword: "Đổi mật khẩu",
+      displayNameLabel: "Tên hiển thị",
+      displayNamePlaceholder: "Ví dụ: Minh Phạm",
+      weekStartLabel: "Ngày bắt đầu tuần mới",
+      weekStartNote:
+        "Các giao dịch cũ vẫn giữ nguyên ngày và tự động gom vào khung tuần mới. Số dư đầu tuần sẽ tự gợi ý kế thừa.",
+      saveProfileBtn: "Lưu thay đổi",
+      savingProfileBtn: "Đang lưu...",
+      profileSavedMsg: "Đã cập nhật hồ sơ của bạn!",
+      profileSaveFailed: "Không thể cập nhật hồ sơ. Vui lòng thử lại.",
+      missingNameError: "Vui lòng nhập tên hiển thị của bạn.",
+      currentPasswordLabel: "Mật khẩu hiện tại",
+      newPasswordLabel: "Mật khẩu mới",
+      confirmPasswordLabel: "Nhập lại mật khẩu mới",
+      showPasswordAria: "Hiện mật khẩu",
+      hidePasswordAria: "Ẩn mật khẩu",
+      updatePasswordBtn: "Cập nhật mật khẩu",
+      updatingPasswordBtn: "Đang cập nhật...",
+      passwordSavedMsg: "Đổi mật khẩu thành công!",
+      passwordSaveFailed: "Không thể đổi mật khẩu. Vui lòng thử lại.",
+      missingCurrentPasswordError: "Vui lòng nhập mật khẩu hiện tại.",
+      passwordMismatchError: "Mật khẩu nhập lại không khớp.",
+      passwordSameError: "Mật khẩu mới phải khác mật khẩu hiện tại.",
+      checkingAuth: "Đang kiểm tra phương thức đăng nhập...",
+      checkAuthFailed: "Chưa kiểm tra được phương thức đăng nhập.",
+      retryBtn: "Thử lại",
+      googleOnlyTitle: "Tài khoản đăng nhập bằng Google",
+      googleOnlyDesc:
+        "Tài khoản này sử dụng Google để đăng nhập nên không có mật khẩu cục bộ để thay đổi.",
     },
     islandRail: {
       statusAria: "Trạng thái đảo tuần này",
@@ -732,11 +810,12 @@ const MESSAGES = {
       capaIdle: "Hi new friend! Name your journal to join Capa Island~",
       capaGreeting: (name: string) => `Hi ${name}! Ready for Capa Island~`,
       coverPlaceholder: "Your name",
+      weekStartLabel: "Which day does your week start?",
       submitBtn: "Open my ledger",
       submittingBtn: "Opening ledger...",
       syncFootnote: "Auto-synced across Web & mobile",
       missingNameError: "Please enter your display name.",
-      saveFailedFallback: "Could not save your display name. Please try again.",
+      saveFailedFallback: "Could not save your ledger setup. Please try again.",
       signOutBtn: "Switch account",
     },
     ledger: {
@@ -981,6 +1060,9 @@ const MESSAGES = {
       deleteAccountFailed: "Could not delete account.",
       accountTitle: "Your Account",
       noEmail: "No email linked",
+      weekScheduleLabel: "Week schedule",
+      editProfileBtn: "Edit Profile",
+      changePasswordBtn: "Change Password",
       logoutBtn: "Sign Out",
       deleteAccountBtn: "Delete Account",
       languageTitle: "Display Language",
@@ -1000,6 +1082,40 @@ const MESSAGES = {
       capaHiddenDesc: "Hidden to save screen space.",
       hideCapaBtn: "Hide Capa",
       showCapaBtn: "Show Capa",
+    },
+    profile: {
+      modalTitle: "Edit Profile",
+      editProfileAria: "Edit profile settings",
+      tabProfile: "Profile & Week",
+      tabPassword: "Password",
+      displayNameLabel: "Display name",
+      displayNamePlaceholder: "e.g. Alex Nguyen",
+      weekStartLabel: "First day of the week",
+      weekStartNote:
+        "Existing transactions keep their original dates and automatically group into your new 7-day window, with carry-over preserved.",
+      saveProfileBtn: "Save changes",
+      savingProfileBtn: "Saving...",
+      profileSavedMsg: "Profile updated!",
+      profileSaveFailed: "Could not update your profile. Please try again.",
+      missingNameError: "Please enter your display name.",
+      currentPasswordLabel: "Current password",
+      newPasswordLabel: "New password",
+      confirmPasswordLabel: "Confirm new password",
+      showPasswordAria: "Show password",
+      hidePasswordAria: "Hide password",
+      updatePasswordBtn: "Update password",
+      updatingPasswordBtn: "Updating...",
+      passwordSavedMsg: "Password updated successfully!",
+      passwordSaveFailed: "Could not update your password. Please try again.",
+      missingCurrentPasswordError: "Please enter your current password.",
+      passwordMismatchError: "Passwords do not match.",
+      passwordSameError: "New password must be different from your current password.",
+      checkingAuth: "Checking sign-in method...",
+      checkAuthFailed: "Could not verify your sign-in method.",
+      retryBtn: "Retry",
+      googleOnlyTitle: "Signed in with Google",
+      googleOnlyDesc:
+        "This account signs in through Google, so there is no local password to change.",
     },
     islandRail: {
       statusAria: "This week's island status",

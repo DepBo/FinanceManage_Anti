@@ -6,6 +6,7 @@ import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
 import { MoneyText } from "@/components/ui/money-text";
 import { CategoryPieChart } from "@/components/reports/category-pie-chart";
+import { WeeklyBeanstalkChart } from "@/components/reports/weekly-beanstalk-chart";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
@@ -21,7 +22,6 @@ import {
   formatMonthLabel,
   getAppMessages,
   translateCategoryName,
-  translateWeekdayShort,
 } from "@/lib/i18n";
 import { formatVnd } from "@/lib/money";
 import type { MonthlyReport, WeeklyReport } from "@/lib/analytics";
@@ -85,9 +85,6 @@ export function ReportsView({ embedded = false, active = true }: { embedded?: bo
   if (!me) {
     return <WelcomeScreen revokedNotice={revokedNotice} onAuthenticated={onAuthenticated} />;
   }
-
-  const maxDailyExpense =
-    weekly?.dailySeries.reduce((m, d) => Math.max(m, d.expense), 0) ?? 0;
 
   const content = (
     <>
@@ -307,32 +304,10 @@ export function ReportsView({ embedded = false, active = true }: { embedded?: bo
             </div>
 
             <IslandCard padding="md">
-              <h2 className="mb-4 font-display text-lg font-extrabold text-island-bark">
+              <h2 className="mb-2 font-display text-lg font-extrabold text-island-bark">
                 {t.weekly7Days}
               </h2>
-              <div className="grid h-40 grid-cols-7 items-end gap-2">
-                {weekly.dailySeries.map((day) => {
-                  const pct =
-                    maxDailyExpense > 0
-                      ? Math.max(day.expense > 0 ? 10 : 0, Math.round((day.expense / maxDailyExpense) * 100))
-                      : 0;
-                  const dayLabel = translateWeekdayShort(day.label, locale);
-                  return (
-                    <div key={day.date} className="flex h-full flex-col items-center justify-end gap-1.5">
-                      <div className="flex w-full flex-1 items-end justify-center">
-                        <div
-                          title={`${dayLabel} (${formatDateShort(day.date, locale)}): ${formatVnd(day.expense)}`}
-                          className="w-full max-w-[32px] rounded-t-xl border-2 border-island-coral-deep bg-island-coral transition-all"
-                          style={{ height: `${pct}%`, minHeight: day.expense > 0 ? "10px" : "0px" }}
-                        />
-                      </div>
-                      <span className="text-xs font-extrabold text-island-bark-muted">
-                        {dayLabel}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              <WeeklyBeanstalkChart dailySeries={weekly.dailySeries} locale={locale} />
             </IslandCard>
 
             <IslandCard padding="md">

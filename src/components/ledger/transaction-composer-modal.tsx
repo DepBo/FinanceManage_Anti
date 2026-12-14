@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Sparkles } from "lucide-react";
 import { IslandModal } from "@/components/ui/island-modal";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
@@ -254,13 +253,9 @@ export function TransactionComposerModal({
                     if (!isPiggy) setSavingsGoalId(null);
                   }}
                   className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[16px] border-2 px-3 py-2 text-left text-sm font-bold transition-colors ${
-                    isPiggy
-                      ? selected
-                        ? "border-[#D8961C] bg-[#FFF5D6] text-[#6B4209] shadow-[0_2px_0_#D8961C] dark:border-[#E5B853] dark:bg-[#3F3116] dark:text-[#FCE2A6]"
-                        : "border-[#E6C88C] bg-[#FFFBF0] text-[#7D5112] hover:bg-[#FFF5D6] dark:hover:bg-[#3F3116] dark:border-[#6B5326] dark:bg-[#2F2616] dark:text-[#F4CE7C]"
-                      : selected
-                        ? "border-island-leaf bg-island-leaf-soft text-island-bark"
-                        : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/70"
+                    selected
+                      ? "border-island-leaf bg-island-leaf-soft text-island-bark"
+                      : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/70"
                   }`}
                 >
                   <span
@@ -269,24 +264,18 @@ export function TransactionComposerModal({
                   >
                     <CategoryIcon name={cat.icon} className="h-4 w-4" />
                   </span>
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="truncate">
                     {translateCategoryName(cat.name, locale, cat.isDefault)}
                   </span>
-                  {isPiggy ? (
-                    <span className="hidden shrink-0 items-center gap-0.5 rounded-full sm:inline-flex bg-[#F5CF74]/45 px-1.5 py-0.5 text-[10px] font-extrabold text-[#8A560B] dark:bg-[#5E471B] dark:text-[#FCE2A6]">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      {t.savings.specialBadge}
-                    </span>
-                  ) : null}
                 </button>
               );
             })}
           </div>
 
-          {/* Goal Picker when special Piggy Bank category is selected */}
+          {/* Goal Picker when Piggy Bank category is selected */}
           {isPiggyBankSelected && activeGoals.length > 0 ? (
-            <div className="mt-3 rounded-[16px] border-2 border-[#E6C88C] bg-[#FFFBF0] p-3 dark:border-[#6B5326] dark:bg-[#2F2616]">
-              <p className="mb-2 text-xs font-extrabold text-[#8A560B] dark:text-[#F4CE7C]">
+            <div className="mt-3 rounded-[16px] border-2 border-island-border bg-island-sand/60 p-3">
+              <p className="mb-2 text-xs font-extrabold text-island-bark-muted">
                 {t.savings.selectGoalLabel}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -301,8 +290,8 @@ export function TransactionComposerModal({
                       onClick={() => setSavingsGoalId(g.id)}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-extrabold transition-colors ${
                         active
-                          ? "border-[#D8961C] bg-[#E8A838] text-[#402900] shadow-[0_2px_0_#B57B14]"
-                          : "border-[#E6C88C] bg-island-card text-island-bark hover:bg-[#FFF5D6] dark:border-[#6B5326] dark:hover:bg-[#3F3116]"
+                          ? "border-island-leaf-deep bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
+                          : "border-island-border bg-island-card text-island-bark hover:bg-island-sand"
                       }`}
                     >
                       <CategoryIcon name={g.icon} className="h-3.5 w-3.5 shrink-0" />

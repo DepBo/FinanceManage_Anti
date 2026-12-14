@@ -14,30 +14,17 @@ import { formatInputDigits } from "@/lib/quick-amounts";
 import type { SavingsGoalItem, SavingsGoalsSummary } from "@/lib/savings-goals";
 import type { WeekTransactionItem } from "@/lib/weeks";
 
-const GOAL_ICONS = [
-  "piggy-bank",
-  "plane",
-  "smartphone",
-  "bike",
-  "home",
-  "heart-pulse",
-  "graduation-cap",
-  "gift",
-  "laptop",
-  "shield",
-  "shopping-bag",
-  "sparkles",
-] as const;
-
-const GOAL_COLORS = [
-  "#E8A838",
-  "#2DB6A3",
-  "#4E9F68",
-  "#6BBCD1",
-  "#E07A5F",
-  "#9B7EDE",
-  "#E58FB1",
-  "#8D6E63",
+const GOAL_PRESET_CATEGORIES = [
+  { icon: "piggy-bank", color: "#E8A838", vi: "Heo đất", en: "Piggy Bank" },
+  { icon: "plane", color: "#2DB6A3", vi: "Du lịch", en: "Travel" },
+  { icon: "smartphone", color: "#4A90E2", vi: "Công nghệ", en: "Tech" },
+  { icon: "shopping-bag", color: "#D96BA0", vi: "Mua sắm", en: "Shopping" },
+  { icon: "home", color: "#4E9F68", vi: "Nhà cửa", en: "Home" },
+  { icon: "bike", color: "#6BBCD1", vi: "Xe cộ", en: "Vehicle" },
+  { icon: "heart-pulse", color: "#E05A5A", vi: "Dự phòng", en: "Emergency" },
+  { icon: "graduation-cap", color: "#7C6AE6", vi: "Học tập", en: "Education" },
+  { icon: "gift", color: "#F28B50", vi: "Quà tặng", en: "Gifts" },
+  { icon: "sparkles", color: "#8D6E63", vi: "Khác", en: "Other" },
 ] as const;
 
 interface SavingsGoalFormModalProps {
@@ -160,49 +147,34 @@ export function SavingsGoalFormModal({
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-bold text-island-bark">{s.iconLabel}</p>
-          <div className="grid grid-cols-6 gap-2">
-            {GOAL_ICONS.map((ic) => {
-              const selected = ic === icon;
+          <p className="mb-2 text-sm font-bold text-island-bark">{t.txModal.categoryLabel}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {GOAL_PRESET_CATEGORIES.map((cat) => {
+              const selected = icon === cat.icon;
+              const label = locale === "en" ? cat.en : cat.vi;
               return (
                 <button
-                  key={ic}
-                  aria-label={ic}
-                  aria-pressed={selected}
+                  key={cat.icon}
                   type="button"
-                  onClick={() => setIcon(ic)}
-                  className={`flex h-10 cursor-pointer items-center justify-center rounded-2xl border-2 transition-colors ${
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setIcon(cat.icon);
+                    setColor(cat.color);
+                  }}
+                  className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[16px] border-2 px-3 py-2 text-left text-sm font-bold transition-colors ${
                     selected
-                      ? "border-island-leaf bg-island-leaf-soft text-island-leaf-ink"
-                      : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand"
+                      ? "border-island-leaf bg-island-leaf-soft text-island-bark"
+                      : "border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand/70"
                   }`}
                 >
-                  <CategoryIcon name={ic} className="h-4 w-4" />
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"
+                    style={{ backgroundColor: cat.color }}
+                  >
+                    <CategoryIcon name={cat.icon} className="h-4 w-4" />
+                  </span>
+                  <span className="truncate">{label}</span>
                 </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div>
-          <p className="mb-2 text-sm font-bold text-island-bark">{s.colorLabel}</p>
-          <div className="flex flex-wrap gap-2">
-            {GOAL_COLORS.map((c) => {
-              const selected = c === color;
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setColor(c)}
-                  aria-label={c}
-                  aria-pressed={selected}
-                  className={`h-8 w-8 cursor-pointer rounded-full border-2 transition-transform ${
-                    selected
-                      ? "scale-110 border-island-bark ring-2 ring-island-leaf ring-offset-2 ring-offset-island-card"
-                      : "border-white/70 hover:scale-105"
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
               );
             })}
           </div>

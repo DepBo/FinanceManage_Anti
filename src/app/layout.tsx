@@ -23,9 +23,12 @@ export const metadata: Metadata = {
     "Sổ chi tiêu cá nhân không cần đăng nhập: nhập tiền đầu tuần, ghi thu chi, theo dõi khoản cố định và so sánh tháng trước.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/brand-logo.svg", type: "image/svg+xml" }],
-    shortcut: "/brand-logo.svg",
-    apple: "/brand-logo.svg",
+    icon: [
+      { url: "/brand-logo.png", type: "image/png", sizes: "512x512" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

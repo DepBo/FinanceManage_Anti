@@ -420,9 +420,9 @@ export function LedgerOnboardingScreen() {
       {/* Compact single-line masthead */}
       <header className="mx-auto flex max-w-5xl items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#E6C88C] bg-[#FFFDF6] p-1 shadow-[0_3px_0_#E6C88C]">
             <img
-              src="/brand-logo.svg"
+              src="/brand-logo.png"
               alt={t.brand.logoAlt}
               className="h-full w-full object-contain"
             />
@@ -639,9 +639,9 @@ export function LedgerOnboardingScreen() {
                     {/* Double-framed Cream Cotton Bookplate */}
                     <div className="relative z-10 ml-2 mr-3 w-[82%] rounded-[15px] border border-[#DFD2B5] bg-[#FFFDF6] p-[5px] shadow-[0_4px_0_rgba(14,45,33,0.3),0_10px_20px_rgba(10,36,25,0.18)]">
                       <div className="flex flex-col items-center rounded-[11px] border border-[#EDE3CB] bg-gradient-to-b from-[#FFFDF7] to-[#FAF3E1] px-3 py-4 text-center">
-                        <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-2xl border border-[#F8A6B2]/90 bg-[#FFF5F6] p-1 shadow-[0_2px_0_#F8A6B2]/50">
+                        <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-2xl border border-[#E6C88C]/90 bg-[#FFFDF6] p-1 shadow-[0_2px_0_#E6C88C]/50">
                           <img
-                            src="/brand-logo.svg"
+                            src="/brand-logo.png"
                             alt=""
                             aria-hidden="true"
                             className="h-full w-full object-contain"

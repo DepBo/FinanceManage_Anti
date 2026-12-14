@@ -99,8 +99,8 @@ export function IslandShell({
         <aside className="hidden md:sticky md:top-6 md:flex md:w-56 md:shrink-0 md:self-start md:flex-col md:gap-4">
           <div className="island-card-surface p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
-                <img src="/brand-logo.svg" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#E6C88C] bg-[#FFFDF6] p-1 shadow-[0_3px_0_#E6C88C]">
+                <img src="/brand-logo.png" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0">
                 <p className="whitespace-nowrap font-display text-lg font-extrabold leading-tight text-island-bark">
@@ -175,8 +175,8 @@ export function IslandShell({
             {/* Mobile Header */}
             <header className="mb-4 flex items-center justify-between md:hidden">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#F8A6B2] bg-[#FFF5F6] p-1.5 shadow-[0_3px_0_#F8A6B2]">
-                  <img src="/brand-logo.svg" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#E6C88C] bg-[#FFFDF6] p-1 shadow-[0_3px_0_#E6C88C]">
+                  <img src="/brand-logo.png" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
                 </div>
                 <div>
                   <p className="whitespace-nowrap font-display text-lg font-extrabold leading-none text-island-bark">

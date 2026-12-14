@@ -151,8 +151,8 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       {/* Island emblem header */}
       <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-[24px] border-2 border-[#F8A6B2] bg-[#FFF5F6] p-2 shadow-[0_5px_0_#F8A6B2]">
-          <img src="/brand-logo.svg" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
+        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-[24px] border-2 border-[#E6C88C] bg-[#FFFDF6] p-1.5 shadow-[0_5px_0_#E6C88C]">
+          <img src="/brand-logo.png" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
         </div>
         <h1 className="font-display text-3xl font-extrabold text-island-bark">
           {t.brand.name}

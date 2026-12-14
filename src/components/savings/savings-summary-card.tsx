@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Coins, PiggyBank, Plus } from "lucide-react";
+import { ArrowRight, Coins, Pencil, PiggyBank, Plus, Trash2 } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import {
@@ -12,8 +12,9 @@ import {
   useIslandApp,
   useResource,
 } from "@/components/providers/island-app-provider";
+import { apiFetch } from "@/lib/client-api";
 import { getWeekStartForDate, shiftWeek } from "@/lib/dates";
-import { getAppMessages } from "@/lib/i18n";
+import { formatApiErrorMessage, getAppMessages } from "@/lib/i18n";
 import { formatVnd } from "@/lib/money";
 import type { SavingsGoalItem, SavingsGoalsSummary } from "@/lib/savings-goals";
 import type { WeekTransactionItem } from "@/lib/weeks";
@@ -39,7 +40,10 @@ export function SavingsSummaryCard({
 
   const summary = useResource<SavingsGoalsSummary>("savingsGoals", active);
   const [formOpen, setFormOpen] = useState(false);
+  const [editingGoal, setEditingGoal] = useState<SavingsGoalItem | null>(null);
   const [depositGoal, setDepositGoal] = useState<SavingsGoalItem | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const allGoals = summary?.goals ?? [];
   const activeGoals = allGoals.filter((g) => g.status === "active");
@@ -57,6 +61,26 @@ export function SavingsSummaryCard({
     invalidatePrefix("week:" + shiftWeek(targetWeek, 2, weekStartDay));
     invalidatePrefix("report:");
     ensureCurrentWeekSummary();
+  }
+
+  async function handleArchive(goal: SavingsGoalItem) {
+    if (goal.isDefault || archivingId) return;
+    const warning =
+      goal.savedAmount > 0 ? "\n" + s.archiveBalanceWarning(formatVnd(goal.savedAmount)) : "";
+    if (!window.confirm(s.archiveConfirm(goal.title) + warning)) return;
+    setArchivingId(goal.id);
+    setErrorBanner(null);
+    try {
+      const res = await apiFetch<{ id: string; summary: SavingsGoalsSummary }>(
+        `/api/v1/savings-goals/${goal.id}`,
+        { method: "DELETE" }
+      );
+      setCached("savingsGoals", res.summary);
+    } catch (err) {
+      setErrorBanner(formatApiErrorMessage(err, locale, s.archiveFailed));
+    } finally {
+      setArchivingId(null);
+    }
   }
 
   return (
@@ -81,7 +105,10 @@ export function SavingsSummaryCard({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setFormOpen(true)}
+              onClick={() => {
+                setEditingGoal(null);
+                setFormOpen(true);
+              }}
               className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-xs font-extrabold text-[#855607] hover:bg-island-sand dark:text-[#F4CE7C]"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -99,6 +126,12 @@ export function SavingsSummaryCard({
             ) : null}
           </div>
         </div>
+
+        {errorBanner ? (
+          <p className="mt-2 rounded-xl border border-island-coral/40 bg-island-coral-soft px-3 py-1.5 text-xs font-bold text-island-coral">
+            {errorBanner}
+          </p>
+        ) : null}
 
         <div className="mt-3.5 space-y-3">
           {previewGoals.map((goal) => {
@@ -126,14 +159,42 @@ export function SavingsSummaryCard({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setDepositGoal(goal)}
-                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border-2 border-island-border bg-island-card px-2.5 py-1 text-xs font-extrabold text-island-bark shadow-[0_2px_0_var(--island-border)] hover:bg-island-sand active:translate-y-[1px]"
-                  >
-                    <span>{s.depositShortBtn}</span>
-                    <Coins className="h-3.5 w-3.5 text-[#D8961C]" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setDepositGoal(goal)}
+                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border-2 border-island-border bg-island-card px-2.5 py-1 text-xs font-extrabold text-island-bark shadow-[0_2px_0_var(--island-border)] hover:bg-island-sand active:translate-y-[1px]"
+                    >
+                      <span>{s.depositShortBtn}</span>
+                      <Coins className="h-3.5 w-3.5 text-[#D8961C]" />
+                    </button>
+                    {!goal.isDefault ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingGoal(goal);
+                            setFormOpen(true);
+                          }}
+                          aria-label={s.editBtn}
+                          title={s.editBtn}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand hover:text-island-bark"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={archivingId !== null}
+                          onClick={() => handleArchive(goal)}
+                          aria-label={s.archiveBtn}
+                          title={s.archiveBtn}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
 
                 {pct !== null ? (
@@ -160,9 +221,15 @@ export function SavingsSummaryCard({
 
       <SavingsGoalFormModal
         open={formOpen}
-        editingGoal={null}
-        onClose={() => setFormOpen(false)}
-        onSaved={(next) => setCached("savingsGoals", next)}
+        editingGoal={editingGoal}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingGoal(null);
+        }}
+        onSaved={(next) => {
+          setCached("savingsGoals", next);
+          setErrorBanner(null);
+        }}
       />
 
       <SavingsTransferModal

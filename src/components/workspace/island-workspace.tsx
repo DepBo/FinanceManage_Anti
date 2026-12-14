@@ -6,6 +6,7 @@ import { HomeLedgerApp } from "@/components/ledger/home-ledger-app";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { ReportsView } from "@/components/reports/reports-view";
+import { SavingsGoalsView } from "@/components/savings/savings-goals-view";
 import { DevicesAndRecoveryView } from "@/components/settings/devices-and-recovery-view";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandCard } from "@/components/ui/island-card";
@@ -92,8 +93,9 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
   const prefetch = useCallback((tab: IslandTab) => {
     if (!canPrefetch || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
     const keys = {
-      weekly: ["week:" + currentWeekStart, "quickPresets"],
+      weekly: ["week:" + currentWeekStart, "quickPresets", "savingsGoals"],
       "fixed-bills": ["bills:" + month],
+      savings: ["savingsGoals"],
       reports: ["report:monthly:" + month],
       settings: ["devices"],
     };
@@ -132,9 +134,16 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
           <div key={tab} hidden={!active} aria-hidden={!active}>
             <ModalPanelActive.Provider value={active}>
               {tab === "weekly" && (
-                <HomeLedgerApp embedded active={active} railTarget={railTarget} onSummaryChange={setSummary} />
+                <HomeLedgerApp
+                  embedded
+                  active={active}
+                  railTarget={railTarget}
+                  onSummaryChange={setSummary}
+                  onOpenSavingsTab={() => switchTab("savings")}
+                />
               )}
               {tab === "fixed-bills" && <FixedBillsView embedded active={active} />}
+              {tab === "savings" && <SavingsGoalsView embedded active={active} />}
               {tab === "reports" && <ReportsView embedded active={active} />}
               {tab === "settings" && <DevicesAndRecoveryView embedded active={active} />}
             </ModalPanelActive.Provider>

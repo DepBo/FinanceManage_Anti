@@ -1,3 +1,4 @@
+import { normalizeSavingsGoalsSummary } from "@/lib/savings-goals";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import {
   clearSessionCookie,
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
 
     const response = jsonOk({
       me: data.me,
+      savingsGoals: normalizeSavingsGoalsSummary(data.savingsGoals),
       week: normalizeWeekDashboard(data.week),
       quickPresets: (data.quickPresets ?? []).map((preset: { amount: string | number }) => ({
         ...preset,

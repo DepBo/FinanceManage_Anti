@@ -13,6 +13,7 @@ export interface QuickPresetItem {
     color: string;
     kind: "expense" | "income";
     isDefault?: boolean;
+    systemKey?: string | null;
   };
 }
 
@@ -30,6 +31,7 @@ export interface RawQuickPresetRow {
         color: string;
         kind: string;
         is_default: boolean;
+        system_key?: string | null;
       }
     | Array<{
         id: string;
@@ -38,6 +40,7 @@ export interface RawQuickPresetRow {
         color: string;
         kind: string;
         is_default: boolean;
+        system_key?: string | null;
       }>;
 }
 
@@ -56,6 +59,7 @@ export function mapQuickPresetRow(row: RawQuickPresetRow): QuickPresetItem {
       color: cat.color,
       kind: cat.kind as "expense" | "income",
       isDefault: Boolean(cat.is_default),
+      systemKey: cat.system_key ?? null,
     },
   };
 }

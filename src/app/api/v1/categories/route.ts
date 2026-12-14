@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     const supabase = getSupabaseAdmin();
     let query = supabase
       .from("categories")
-      .select("id, name, kind, icon, color, is_default, is_archived, sort_order")
+      .select("id, name, kind, icon, color, is_default, system_key, is_archived, sort_order")
       .eq("ledger_id", session.ledgerId)
       .order("kind", { ascending: true })
       .order("sort_order", { ascending: true })
@@ -49,6 +49,7 @@ export async function GET(request: Request) {
         kind: c.kind as "expense" | "income",
         icon: c.icon,
         color: c.color,
+        systemKey: c.system_key,
         isDefault: c.is_default,
         isArchived: c.is_archived,
         sortOrder: c.sort_order,
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
         is_default: false,
         sort_order: 100,
       })
-      .select("id, name, kind, icon, color, is_default, is_archived, sort_order")
+      .select("id, name, kind, icon, color, is_default, system_key, is_archived, sort_order")
       .single();
 
     if (error) {
@@ -97,6 +98,7 @@ export async function POST(request: Request) {
           kind: data.kind,
           icon: data.icon,
           color: data.color,
+          systemKey: data.system_key,
           isDefault: data.is_default,
           isArchived: data.is_archived,
           sortOrder: data.sort_order,

@@ -72,7 +72,7 @@ export function QuickPresetsBar({
     setEditingPreset(null);
     setType("expense");
     setAmountText("");
-    const firstExpenseCat = categories.find((c) => c.kind === "expense" && !c.isArchived);
+    const firstExpenseCat = categories.find((c) => c.kind === "expense" && !c.isArchived && c.systemKey !== "piggy_bank");
     setCategoryId(firstExpenseCat?.id ?? "");
     setNote("");
     setFormError(null);
@@ -91,8 +91,9 @@ export function QuickPresetsBar({
   }
 
   function handleSwitchType(nextType: "expense" | "income") {
+    if (nextType === type) return;
     setType(nextType);
-    const firstCat = categories.find((c) => c.kind === nextType && !c.isArchived);
+    const firstCat = categories.find((c) => c.kind === nextType && !c.isArchived && c.systemKey !== "piggy_bank");
     setCategoryId(firstCat?.id ?? "");
     setFormError(null);
   }

@@ -78,6 +78,7 @@ export function CategoryManagerModal({
   }
 
   async function handleDelete(cat: CategoryOption) {
+    if (cat.systemKey === "piggy_bank") return;
     const label = translateCategoryName(cat.name, locale, cat.isDefault);
     if (!window.confirm(t.deleteConfirm(label))) {
       return;
@@ -243,14 +244,16 @@ export function CategoryManagerModal({
                           {displayName}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(cat)}
-                        aria-label={t.deleteAria(displayName)}
-                        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {cat.systemKey !== "piggy_bank" && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(cat)}
+                          aria-label={t.deleteAria(displayName)}
+                          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </li>
                   );
                 })}

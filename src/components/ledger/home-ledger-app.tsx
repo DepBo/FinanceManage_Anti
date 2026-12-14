@@ -17,6 +17,7 @@ import {
 } from "@/components/ledger/transaction-composer-modal";
 import { TransactionList } from "@/components/ledger/transaction-list";
 import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
+import { SavingsSummaryCard } from "@/components/savings/savings-summary-card";
 import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
 import { useIslandApp, useResource, type WeekDashboardData } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
@@ -54,12 +55,13 @@ function recalcSummaryWithTransactions(
 }
 
 export function HomeLedgerApp({
-  embedded = false, active = true, railTarget, onSummaryChange,
+  embedded = false, active = true, railTarget, onSummaryChange, onOpenSavingsTab,
 }: {
   embedded?: boolean;
   active?: boolean;
   railTarget?: HTMLElement | null;
   onSummaryChange?: (summary: WeekSummary | null) => void;
+  onOpenSavingsTab?: () => void;
 } = {}) {
   const {
     me,
@@ -176,6 +178,7 @@ export function HomeLedgerApp({
     invalidatePrefix("week:" + shiftWeek(targetWeek, 1, weekStartDay));
     invalidatePrefix("week:" + shiftWeek(targetWeek, 2, weekStartDay));
     invalidatePrefix("report:");
+    invalidatePrefix("savingsGoals");
     ensureCurrentWeekSummary();
   }
 
@@ -308,6 +311,8 @@ export function HomeLedgerApp({
                 </div>
               }
             />
+
+            <SavingsSummaryCard active={active} onOpenSavingsTab={onOpenSavingsTab} />
 
             <section aria-label={t.ledger.listAria}>
               <div className="mb-2.5 flex items-center justify-between gap-2 px-1">

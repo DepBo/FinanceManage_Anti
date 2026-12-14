@@ -222,6 +222,15 @@ export function mapRpcError(error: { message?: string } | null, fallbackCode: st
   if (msg.includes("INVALID_MONTH")) {
     throw new AppError(400, "INVALID_MONTH", "Tháng không hợp lệ (YYYY-MM).");
   }
+  if (msg.includes("SAVINGS_GOAL_NOT_FOUND")) {
+    throw new AppError(404, "SAVINGS_GOAL_NOT_FOUND", "Không tìm thấy heo đất khả dụng trong sổ.");
+  }
+  if (msg.includes("INSUFFICIENT_SAVINGS")) {
+    throw new AppError(400, "INSUFFICIENT_SAVINGS", "Số tiền rút vượt quá số dư heo đất.");
+  }
+  if (msg.includes("CANNOT_MODIFY_DEFAULT_GOAL")) {
+    throw new AppError(400, "CANNOT_MODIFY_DEFAULT_GOAL", "Heo đất chung phải luôn hoạt động, giữ nguyên tên và không có mục tiêu.");
+  }
   if (msg.includes("CATEGORY_NOT_FOUND")) {
     throw new AppError(404, "CATEGORY_NOT_FOUND", "Không tìm thấy danh mục hợp lệ trong sổ.");
   }

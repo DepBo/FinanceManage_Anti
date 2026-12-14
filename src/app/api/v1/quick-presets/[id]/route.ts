@@ -6,7 +6,7 @@ import { assertTxAmount } from "@/lib/money";
 import { mapQuickPresetRow, type RawQuickPresetRow } from "@/lib/quick-presets";
 
 const PRESET_SELECT =
-  "id, type, amount, note, sort_order, categories!inner(id, name, icon, color, kind, is_default)";
+  "id, type, amount, note, sort_order, categories!inner(id, name, icon, color, kind, is_default, system_key)";
 
 const patchPresetSchema = z.object({
   type: z.enum(["expense", "income"]).optional(),

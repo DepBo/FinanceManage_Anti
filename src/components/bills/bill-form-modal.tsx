@@ -68,7 +68,7 @@ export function BillFormModal({
       setDueDay("5");
       setStartMonth(defaultMonth);
       const preferred =
-        expenseCategories.find((c) => c.icon === "home") ?? expenseCategories[0];
+        expenseCategories.find((c) => c.icon === "home") ?? expenseCategories.find((c) => c.systemKey !== "piggy_bank");
       setCategoryId(preferred?.id ?? "");
       setNote("");
     }

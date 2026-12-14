@@ -27,13 +27,16 @@ export async function PATCH(
     const supabase = getSupabaseAdmin();
     const { data: existing } = await supabase
       .from("categories")
-      .select("id")
+      .select("id, system_key")
       .eq("id", id)
       .eq("ledger_id", session.ledgerId)
       .maybeSingle();
 
     if (!existing) {
       throw new AppError(404, "CATEGORY_NOT_FOUND", "Không tìm thấy danh mục trong sổ.");
+    }
+    if (existing.system_key === "piggy_bank" && parsed.isArchived) {
+      throw new AppError(400, "CANNOT_ARCHIVE_SYSTEM_CATEGORY", "Không thể xóa hoặc ẩn danh mục Heo đất.");
     }
 
     const patchData: Record<string, unknown> = {};
@@ -47,7 +50,7 @@ export async function PATCH(
       .update(patchData)
       .eq("id", id)
       .eq("ledger_id", session.ledgerId)
-      .select("id, name, kind, icon, color, is_default, is_archived, sort_order")
+      .select("id, name, kind, icon, color, is_default, system_key, is_archived, sort_order")
       .single();
 
     if (error) {
@@ -64,6 +67,7 @@ export async function PATCH(
         kind: updated.kind,
         icon: updated.icon,
         color: updated.color,
+        systemKey: updated.system_key,
         isDefault: updated.is_default,
         isArchived: updated.is_archived,
         sortOrder: updated.sort_order,
@@ -87,13 +91,16 @@ export async function DELETE(
 
     const { data: existing } = await supabase
       .from("categories")
-      .select("id")
+      .select("id, system_key")
       .eq("id", id)
       .eq("ledger_id", session.ledgerId)
       .maybeSingle();
 
     if (!existing) {
       throw new AppError(404, "CATEGORY_NOT_FOUND", "Không tìm thấy danh mục trong sổ.");
+    }
+    if (existing.system_key === "piggy_bank") {
+      throw new AppError(400, "CANNOT_ARCHIVE_SYSTEM_CATEGORY", "Không thể xóa hoặc ẩn danh mục Heo đất.");
     }
 
     // Check if category is referenced by any transaction, recurring bill, or occurrence

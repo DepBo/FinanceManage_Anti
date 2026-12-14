@@ -120,6 +120,7 @@ export function FixedBillsView({ embedded = false, active = true }: { embedded?:
         method: "POST",
         body: action === "unpay" ? undefined : JSON.stringify(action === "skip" ? { skipped } : {}),
       });
+      if (action !== "skip") invalidatePrefix("savingsGoals");
       billsChanged();
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;

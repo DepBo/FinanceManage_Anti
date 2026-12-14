@@ -22,6 +22,7 @@ import {
 } from "@/lib/client-api";
 import { CAPA_VISIBLE_STORAGE_KEY } from "@/lib/capa-state";
 import type { QuickPresetItem } from "@/lib/quick-presets";
+import type { SavingsGoalsSummary } from "@/lib/savings-goals";
 import {
   DEFAULT_WEEK_START_DAY,
   getTodayDate,
@@ -141,7 +142,12 @@ function calcSpentPercent(
 }
 
 type CacheEntry = { value: unknown; updatedAt: number };
-type Bootstrap = { me: SessionInfo; week: WeekDashboardData; quickPresets: QuickPresetItem[] };
+type Bootstrap = {
+  me: SessionInfo;
+  week: WeekDashboardData;
+  quickPresets: QuickPresetItem[];
+  savingsGoals?: SavingsGoalsSummary;
+};
 const CACHE_TTL = 60_000;
 const SESSION_KEY = "island_session_ids";
 
@@ -155,6 +161,7 @@ async function requestResource(key: string, signal: AbortSignal): Promise<unknow
   switch (kind) {
     case "week": return get("/api/v1/weeks/" + period);
     case "quickPresets": return (await get("/api/v1/quick-presets")).presets;
+    case "savingsGoals": return get("/api/v1/savings-goals");
     case "devices": return (await get("/api/v1/devices")).devices;
     case "bills": return get("/api/v1/bills?month=" + period);
     case "report": return get(period === "monthly"
@@ -432,6 +439,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       setCached("week:" + data.week.weekStart, data.week);
       setCached("categories", data.week.categories);
       setCached("quickPresets", data.quickPresets);
+      if (data.savingsGoals) setCached("savingsGoals", data.savingsGoals);
       setLoadingMe(false);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -532,7 +540,8 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     const promise = requestResource(key, controller.signal).then((value) => {
       if (!current()) return null;
       inflight.current.delete(key);
-      if (value && typeof value === "object" && "categories" in value && Array.isArray(value.categories))
+      // Monthly bills also return categories, but omit systemKey.
+      if (key.startsWith("week:") && value && typeof value === "object" && "categories" in value && Array.isArray(value.categories))
         setCached("categories", value.categories);
       setCached(key, value);
       return value as T;

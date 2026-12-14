@@ -13,6 +13,7 @@ export interface WeekTransactionItem {
   amount: number;
   occurredOn: string;
   note: string | null;
+  savingsGoalId?: string | null;
   billOccurrenceId: string | null;
   createdAt: string;
   category: {
@@ -21,9 +22,15 @@ export interface WeekTransactionItem {
     icon: string;
     color: string;
     kind: "expense" | "income";
+    systemKey?: string | null;
     isDefault?: boolean;
   };
 }
+
+export type WeekCategoryItem = WeekTransactionItem["category"] & {
+  isArchived: boolean;
+  sortOrder: number;
+};
 
 export interface WeekSummary {
   weekStartDay?: WeekStartDay;
@@ -78,7 +85,7 @@ export function normalizeWeekDashboard(data: {
   hasOpeningBudget: boolean;
   suggestedCarryOver?: string | number | null;
   transactions: Array<Omit<WeekTransactionItem, "amount"> & { amount: string | number }>;
-  categories: unknown[];
+  categories: WeekCategoryItem[];
 }) {
   const rawTxs = data.transactions ?? [];
   const transactions: WeekTransactionItem[] = rawTxs.map((t) => ({
@@ -151,7 +158,7 @@ export async function getWeekSummary(
     supabase
       .from("transactions")
       .select(
-        "id, type, amount, occurred_on, note, bill_occurrence_id, created_at, categories!inner(id, name, icon, color, kind, is_default)"
+        "id, type, amount, occurred_on, note, bill_occurrence_id, savings_goal_id, created_at, categories!inner(id, name, icon, color, kind, is_default, system_key)"
       )
       .eq("ledger_id", ledgerId)
       .gte("occurred_on", weekStart)
@@ -172,6 +179,7 @@ export async function getWeekSummary(
       amount: parseSafeVnd(row.amount),
       occurredOn: row.occurred_on,
       note: row.note,
+      savingsGoalId: row.savings_goal_id,
       billOccurrenceId: row.bill_occurrence_id,
       createdAt: row.created_at,
       category: {
@@ -180,6 +188,7 @@ export async function getWeekSummary(
         icon: cat.icon,
         color: cat.color,
         kind: cat.kind as "expense" | "income",
+        systemKey: cat.system_key,
         isDefault: Boolean(cat.is_default),
       },
     };

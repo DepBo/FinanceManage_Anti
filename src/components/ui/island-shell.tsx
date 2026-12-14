@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarClock, Eye, Moon, Pencil, ShieldCheck, Sun, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, Eye, Moon, Pencil, PiggyBank, ShieldCheck, Sun, Wallet } from "lucide-react";
 import { IslandCompanionRail } from "@/components/island/island-companion-rail";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import { getAppMessages } from "@/lib/i18n";
@@ -12,6 +12,7 @@ import type { WeekSummary } from "@/lib/weeks";
 export const TAB_PATHS = {
   weekly: "/",
   "fixed-bills": "/fixed-bills",
+  savings: "/savings",
   reports: "/reports",
   settings: "/settings",
 } as const;
@@ -89,6 +90,7 @@ export function IslandShell({
   const navItems = [
     { tab: "weekly", label: t.nav.weekly, icon: Wallet },
     { tab: "fixed-bills", label: t.nav.fixedBills, icon: CalendarClock },
+    { tab: "savings", label: t.nav.savings, icon: PiggyBank },
     { tab: "reports", label: t.nav.reports, icon: BarChart3 },
     { tab: "settings", label: t.nav.settings, icon: ShieldCheck },
   ] as const;
@@ -247,7 +249,7 @@ export function IslandShell({
         aria-label={t.nav.mobileAria}
         className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-island-border bg-island-card/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-sm md:hidden"
       >
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-1">
+        <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
           {navItems.map(({ tab, label, icon: Icon }) => {
             const active = activeTab ? activeTab === tab : pathname === TAB_PATHS[tab];
             return (

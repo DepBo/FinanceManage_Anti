@@ -9,6 +9,7 @@ const createTxSchema = z.object({
   type: z.enum(["expense", "income"]),
   amount: z.union([z.number(), z.string()]),
   categoryId: z.string().uuid("Danh mục không hợp lệ."),
+  savingsGoalId: z.string().uuid().nullish(),
   occurredOn: z.string().optional(),
   note: z.string().trim().max(240, "Ghi chú tối đa 240 ký tự.").nullable().optional(),
 });
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
     const { data, error } = await supabase.rpc("create_transaction_rpc", {
       p_token_hash: tokenHash,
       p_type: parsed.type,
+      p_savings_goal_id: parsed.type === "expense" ? parsed.savingsGoalId ?? null : null,
       p_amount: safeAmount,
       p_category_id: parsed.categoryId,
       p_occurred_on: occurredOn,

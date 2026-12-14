@@ -294,7 +294,7 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
 
   return (
     <div>
-      <div className="mb-2 flex items-center justify-end gap-3 text-xs font-extrabold text-island-bark-muted">
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs font-extrabold text-island-bark-muted">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#E7A625] ring-1 ring-[#6B4108]/50" />
           {locale === "vi" ? "Chi" : "Expense"}
@@ -303,6 +303,12 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#4A9C3E] ring-1 ring-[#214A1E]/50" />
           {locale === "vi" ? "Thu" : "Income"}
         </span>
+        {avgExpense > 0 ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-island-coral-soft px-2 py-0.5 text-[11px] font-extrabold text-island-coral">
+            <span className="inline-block w-3 border-t-2 border-dashed border-island-coral" />
+            {locale === "vi" ? "TB" : "Avg"} {formatCompactMoney(avgExpense)}
+          </span>
+        ) : null}
       </div>
 
       <svg
@@ -324,7 +330,19 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
           </linearGradient>
         </defs>
 
-        {/* Gridlines */}
+        {/* Layer 1: Selected column highlight (behind gridlines & dashed avg line) */}
+        {dailySeries[selectedIdx] ? (
+          <rect
+            x={padL + colW * selectedIdx + 2}
+            y={padT - 8}
+            width={colW - 4}
+            height={plotH + 12}
+            rx={12}
+            fill="var(--island-honey-soft)"
+          />
+        ) : null}
+
+        {/* Layer 2: Gridlines & Average daily expense dashed line (above highlight) */}
         {[0, axisMax / 2, axisMax].map((tick, idx) => {
           const y = yOf(tick);
           return (
@@ -334,17 +352,17 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
                 y1={y}
                 x2={W - padR}
                 y2={y}
-                stroke={tick === 0 ? "var(--island-border)" : "var(--island-border)"}
-                strokeOpacity={tick === 0 ? 0.95 : 0.45}
-                strokeWidth={tick === 0 ? 2 : 1}
+                stroke="var(--island-border)"
+                strokeOpacity={tick === 0 ? 0.95 : 0.55}
+                strokeWidth={tick === 0 ? 1.8 : 1}
                 strokeDasharray={tick === 0 ? undefined : "3 3"}
                 strokeLinecap="round"
               />
               <text
                 x={padL - 7}
-                y={y + 3.5}
+                y={y + 3}
                 textAnchor="end"
-                fontSize={9.5}
+                fontSize={8}
                 fontWeight={800}
                 fill="var(--island-bark-muted)"
               >
@@ -354,41 +372,20 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
           );
         })}
 
-        {/* Average daily expense dashed reference line */}
         {avgExpense > 0 ? (
-          <g>
-            <line
-              x1={padL}
-              y1={yOf(avgExpense)}
-              x2={W - padR}
-              y2={yOf(avgExpense)}
-              stroke="#D96B52"
-              strokeWidth={1.2}
-              strokeDasharray="4 3"
-              opacity={0.75}
-            />
-            <rect
-              x={W - padR - 66}
-              y={yOf(avgExpense) - 14}
-              width={66}
-              height={13}
-              rx={6.5}
-              fill="var(--island-coral-soft)"
-            />
-            <text
-              x={W - padR - 33}
-              y={yOf(avgExpense) - 4.8}
-              textAnchor="middle"
-              fontSize={8.5}
-              fontWeight={900}
-              fill="var(--island-coral)"
-            >
-              {locale === "vi" ? "TB" : "Avg"} {formatCompactMoney(avgExpense)}
-            </text>
-          </g>
+          <line
+            x1={padL}
+            y1={yOf(avgExpense)}
+            x2={W - padR}
+            y2={yOf(avgExpense)}
+            stroke="#D96B52"
+            strokeWidth={1.2}
+            strokeDasharray="4 3"
+            opacity={0.8}
+          />
         ) : null}
 
-        {/* Day Columns */}
+        {/* Layer 3: Beanstalks, compact Day Labels & Hit Targets */}
         {dailySeries.map((day, idx) => {
           const cx = padL + colW * idx + colW / 2;
           const isSelected = idx === selectedIdx;
@@ -398,17 +395,6 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
 
           return (
             <g key={day.date}>
-              {isSelected ? (
-                <rect
-                  x={padL + colW * idx + 2}
-                  y={padT - 8}
-                  width={colW - 4}
-                  height={plotH + 12}
-                  rx={13}
-                  fill="var(--island-honey-soft)"
-                />
-              ) : null}
-
               {day.expense > 0 ? (
                 <Beanstalk
                   cx={cx - offset}
@@ -430,20 +416,20 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
 
               {isSelected ? (
                 <rect
-                  x={cx - 16}
-                  y={H - 22}
-                  width={32}
-                  height={19}
-                  rx={9.5}
+                  x={cx - 12.5}
+                  y={H - 20}
+                  width={25}
+                  height={15}
+                  rx={7.5}
                   fill="var(--island-bark)"
                 />
               ) : null}
               <text
                 x={cx}
-                y={H - 9}
+                y={H - 9.8}
                 textAnchor="middle"
-                fontSize={11}
-                fontWeight={900}
+                fontSize={8.5}
+                fontWeight={800}
                 fill={isSelected ? "var(--island-card)" : "var(--island-bark-muted)"}
               >
                 {dayLabel}

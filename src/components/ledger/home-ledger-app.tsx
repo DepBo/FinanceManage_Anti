@@ -55,11 +55,12 @@ function recalcSummaryWithTransactions(
 }
 
 export function HomeLedgerApp({
-  embedded = false, active = true, railTarget, onSummaryChange, onOpenSavingsTab,
+  embedded = false, active = true, railTarget, rightRailTarget, onSummaryChange, onOpenSavingsTab,
 }: {
   embedded?: boolean;
   active?: boolean;
   railTarget?: HTMLElement | null;
+  rightRailTarget?: HTMLElement | null;
   onSummaryChange?: (summary: WeekSummary | null) => void;
   onOpenSavingsTab?: () => void;
 } = {}) {
@@ -278,6 +279,9 @@ export function HomeLedgerApp({
       onTransactionLogged={(tx) => handleTransactionSaved(tx, false)}
     />
   ) : null;
+  const savingsCard = weekSummary ? (
+    <SavingsSummaryCard active={active} onOpenSavingsTab={onOpenSavingsTab} />
+  ) : null;
   const content = (
     <>
       <div className="space-y-4">
@@ -311,8 +315,6 @@ export function HomeLedgerApp({
                 </div>
               }
             />
-
-            <SavingsSummaryCard active={active} onOpenSavingsTab={onOpenSavingsTab} />
 
             <section aria-label={t.ledger.listAria}>
               <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
@@ -497,10 +499,21 @@ export function HomeLedgerApp({
     </>
   );
   if (embedded) {
-    return <>{railTarget && createPortal(presetsBar, railTarget)}{content}</>;
+    return (
+      <>
+        {railTarget && createPortal(presetsBar, railTarget)}
+        {rightRailTarget && createPortal(savingsCard, rightRailTarget)}
+        {content}
+      </>
+    );
   }
   return (
-    <IslandShell displayName={me.ledger.displayName} rightRailSummary={weekSummary} leftRailExtra={presetsBar}>
+    <IslandShell
+      displayName={me.ledger.displayName}
+      rightRailSummary={weekSummary}
+      leftRailExtra={presetsBar}
+      rightRailExtra={savingsCard}
+    >
       {content}
     </IslandShell>
   );

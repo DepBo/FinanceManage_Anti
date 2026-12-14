@@ -58,6 +58,7 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [visited, setVisited] = useState(() => new Set([initialTab]));
   const [railTarget, setRailTarget] = useState<HTMLDivElement | null>(null);
+  const [rightRailTarget, setRightRailTarget] = useState<HTMLDivElement | null>(null);
   const [summary, setSummary] = useState<WeekSummary | null>(railWeekSummary);
   const scroll = useRef<Partial<Record<IslandTab, number>>>({});
   const previous = useRef(initialTab);
@@ -126,6 +127,7 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
       onPrefetchTab={prefetch}
       rightRailSummary={activeTab === "weekly" ? summary : undefined}
       leftRailExtra={<div hidden={activeTab !== "weekly"} ref={setRailTarget} />}
+      rightRailExtra={<div hidden={activeTab !== "weekly"} ref={setRightRailTarget} />}
     >
       {tabs.map((tab) => {
         if (!visited.has(tab)) return null;
@@ -138,6 +140,7 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
                   embedded
                   active={active}
                   railTarget={railTarget}
+                  rightRailTarget={rightRailTarget}
                   onSummaryChange={setSummary}
                   onOpenSavingsTab={() => switchTab("savings")}
                 />

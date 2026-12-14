@@ -27,6 +27,8 @@ interface IslandShellProps {
   rightRailSummary?: WeekSummary | null;
   /** Optional extra card rendered in the desktop left sidebar directly below navigation. */
   leftRailExtra?: ReactNode;
+  /** Optional extra card rendered in the right sidebar directly below the companion rail. */
+  rightRailExtra?: ReactNode;
   children: ReactNode;
 }
 
@@ -50,6 +52,7 @@ export function IslandShell({
   displayName,
   rightRailSummary,
   leftRailExtra,
+  rightRailExtra,
   children,
 }: IslandShellProps) {
   const pathname = usePathname();
@@ -225,7 +228,7 @@ export function IslandShell({
             aria-label={t.nav.railAria}
             className="mx-auto mt-5 w-full max-w-xl px-4 md:mx-0 md:max-w-none md:px-0 xl:mt-0 xl:w-[328px] xl:shrink-0 2xl:w-[340px]"
           >
-            <div className="xl:sticky xl:top-6">
+            <div className="space-y-4 xl:sticky xl:top-6">
               {effectiveRailSummary ? (
                 <IslandCompanionRail
                   summary={effectiveRailSummary}
@@ -239,6 +242,7 @@ export function IslandShell({
               ) : (
                 <IslandRailSkeleton />
               )}
+              {rightRailExtra}
             </div>
           </aside>
         </div>

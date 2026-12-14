@@ -86,13 +86,13 @@ export function SavingsSummaryCard({
   return (
     <>
       <IslandCard padding="md">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#E6B84C] bg-[#FFF8E6] text-[#C68616] dark:border-[#6B5326] dark:bg-[#3A2E19] dark:text-[#F4CE7C]">
               <PiggyBank className="h-4 w-4" />
             </span>
-            <div>
-              <h2 className="font-display text-lg font-extrabold leading-tight text-island-bark">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-base font-extrabold leading-tight text-island-bark">
                 {s.summaryTitle}
               </h2>
               <p className="tabular-money text-xs font-extrabold text-island-bark-muted">
@@ -102,7 +102,7 @@ export function SavingsSummaryCard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => {
@@ -143,58 +143,57 @@ export function SavingsSummaryCard({
                 className="border-t border-island-border/60 pt-3 first:border-t-0 first:pt-0"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
                     <span
                       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white"
                       style={{ backgroundColor: goal.color }}
                     >
                       <CategoryIcon name={goal.icon} className="h-3.5 w-3.5" />
                     </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-extrabold text-island-bark">{label}</p>
-                      <p className="tabular-money text-xs font-bold text-island-bark-muted">
-                        {formatVnd(goal.savedAmount)}
-                        {goal.targetAmount !== null ? ` / ${formatVnd(goal.targetAmount)}` : ""}
-                      </p>
-                    </div>
+                    <p className="truncate text-sm font-extrabold text-island-bark">{label}</p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setDepositGoal(goal)}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border-2 border-island-border bg-island-card px-2.5 py-1 text-xs font-extrabold text-island-bark shadow-[0_2px_0_var(--island-border)] hover:bg-island-sand active:translate-y-[1px]"
-                    >
-                      <span>{s.depositShortBtn}</span>
-                      <Coins className="h-3.5 w-3.5 text-[#D8961C]" />
-                    </button>
-                    {!goal.isDefault ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingGoal(goal);
-                            setFormOpen(true);
-                          }}
-                          aria-label={s.editBtn}
-                          title={s.editBtn}
-                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand hover:text-island-bark"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={archivingId !== null}
-                          onClick={() => handleArchive(goal)}
-                          aria-label={s.archiveBtn}
-                          title={s.archiveBtn}
-                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral disabled:opacity-50"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    ) : null}
-                  </div>
+                  {!goal.isDefault ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingGoal(goal);
+                          setFormOpen(true);
+                        }}
+                        aria-label={s.editBtn}
+                        title={s.editBtn}
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark-muted hover:bg-island-sand hover:text-island-bark"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={archivingId !== null}
+                        onClick={() => handleArchive(goal)}
+                        aria-label={s.archiveBtn}
+                        title={s.archiveBtn}
+                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <p className="tabular-money text-xs font-bold text-island-bark-muted">
+                    {formatVnd(goal.savedAmount)}
+                    {goal.targetAmount !== null ? ` / ${formatVnd(goal.targetAmount)}` : ""}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setDepositGoal(goal)}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border-2 border-island-border bg-island-card px-2.5 py-1 text-xs font-extrabold text-island-bark shadow-[0_2px_0_var(--island-border)] hover:bg-island-sand active:translate-y-[1px]"
+                  >
+                    <span>{s.depositShortBtn}</span>
+                    <Coins className="h-3.5 w-3.5 text-[#D8961C]" />
+                  </button>
                 </div>
 
                 {pct !== null ? (

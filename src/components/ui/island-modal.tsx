@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { SewingCloseButton } from "@/components/ui/sewing-close-button";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { getAppMessages } from "@/lib/i18n";
 
@@ -121,14 +121,7 @@ export function IslandModal({
             ) : null}
           </div>
           {closable && onClose ? (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t.close}
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <SewingCloseButton onClick={onClose} ariaLabel={t.close} />
           ) : null}
         </div>
 

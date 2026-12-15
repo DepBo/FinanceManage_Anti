@@ -218,19 +218,6 @@ h3,
    6. Interactive elements & .cursor-pointer -> Golden Capa Pointer (NO hand)
    7. Everything else -> Cream Capa Default
    ========================================================================== */
-.capa-cursor-sparkle {
-  pointer-events: none;
-  position: fixed;
-  font-family: var(--font-nunito), system-ui, sans-serif;
-  font-size: 22px;
-  font-style: normal;
-  line-height: 1;
-  color: #ffce49;
-  text-shadow: 0 1px 2px #78452a;
-  z-index: 9999;
-  user-select: none;
-}
-
 .capa-busy-surface {
   position: fixed;
   inset: 0;

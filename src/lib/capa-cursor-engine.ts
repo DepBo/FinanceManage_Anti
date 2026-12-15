@@ -61,7 +61,6 @@ class CapaCursorEngine {
   private size: CapaCursorSize = DEFAULT_CAPA_CURSOR_SIZE;
   private supported = false;
   private mouseActive = true;
-  private lastPointerType: string = "mouse";
   private snapshot: CapaCursorSnapshot = SERVER_SNAPSHOT;
   private listeners = new Set<() => void>();
 
@@ -85,7 +84,6 @@ class CapaCursorEngine {
   private boundOnStorage = (e: StorageEvent) => this.handleStorage(e);
   private boundOnPointerDown = (e: PointerEvent) => this.handlePointerModality(e);
   private boundOnPointerOver = (e: PointerEvent) => this.handlePointerModality(e);
-  private boundOnClick = (e: MouseEvent) => this.handleClickSparkle(e);
 
   public subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -131,7 +129,6 @@ class CapaCursorEngine {
       window.addEventListener("storage", this.boundOnStorage);
       document.addEventListener("pointerdown", this.boundOnPointerDown, { passive: true, capture: true });
       document.addEventListener("pointerover", this.boundOnPointerOver, { passive: true, capture: true });
-      document.addEventListener("click", this.boundOnClick, { passive: true });
 
       this.applyDomState();
       this.emit();
@@ -155,7 +152,6 @@ class CapaCursorEngine {
     window.removeEventListener("storage", this.boundOnStorage);
     document.removeEventListener("pointerdown", this.boundOnPointerDown, true);
     document.removeEventListener("pointerover", this.boundOnPointerOver, true);
-    document.removeEventListener("click", this.boundOnClick);
     this.clearDomState();
     this.initialized = false;
   }
@@ -360,7 +356,6 @@ class CapaCursorEngine {
   }
 
   private handlePointerModality(e: PointerEvent): void {
-    this.lastPointerType = e.pointerType || "mouse";
     if (!this.supported) return;
     const isMouse = e.pointerType === "mouse";
     if (isMouse && !this.mouseActive) {
@@ -369,38 +364,6 @@ class CapaCursorEngine {
     } else if (!isMouse && this.mouseActive) {
       this.mouseActive = false;
       this.applyDomState();
-    }
-  }
-
-  private handleClickSparkle(e: MouseEvent): void {
-    if (
-      !this.isActive() ||
-      !e.detail ||
-      this.lastPointerType !== "mouse" ||
-      this.isReducedMotion()
-    ) {
-      return;
-    }
-    const target = e.target as Element | null;
-    if (target?.closest(".capa-pet")) return;
-
-    for (let j = 0; j < 4; j += 1) {
-      const p = document.createElement("i");
-      p.className = "capa-cursor-sparkle";
-      p.setAttribute("aria-hidden", "true");
-      p.textContent = "✦";
-      p.style.left = `${e.clientX - 8}px`;
-      p.style.top = `${e.clientY - 15}px`;
-      document.body.append(p);
-      const anim = p.animate(
-        [
-          { opacity: 1 },
-          { transform: `rotate(${45 + j * 90}deg) translateY(-32px) scale(.3)`, opacity: 0 },
-        ],
-        350
-      );
-      anim.onfinish = () => p.remove();
-      anim.oncancel = () => p.remove();
     }
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Eye, Sparkles } from "lucide-react";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { MoneyText } from "@/components/ui/money-text";
 import { useIslandApp } from "@/components/providers/island-app-provider";
@@ -11,6 +11,7 @@ import type { CategoryBreakdownItem } from "@/lib/analytics";
 
 interface CategoryPieChartProps {
   items: CategoryBreakdownItem[];
+  onInspectCategory?: (categoryId: string) => void;
 }
 
 const SIZE = 228;
@@ -83,6 +84,7 @@ function buildCrimps(startAngle: number, endAngle: number): Array<{ x: number; y
 
 export const CategoryPieChart = memo(function CategoryPieChart({
   items,
+  onInspectCategory,
 }: CategoryPieChartProps) {
   const { locale } = useIslandApp();
   const t = getAppMessages(locale).reports;
@@ -405,47 +407,67 @@ export const CategoryPieChart = memo(function CategoryPieChart({
           const isDimmed = activeId !== null && !isActive;
 
           return (
-            <button
+            <div
               key={item.categoryId}
-              type="button"
               onMouseEnter={() => setHoveredId(item.categoryId)}
               onMouseLeave={() => setHoveredId(null)}
-              onFocus={() => setHoveredId(item.categoryId)}
-              onBlur={() => setHoveredId(null)}
-              onClick={() => togglePin(item.categoryId)}
-              className={`block w-full cursor-pointer rounded-[16px] border-2 px-3 py-2 text-left transition-all ${
+              className={`flex items-center gap-2 rounded-[16px] border-2 px-3 py-2 transition-all ${
                 isActive
                   ? "border-island-border bg-island-sand/85 shadow-[0_3px_0_var(--island-border)]"
                   : "border-transparent bg-island-sand/30 hover:border-island-border/60 hover:bg-island-sand/55"
               } ${isDimmed ? "opacity-55" : "opacity-100"}`}
             >
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-island-card text-white shadow-xs"
-                    style={{ backgroundColor: item.color }}
-                  >
-                    <CategoryIcon name={item.icon} className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="truncate font-bold text-island-bark">
-                    {translateCategoryName(item.name, locale, item.isDefault)}
-                  </span>
-                  <span className="rounded-full bg-island-card px-2 py-0.5 text-[11px] font-extrabold text-island-bark-muted">
-                    {item.sharePercent}%
-                  </span>
+              <button
+                type="button"
+                onFocus={() => setHoveredId(item.categoryId)}
+                onBlur={() => setHoveredId(null)}
+                onClick={() => togglePin(item.categoryId)}
+                className="min-w-0 flex-1 cursor-pointer text-left"
+              >
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-island-card text-white shadow-xs"
+                      style={{ backgroundColor: item.color }}
+                    >
+                      <CategoryIcon name={item.icon} className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="truncate font-bold text-island-bark">
+                      {translateCategoryName(item.name, locale, item.isDefault)}
+                    </span>
+                    <span className="rounded-full bg-island-card px-2 py-0.5 text-[11px] font-extrabold text-island-bark-muted">
+                      {item.sharePercent}%
+                    </span>
+                  </div>
+                  <MoneyText amount={item.total} className="shrink-0 text-sm" />
                 </div>
-                <MoneyText amount={item.total} className="shrink-0 text-sm" />
-              </div>
-              <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-island-border/60 bg-island-card/80 p-[1px]">
-                <div
-                  className="h-full rounded-full transition-[width] duration-200"
-                  style={{
-                    width: `${Math.max(5, item.sharePercent)}%`,
-                    backgroundColor: item.color,
-                  }}
-                />
-              </div>
-            </button>
+                <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-island-border/60 bg-island-card/80 p-[1px]">
+                  <div
+                    className="h-full rounded-full transition-[width] duration-200"
+                    style={{
+                      width: `${Math.max(5, item.sharePercent)}%`,
+                      backgroundColor: item.color,
+                    }}
+                  />
+                </div>
+              </button>
+
+              {onInspectCategory ? (
+                <button
+                  type="button"
+                  onClick={() => onInspectCategory(item.categoryId)}
+                  aria-label={
+                    locale === "vi"
+                      ? `Xem giao dịch ${translateCategoryName(item.name, locale, item.isDefault)} trong Sổ tuần`
+                      : `View ${translateCategoryName(item.name, locale, item.isDefault)} in Weekly Ledger`
+                  }
+                  title={locale === "vi" ? "Xem trong Sổ tuần" : "View in Weekly Ledger"}
+                  className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-card text-island-bark-muted shadow-[0_2px_0_var(--island-border)] transition-colors hover:border-island-leaf hover:bg-island-leaf-soft hover:text-island-leaf-ink active:translate-y-[1px]"
+                >
+                  <Eye className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
           );
         })}
       </div>

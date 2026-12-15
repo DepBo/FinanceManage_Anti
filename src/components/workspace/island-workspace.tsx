@@ -59,6 +59,11 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
   const [visited, setVisited] = useState(() => new Set([initialTab]));
   const [railTarget, setRailTarget] = useState<HTMLDivElement | null>(null);
   const [rightRailTarget, setRightRailTarget] = useState<HTMLDivElement | null>(null);
+  const [weeklyFilterRequest, setWeeklyFilterRequest] = useState<{
+    id: number;
+    categoryId: string;
+    weekStart?: string;
+  } | null>(null);
   const [summary, setSummary] = useState<WeekSummary | null>(railWeekSummary);
   const scroll = useRef<Partial<Record<IslandTab, number>>>({});
   const previous = useRef(initialTab);
@@ -141,13 +146,27 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
                   active={active}
                   railTarget={railTarget}
                   rightRailTarget={rightRailTarget}
+                  filterRequest={weeklyFilterRequest}
                   onSummaryChange={setSummary}
                   onOpenSavingsTab={() => switchTab("savings")}
                 />
               )}
               {tab === "fixed-bills" && <FixedBillsView embedded active={active} />}
               {tab === "savings" && <SavingsGoalsView embedded active={active} />}
-              {tab === "reports" && <ReportsView embedded active={active} />}
+              {tab === "reports" && (
+                <ReportsView
+                  embedded
+                  active={active}
+                  onOpenCategoryInWeekly={(categoryId, targetWeekStart) => {
+                    setWeeklyFilterRequest({
+                      id: Date.now(),
+                      categoryId,
+                      weekStart: targetWeekStart,
+                    });
+                    switchTab("weekly");
+                  }}
+                />
+              )}
               {tab === "settings" && <DevicesAndRecoveryView embedded active={active} />}
             </ModalPanelActive.Provider>
           </div>

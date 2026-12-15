@@ -26,7 +26,15 @@ import {
 import { formatVnd } from "@/lib/money";
 import type { MonthlyReport, WeeklyReport } from "@/lib/analytics";
 
-export function ReportsView({ embedded = false, active = true }: { embedded?: boolean; active?: boolean } = {}) {
+export function ReportsView({
+  embedded = false,
+  active = true,
+  onOpenCategoryInWeekly,
+}: {
+  embedded?: boolean;
+  active?: boolean;
+  onOpenCategoryInWeekly?: (categoryId: string, weekStart?: string) => void;
+} = {}) {
   const {
     me,
     loadingMe,
@@ -277,7 +285,14 @@ export function ReportsView({ embedded = false, active = true }: { embedded?: bo
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">
                 {t.expenseStructure(formatMonthLabel(monthly.month, locale))}
               </h2>
-              <CategoryPieChart items={monthly.expenseByCategory} />
+              <CategoryPieChart
+                items={monthly.expenseByCategory}
+                onInspectCategory={
+                  onOpenCategoryInWeekly
+                    ? (categoryId) => onOpenCategoryInWeekly(categoryId)
+                    : undefined
+                }
+              />
             </IslandCard>
           </>
         ) : null}
@@ -314,7 +329,14 @@ export function ReportsView({ embedded = false, active = true }: { embedded?: bo
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">
                 {t.weeklyByCategory}
               </h2>
-              <CategoryPieChart items={weekly.expenseByCategory} />
+              <CategoryPieChart
+                items={weekly.expenseByCategory}
+                onInspectCategory={
+                  onOpenCategoryInWeekly
+                    ? (categoryId) => onOpenCategoryInWeekly(categoryId, weekly.weekStart)
+                    : undefined
+                }
+              />
             </IslandCard>
           </>
         ) : null}

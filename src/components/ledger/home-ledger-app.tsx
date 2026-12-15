@@ -55,12 +55,13 @@ function recalcSummaryWithTransactions(
 }
 
 export function HomeLedgerApp({
-  embedded = false, active = true, railTarget, rightRailTarget, onSummaryChange, onOpenSavingsTab,
+  embedded = false, active = true, railTarget, rightRailTarget, filterRequest, onSummaryChange, onOpenSavingsTab,
 }: {
   embedded?: boolean;
   active?: boolean;
   railTarget?: HTMLElement | null;
   rightRailTarget?: HTMLElement | null;
+  filterRequest?: { id: number; categoryId: string; weekStart?: string } | null;
   onSummaryChange?: (summary: WeekSummary | null) => void;
   onOpenSavingsTab?: () => void;
 } = {}) {
@@ -128,6 +129,22 @@ export function HomeLedgerApp({
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<TxSortOption>("newest");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const journalSectionRef = useRef<HTMLElement | null>(null);
+  const lastFilterRequestIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!filterRequest || filterRequest.id === lastFilterRequestIdRef.current) return;
+    lastFilterRequestIdRef.current = filterRequest.id;
+    if (filterRequest.weekStart && isWeekStartDay(filterRequest.weekStart, weekStartDay)) {
+      setWeekStart(filterRequest.weekStart);
+    }
+    setTypeFilter("expense");
+    setCategoryFilter(filterRequest.categoryId);
+    setSearchQuery("");
+    window.requestAnimationFrame(() => {
+      journalSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, [filterRequest, weekStartDay]);
 
   const filteredTransactions = useMemo(() => {
     if (!weekSummary) return [];
@@ -316,7 +333,7 @@ export function HomeLedgerApp({
               }
             />
 
-            <section aria-label={t.ledger.listAria}>
+            <section ref={journalSectionRef} aria-label={t.ledger.listAria}>
               <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
                 <h2 className="font-display text-xl font-extrabold text-island-bark">
                   {t.ledger.journalHeading}
@@ -397,10 +414,20 @@ export function HomeLedgerApp({
                     {tab.label}
                   </button>
                 ))}
-                {categories
-                  .filter((c) => !c.isArchived && (typeFilter === "all" || c.kind === typeFilter))
-                  .slice(0, 6)
-                  .map((cat) => (
+                {(() => {
+                  const eligible = categories.filter(
+                    (c) => !c.isArchived && (typeFilter === "all" || c.kind === typeFilter)
+                  );
+                  const visible = eligible.slice(0, 6);
+                  if (
+                    categoryFilter !== "all" &&
+                    !visible.some((c) => c.id === categoryFilter)
+                  ) {
+                    const selectedCat = categories.find((c) => c.id === categoryFilter);
+                    if (selectedCat) visible.push(selectedCat);
+                  }
+                  return visible;
+                })().map((cat) => (
                     <button
                       key={cat.id}
                       type="button"

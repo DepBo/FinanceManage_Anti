@@ -225,7 +225,9 @@ export function IslandShell({
             layout="rail"
             presets={quickPresets}
             categories={railCategories}
-            defaultDate={today}
+            defaultDate={effectiveRailSummary && effectiveRailSummary.weekStart !== currentWeekStart
+              ? effectiveRailSummary.weekStart
+              : today}
             onPresetsChange={(next) => setCached("quickPresets", next)}
             onTransactionLogged={handleRailQuickPresetLogged}
           />

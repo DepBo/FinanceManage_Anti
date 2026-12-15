@@ -126,20 +126,32 @@ export function HomeLedgerApp({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const journalSectionRef = useRef<HTMLElement | null>(null);
   const lastFilterRequestIdRef = useRef<number | null>(null);
+  const pendingJournalWeek = useRef<string | null>(null);
 
   useEffect(() => {
     if (!filterRequest || filterRequest.id === lastFilterRequestIdRef.current) return;
     lastFilterRequestIdRef.current = filterRequest.id;
-    if (filterRequest.weekStart && isWeekStartDay(filterRequest.weekStart, weekStartDay)) {
-      setWeekStart(filterRequest.weekStart);
-    }
+    const target = filterRequest.weekStart && isWeekStartDay(filterRequest.weekStart, weekStartDay)
+      ? filterRequest.weekStart : weekStart;
+    pendingJournalWeek.current = target;
+    setWeekStart(target);
     setTypeFilter("expense");
     setCategoryFilter(filterRequest.categoryId);
     setSearchQuery("");
-    window.requestAnimationFrame(() => {
+  }, [filterRequest, weekStart, weekStartDay]);
+
+  useEffect(() => {
+    if (!active) {
+      pendingJournalWeek.current = null;
+      return;
+    }
+    if (!weekSummary || pendingJournalWeek.current !== weekSummary.weekStart) return;
+    const frame = window.requestAnimationFrame(() => {
+      pendingJournalWeek.current = null;
       journalSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-  }, [filterRequest, weekStartDay]);
+    return () => window.cancelAnimationFrame(frame);
+  }, [active, filterRequest, weekSummary]);
 
   const filteredTransactions = useMemo(() => {
     if (!weekSummary) return [];

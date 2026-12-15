@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { memo, useEffect, useId, useMemo, useState } from "react";
 import { formatDateShort, translateWeekdayShort, type Locale } from "@/lib/i18n";
 import { formatVnd } from "@/lib/money";
 
@@ -158,7 +158,7 @@ function TwigLeafFan({
   );
 }
 
-function BambooPlant({
+const BambooPlant = memo(function BambooPlant({
   cx,
   baseY,
   h,
@@ -405,7 +405,7 @@ function BambooPlant({
       ) : null}
     </g>
   );
-}
+});
 
 export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkChartProps) {
   const uid = useId().replace(/:/g, "");

@@ -29,6 +29,11 @@ import {
 } from "@/lib/capa-cursor-art";
 import { capaCursorEngine } from "@/lib/capa-cursor-engine";
 import {
+  CAPA_SIZE_LIMITS,
+  CAPA_SIZE_STORAGE_KEY,
+  clampPetSize,
+} from "@/lib/capa-state";
+import {
   formatApiErrorMessage,
   formatDateTimeLocale,
   formatWeekSpanLabel,
@@ -152,6 +157,36 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
     capaCursorEngine.getSnapshot,
     capaCursorEngine.getServerSnapshot
   );
+  const CAPA_PET_PRESET_SIZES = [88, 112, 148, 184] as const;
+  const [petSize, setPetSize] = useState<number>(CAPA_SIZE_LIMITS.default);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(CAPA_SIZE_STORAGE_KEY);
+      if (saved !== null && saved.trim() !== "") {
+        setPetSize(clampPetSize(saved));
+      }
+    } catch {
+      // ignore storage errors
+    }
+    const onPetSize = (ev: Event) => {
+      const next = clampPetSize((ev as CustomEvent<number>).detail);
+      setPetSize(next);
+    };
+    window.addEventListener("capa:pet-size", onPetSize);
+    return () => window.removeEventListener("capa:pet-size", onPetSize);
+  }, []);
+
+  function handleSelectPetSize(nextSize: number) {
+    const clamped = clampPetSize(nextSize);
+    setPetSize(clamped);
+    try {
+      window.localStorage.setItem(CAPA_SIZE_STORAGE_KEY, String(clamped));
+      window.dispatchEvent(new CustomEvent("capa:pet-size", { detail: clamped }));
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const [busy, setBusy] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -444,7 +479,7 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
 
         <div className={cursorState.supported ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : ""}>
           {/* Left: Capa Mascot */}
-          <IslandCard variant="paper" padding="md" className="flex flex-col justify-between gap-4">
+          <IslandCard variant="paper" padding="md" className="flex flex-col justify-between gap-3.5">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-island-border bg-island-sand/70 text-island-bark">
                 {capaVisible ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
@@ -459,24 +494,59 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
               </div>
             </div>
 
-            <IslandButton
-              variant={capaVisible ? "sand" : "leaf"}
-              size="sm"
-              fullWidth
-              onClick={() => setCapaVisible(!capaVisible)}
-            >
-              {capaVisible ? (
-                <>
-                  <EyeOff className="h-4 w-4 shrink-0" />
-                  <span>{t.hideCapaBtn}</span>
-                </>
-              ) : (
-                <>
-                  <Eye className="h-4 w-4 shrink-0" />
-                  <span>{t.showCapaBtn}</span>
-                </>
-              )}
-            </IslandButton>
+            <div className="space-y-3">
+              <div className="space-y-1.5 border-t border-island-border/60 pt-2.5">
+                <span className="block text-[11px] font-extrabold text-island-bark-muted">
+                  {t.capaSizeLabel}
+                </span>
+                <div
+                  role="group"
+                  aria-label={t.capaSizeLabel}
+                  className={`grid grid-cols-4 gap-1 rounded-full border-2 border-island-border bg-island-sand p-1 transition-opacity ${
+                    capaVisible ? "" : "opacity-55"
+                  }`}
+                >
+                  {CAPA_PET_PRESET_SIZES.map((sz) => {
+                    const active = petSize === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        disabled={!capaVisible}
+                        aria-pressed={active}
+                        onClick={() => handleSelectPetSize(sz)}
+                        className={`min-h-[30px] cursor-pointer rounded-full px-1 py-0.5 text-xs font-extrabold transition-colors disabled:cursor-not-allowed ${
+                          active
+                            ? "bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
+                            : "text-island-bark-muted hover:text-island-bark"
+                        }`}
+                      >
+                        {sz}px
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <IslandButton
+                variant={capaVisible ? "sand" : "leaf"}
+                size="sm"
+                fullWidth
+                onClick={() => setCapaVisible(!capaVisible)}
+              >
+                {capaVisible ? (
+                  <>
+                    <EyeOff className="h-4 w-4 shrink-0" />
+                    <span>{t.hideCapaBtn}</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-4 w-4 shrink-0" />
+                    <span>{t.showCapaBtn}</span>
+                  </>
+                )}
+              </IslandButton>
+            </div>
           </IslandCard>
 
           {/* Right: Capa Cursor V3 */}

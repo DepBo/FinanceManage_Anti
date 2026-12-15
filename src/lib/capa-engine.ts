@@ -153,6 +153,7 @@ export class CapaController {
   private saveStoredSize(size: number) {
     try {
       window.localStorage.setItem(CAPA_SIZE_STORAGE_KEY, String(size));
+      window.dispatchEvent(new CustomEvent("capa:pet-size", { detail: size }));
     } catch {
       // ignore storage errors
     }
@@ -977,6 +978,13 @@ export class CapaController {
     });
 
     this.on(speechClose, "click", () => this.dismissSpeech());
+
+    this.on(window, "capa:pet-size", (ev) => {
+      const next = clampPetSize((ev as CustomEvent<number>).detail);
+      if (next !== this.petSize) {
+        this.setPetSize(next, false);
+      }
+    });
 
     // Size dialog events (0 forced reflow on input, save localStorage only on change/close)
     this.on(sizeRange, "input", () => this.setPetSize(sizeRange.value, false));

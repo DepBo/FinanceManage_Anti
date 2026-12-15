@@ -610,6 +610,7 @@ export class CapaController {
     this.clearHearts();
     this.hideSpeechVisual();
     this.el.pet.dataset.mode = "dragging";
+    this.el.pet.dataset.dragDir = this.facing === "left" ? "left" : "right";
     this.setFacing(this.facing === "left" ? "left" : "right");
     this.walkStart = performance.now();
     this.setFrame("walk_a", "happy");
@@ -621,6 +622,7 @@ export class CapaController {
       this.walkStopTimer = null;
     }
     this.dragging = false;
+    delete this.el.pet.dataset.dragDir;
     if (this.posRaf) {
       window.cancelAnimationFrame(this.posRaf);
       this.applyPosition();
@@ -821,6 +823,12 @@ export class CapaController {
         this.startDrag();
       }
       const horizontal = e.clientX - g.lastX;
+      if (horizontal !== 0) {
+        const nextDir = horizontal < 0 ? "left" : "right";
+        if (this.el.pet.dataset.dragDir !== nextDir) {
+          this.el.pet.dataset.dragDir = nextDir;
+        }
+      }
       if (Math.abs(horizontal) > 1) {
         this.setFacing(horizontal > 0 ? "right" : "left");
       }

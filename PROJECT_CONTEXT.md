@@ -19,6 +19,7 @@
 - **Mobile Native App:** `D:\FinanceManageMobile`
   - Stack: Expo SDK 58 + Expo Router + TypeScript + Vitest (`npx expo start --tunnel`, Expo account `reaper1621`).
   - Calls Web Backend API (`https://sochitieu-ten.vercel.app`) with header `X-Client-Platform: mobile` + `Authorization: Bearer <token>`.
+- **Official Custom Cursor (Web, Implemented):** **Capa Cursor V3** (`docs/capa-cursor-v3.md`, `src/lib/capa-cursor-art.ts`, `src/lib/capa-cursor-engine.ts`, `src/components/capa/capa-cursor-controller.tsx`). Direct explicit-size HiDPI SVG data URLs (0ms native OS cursor, no `<canvas>`), 6 states (`Default`, `Pointer` — **no hand icon**, `Text`, `Grab`, `Grabbing` directional flip via `CapaController`, `Loading` 48-frame coin on localized busy surface), `32px` default (`24/32/40/48px`), click sparkles, mouse-only (`any-hover`/`any-pointer`), toggle + size in Settings.
 - **DO NOT TOUCH:** `C:\Users\Acer\Downloads\FinananceManage` (unrelated `tieu-vat` project) or `docs/design-assets/` (local untracked master art).
 
 ## 3. Completed Milestones (Ready Locally — User Pushes Manually)

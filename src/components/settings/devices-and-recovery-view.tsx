@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   CalendarDays,
   Eye,
@@ -9,6 +9,7 @@ import {
   KeyRound,
   Laptop,
   LogOut,
+  MousePointer2,
   Pencil,
   ShieldAlert,
   Trash2,
@@ -22,6 +23,11 @@ import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
+import {
+  CAPA_CURSOR_PREVIEW_URL,
+  CAPA_CURSOR_SIZES,
+} from "@/lib/capa-cursor-art";
+import { capaCursorEngine } from "@/lib/capa-cursor-engine";
 import {
   formatApiErrorMessage,
   formatDateTimeLocale,
@@ -141,6 +147,11 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
   } = useIslandApp();
 
   const t = getAppMessages(locale).settings;
+  const cursorState = useSyncExternalStore(
+    capaCursorEngine.subscribe,
+    capaCursorEngine.getSnapshot,
+    capaCursorEngine.getServerSnapshot
+  );
 
   const [busy, setBusy] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -446,6 +457,75 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
             </IslandButton>
           </div>
         </IslandCard>
+
+        {cursorState.supported ? (
+          <IslandCard variant="paper" padding="md">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-island-border bg-island-sand/70 p-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={CAPA_CURSOR_PREVIEW_URL}
+                    alt=""
+                    aria-hidden="true"
+                    className="h-7 w-7 object-contain"
+                  />
+                </span>
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-island-bark">
+                    {t.cursorTitle}
+                  </h2>
+                  <p className="mt-0.5 text-sm font-semibold text-island-bark-muted">
+                    {cursorState.enabled ? t.cursorEnabledDesc : t.cursorDisabledDesc}
+                  </p>
+                </div>
+              </div>
+              <IslandButton
+                variant={cursorState.enabled ? "sand" : "leaf"}
+                size="sm"
+                onClick={() => capaCursorEngine.setEnabled(!cursorState.enabled)}
+              >
+                <MousePointer2 className="h-4 w-4" />
+                <span>
+                  {cursorState.enabled ? t.cursorDisableBtn : t.cursorEnableBtn}
+                </span>
+              </IslandButton>
+            </div>
+
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-island-border/60 pt-3">
+              <span className="text-xs font-extrabold text-island-bark-muted">
+                {t.cursorSizeLabel}
+              </span>
+              <div
+                role="group"
+                aria-label={t.cursorSizeLabel}
+                className={`inline-flex items-center gap-1 rounded-full border-2 border-island-border bg-island-sand p-1 transition-opacity ${
+                  cursorState.enabled ? "" : "opacity-55"
+                }`}
+              >
+                {CAPA_CURSOR_SIZES.map((sz) => {
+                  const active = cursorState.size === sz;
+                  return (
+                    <button
+                      key={sz}
+                      type="button"
+                      disabled={!cursorState.enabled}
+                      aria-pressed={active}
+                      onClick={() => capaCursorEngine.setSize(sz)}
+                      className={`min-h-[32px] cursor-pointer rounded-full px-3 py-1 text-xs font-extrabold transition-colors disabled:cursor-not-allowed ${
+                        active
+                          ? "bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
+                          : "text-island-bark-muted hover:text-island-bark"
+                      }`}
+                    >
+                      {sz} px
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </IslandCard>
+        ) : null}
 
         <ExportBackupCard />
       </div>

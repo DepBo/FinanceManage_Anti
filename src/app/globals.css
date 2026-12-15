@@ -206,3 +206,125 @@ h3,
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Capa Cursor V3 — Native OS Cursor Pipeline (Mouse/Trackpad Only, Unlayered)
+   Precedence (highest -> lowest):
+   1. Disabled / forbidden -> not-allowed (except .capa-pet:disabled loading)
+   2. Explicit busy surface / [aria-busy="true"] -> Loading coin
+   3. Active dragging -> Grabbing (right / left directional flip)
+   4. Draggable (.capa-pet, .cursor-grab, [data-cursor="grab"]) -> Grab
+   5. Editable text controls -> Text I-beam + sprout
+   6. Interactive elements & .cursor-pointer -> Golden Capa Pointer (NO hand)
+   7. Everything else -> Cream Capa Default
+   ========================================================================== */
+.capa-cursor-sparkle {
+  pointer-events: none;
+  position: fixed;
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-size: 22px;
+  font-style: normal;
+  line-height: 1;
+  color: #ffce49;
+  text-shadow: 0 1px 2px #78452a;
+  z-index: 9999;
+  user-select: none;
+}
+
+.capa-busy-surface {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: transparent;
+  pointer-events: auto;
+  cursor: wait;
+}
+
+@media (any-hover: hover) and (any-pointer: fine) {
+  html[data-capa-cursor="on"],
+  html[data-capa-cursor="on"] body {
+    cursor: var(--capa-c0, default);
+  }
+
+  /* Interactive elements (overrides Tailwind @layer utilities .cursor-pointer cleanly) */
+  html[data-capa-cursor="on"]
+    :is(
+      a[href],
+      button,
+      [role="button"],
+      summary,
+      select,
+      label[for],
+      .cursor-pointer,
+      [data-cursor="pointer"],
+      input[type="checkbox"],
+      input[type="radio"],
+      input[type="range"],
+      input[type="button"],
+      input[type="submit"],
+      input[type="reset"],
+      input[type="color"]
+    ):not(:disabled, [aria-disabled="true"], .cursor-not-allowed, .capa-pet) {
+    cursor: var(--capa-c1, default);
+  }
+
+  /* Editable text fields */
+  html[data-capa-cursor="on"]
+    :is(
+      input:not(
+        [type="checkbox"],
+        [type="radio"],
+        [type="range"],
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="color"],
+        [type="file"],
+        [type="hidden"]
+      ),
+      textarea,
+      [contenteditable="true"]
+    ):not(:disabled, [aria-disabled="true"], .cursor-not-allowed) {
+    cursor: var(--capa-c2, text);
+  }
+
+  /* Draggable surfaces (Grab) */
+  html[data-capa-cursor="on"]
+    :is(.cursor-grab, [data-cursor="grab"], .capa-pet):not(
+      :disabled,
+      [aria-disabled="true"],
+      .cursor-not-allowed
+    ) {
+    cursor: var(--capa-c3, default);
+  }
+
+  /* Active dragging (Grabbing + directional flip) */
+  html[data-capa-cursor="on"] .capa-pet[data-mode="dragging"] {
+    cursor: var(--capa-c4, default);
+  }
+
+  html[data-capa-cursor="on"] .capa-pet[data-mode="dragging"][data-drag-dir="left"] {
+    cursor: var(--capa-c4-left, default);
+  }
+
+  html[data-capa-cursor="on"][data-capa-drag="right"],
+  html[data-capa-cursor="on"][data-capa-drag="right"] * {
+    cursor: var(--capa-c4, default) !important;
+  }
+
+  html[data-capa-cursor="on"][data-capa-drag="left"],
+  html[data-capa-cursor="on"][data-capa-drag="left"] * {
+    cursor: var(--capa-c4-left, default) !important;
+  }
+
+  /* Busy / Loading indicators */
+  html[data-capa-cursor="on"] :is([aria-busy="true"], .capa-pet:disabled) {
+    cursor: var(--capa-c5, wait);
+  }
+
+  /* Disabled / forbidden always wins (except .capa-pet:disabled loading state above) */
+  html[data-capa-cursor="on"]
+    :is(:disabled, [aria-disabled="true"], .cursor-not-allowed):not(.capa-pet) {
+    cursor: not-allowed;
+  }
+}

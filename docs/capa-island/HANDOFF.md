@@ -64,3 +64,23 @@
 | Góc và tọa độ | Lấy mẫu khi đưa chuột ra biên. Đo được khoảng −2,2° ở `love` và từ −2,8° đến +2,8° ở `dizzy`. Độ lệch tâm giữa nhóm chuyển động và nhóm mắt là 0 px ở các khung đã đo. Sau khi đổi bố cục và đặt con trỏ ở tâm mắt, lò xo về 0 và rAF tự ngắt. |
 | Hiệu năng | Tại 1366×768, tần số callback rAF xấp xỉ 60 Hz ở ba mẫu nghỉ, `love`, `dizzy` dài 1,56–2,4 giây. Khoảng cách khung lớn nhất 16,8 ms. Đây là số đo headless, chưa đo FPS hiển thị trên thiết bị thật. |
 | Ngoại tuyến | Không có yêu cầu HTTP(S) trong các phiên thử. Đã xác nhận AudioContext hoạt động sau khi bật loa. Cần nghe thử âm sắc trên thiết bị thật. |
+
+
+## Đo hiệu năng V2 ngày 16/12/2026
+
+Chrome headless, kết xuất phần mềm, 1366×768, bản nguồn chưa nhúng Nunito. So sánh với bản Git trước chỉnh sửa. Giả lập thông tin phần cứng qua navigator, không giới hạn RAM hoặc tốc độ CPU. Chế độ nhẹ bật khi hardwareConcurrency ≤ 4 hoặc deviceMemory ≤ 4.
+
+| Chỉ số | Gốc | V2 thường | V2 nhẹ |
+|---|---:|---:|---:|
+| Sao động ban ngày / đêm | 0 / 49 | 0 / 25 | 0 / 13 |
+| Gợn sóng động / ánh nước động | 44 / 16 | 22 / 8 | 11 / 4 |
+| Tổng phần tử CSS lặp vô hạn ngày / đêm | 69 / 118 | 39 / 64 | 24 / 37 |
+| Tính lại style / layout khi gọi visit() 30 lần liên tiếp | 360 / 128 | 30 / 30 | 30 / 30 |
+| Khoảng rAF lớn nhất ngày / đêm (ms) | 16,8 / 16,8 | 16,8 / 16,8 | 16,8 / 16,8 |
+
+Mỗi chế độ lấy 120 khoảng rAF khi nghỉ sau 750 ms ổn định. Không mẫu nào vượt 25 ms. Đếm bằng document.getAnimations() với trạng thái running và iterations vô hạn, không tính SMIL. Đo style và layout qua chênh lệch bộ đếm CDP Performance trong cùng một lượt JS. Chưa đo FPS hiển thị, RAM hay GPU trên máy thật.
+
+- Bản gốc đã tắt twinkle ban ngày. Giữ vị trí và mật độ 109 chi tiết, dùng chung hình SVG bốn cánh và chỉ chạy một phần. Giữ bóng tĩnh của mặt trời và mặt trăng. Dùng màu SVG ban đêm tính sẵn cho núi và lá, box-shadow cho lời thoại và đổi màu cửa sổ khi bấm nhà.
+- Đọc trạng thái chuyển động trước khi cập nhật, thay thế hiệu ứng cũ, gom scroll và resize theo khung. Giới hạn 16 nốt đồng thời, ngắt kết nối khi kết thúc. Hủy hạt cũ khi đổi hiệu ứng. Chế độ nhẹ tối đa 12 hạt mỗi lượt so với 18 ban đầu.
+- Node và PostCSS đọc được JS và CSS. Thẻ HTML/SVG cân bằng, 58 ID duy nhất. Giữ nguyên dòng 2 và h1. Đã thử lần lượt pose 0–9, đăng nhập và tạo sổ, ẩn và hiện form tại 1366×768 và 390×844, không tràn ngang trang.
+- Sau 50 sự kiện bấm nhà liên tiếp ở chế độ nhẹ, ghi nhận 16 nốt và 12 hạt, sau 1,7 giây cả hai về 0. Giả lập visibilitychange khi chóng mặt cho 0 animation đang chạy, SMIL và âm thanh tạm dừng rồi tiếp tục khi hiện lại. Với reduced motion, pose 4 xuất hiện ngay, không hạt hay animation.

@@ -280,31 +280,45 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2.5">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <IslandButton
               variant="leaf"
               size="md"
+              fullWidth
               disabled={busy}
               onClick={() => openProfileModal("profile")}
             >
-              <Pencil className="h-4 w-4" />
+              <Pencil className="h-4 w-4 shrink-0" />
               <span>{t.editProfileBtn}</span>
             </IslandButton>
             <IslandButton
               variant="honey"
               size="md"
+              fullWidth
               disabled={busy}
               onClick={() => openProfileModal("password")}
             >
-              <KeyRound className="h-4 w-4" />
+              <KeyRound className="h-4 w-4 shrink-0" />
               <span>{t.changePasswordBtn}</span>
             </IslandButton>
-            <IslandButton variant="sand" size="md" disabled={busy} onClick={handleLogoutCurrent}>
-              <LogOut className="h-4 w-4" />
+            <IslandButton
+              variant="sand"
+              size="md"
+              fullWidth
+              disabled={busy}
+              onClick={handleLogoutCurrent}
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
               <span>{t.logoutBtn}</span>
             </IslandButton>
-            <IslandButton variant="coral" size="md" disabled={busy} onClick={handleDeleteAccount}>
-              <Trash2 className="h-4 w-4" />
+            <IslandButton
+              variant="coral"
+              size="md"
+              fullWidth
+              disabled={busy}
+              onClick={handleDeleteAccount}
+            >
+              <Trash2 className="h-4 w-4 shrink-0" />
               <span>{t.deleteAccountBtn}</span>
             </IslandButton>
           </div>
@@ -428,39 +442,46 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
           ) : null}
         </IslandCard>
 
-        <IslandCard variant="paper" padding="md">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-lg font-extrabold text-island-bark">
-                {t.capaTitle}
-              </h2>
-              <p className="mt-0.5 text-sm font-semibold text-island-bark-muted">
-                {capaVisible ? t.capaVisibleDesc : t.capaHiddenDesc}
-              </p>
+        <div className={cursorState.supported ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : ""}>
+          {/* Left: Capa Mascot */}
+          <IslandCard variant="paper" padding="md" className="flex flex-col justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-island-border bg-island-sand/70 text-island-bark">
+                {capaVisible ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-lg font-extrabold leading-tight text-island-bark">
+                  {t.capaTitle}
+                </h2>
+                <p className="mt-1 text-xs font-semibold leading-relaxed text-island-bark-muted">
+                  {capaVisible ? t.capaVisibleDesc : t.capaHiddenDesc}
+                </p>
+              </div>
             </div>
+
             <IslandButton
               variant={capaVisible ? "sand" : "leaf"}
               size="sm"
+              fullWidth
               onClick={() => setCapaVisible(!capaVisible)}
             >
               {capaVisible ? (
                 <>
-                  <EyeOff className="h-4 w-4" />
+                  <EyeOff className="h-4 w-4 shrink-0" />
                   <span>{t.hideCapaBtn}</span>
                 </>
               ) : (
                 <>
-                  <Eye className="h-4 w-4" />
+                  <Eye className="h-4 w-4 shrink-0" />
                   <span>{t.showCapaBtn}</span>
                 </>
               )}
             </IslandButton>
-          </div>
-        </IslandCard>
+          </IslandCard>
 
-        {cursorState.supported ? (
-          <IslandCard variant="paper" padding="md">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Right: Capa Cursor V3 */}
+          {cursorState.supported ? (
+            <IslandCard variant="paper" padding="md" className="flex flex-col justify-between gap-3.5">
               <div className="flex items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-island-border bg-island-sand/70 p-1">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -471,61 +492,65 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
                     className="h-7 w-7 object-contain"
                   />
                 </span>
-                <div>
-                  <h2 className="font-display text-lg font-extrabold text-island-bark">
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display text-lg font-extrabold leading-tight text-island-bark">
                     {t.cursorTitle}
                   </h2>
-                  <p className="mt-0.5 text-sm font-semibold text-island-bark-muted">
+                  <p className="mt-1 text-xs font-semibold leading-relaxed text-island-bark-muted">
                     {cursorState.enabled ? t.cursorEnabledDesc : t.cursorDisabledDesc}
                   </p>
                 </div>
               </div>
-              <IslandButton
-                variant={cursorState.enabled ? "sand" : "leaf"}
-                size="sm"
-                onClick={() => capaCursorEngine.setEnabled(!cursorState.enabled)}
-              >
-                <MousePointer2 className="h-4 w-4" />
-                <span>
-                  {cursorState.enabled ? t.cursorDisableBtn : t.cursorEnableBtn}
-                </span>
-              </IslandButton>
-            </div>
 
-            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-island-border/60 pt-3">
-              <span className="text-xs font-extrabold text-island-bark-muted">
-                {t.cursorSizeLabel}
-              </span>
-              <div
-                role="group"
-                aria-label={t.cursorSizeLabel}
-                className={`inline-flex items-center gap-1 rounded-full border-2 border-island-border bg-island-sand p-1 transition-opacity ${
-                  cursorState.enabled ? "" : "opacity-55"
-                }`}
-              >
-                {CAPA_CURSOR_SIZES.map((sz) => {
-                  const active = cursorState.size === sz;
-                  return (
-                    <button
-                      key={sz}
-                      type="button"
-                      disabled={!cursorState.enabled}
-                      aria-pressed={active}
-                      onClick={() => capaCursorEngine.setSize(sz)}
-                      className={`min-h-[32px] cursor-pointer rounded-full px-3 py-1 text-xs font-extrabold transition-colors disabled:cursor-not-allowed ${
-                        active
-                          ? "bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
-                          : "text-island-bark-muted hover:text-island-bark"
-                      }`}
-                    >
-                      {sz} px
-                    </button>
-                  );
-                })}
+              <div className="space-y-3">
+                <div className="space-y-1.5 border-t border-island-border/60 pt-2.5">
+                  <span className="block text-[11px] font-extrabold text-island-bark-muted">
+                    {t.cursorSizeLabel}
+                  </span>
+                  <div
+                    role="group"
+                    aria-label={t.cursorSizeLabel}
+                    className={`grid grid-cols-4 gap-1 rounded-full border-2 border-island-border bg-island-sand p-1 transition-opacity ${
+                      cursorState.enabled ? "" : "opacity-55"
+                    }`}
+                  >
+                    {CAPA_CURSOR_SIZES.map((sz) => {
+                      const active = cursorState.size === sz;
+                      return (
+                        <button
+                          key={sz}
+                          type="button"
+                          disabled={!cursorState.enabled}
+                          aria-pressed={active}
+                          onClick={() => capaCursorEngine.setSize(sz)}
+                          className={`min-h-[30px] cursor-pointer rounded-full px-1 py-0.5 text-xs font-extrabold transition-colors disabled:cursor-not-allowed ${
+                            active
+                              ? "bg-island-leaf text-white shadow-[0_2px_0_var(--island-leaf-deep)]"
+                              : "text-island-bark-muted hover:text-island-bark"
+                          }`}
+                        >
+                          {sz}px
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <IslandButton
+                  variant={cursorState.enabled ? "sand" : "leaf"}
+                  size="sm"
+                  fullWidth
+                  onClick={() => capaCursorEngine.setEnabled(!cursorState.enabled)}
+                >
+                  <MousePointer2 className="h-4 w-4 shrink-0" />
+                  <span>
+                    {cursorState.enabled ? t.cursorDisableBtn : t.cursorEnableBtn}
+                  </span>
+                </IslandButton>
               </div>
-            </div>
-          </IslandCard>
-        ) : null}
+            </IslandCard>
+          ) : null}
+        </div>
 
         <ExportBackupCard />
       </div>

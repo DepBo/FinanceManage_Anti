@@ -34,8 +34,9 @@
   - Language selector (`Tiếng Việt / English`) placed ONLY in Settings (`Thiết bị` / `Cài đặt`), persisted in `localStorage` (Web) and `AsyncStorage` (Mobile) with hydration guard.
 - **Quick-Type Banking Amount Chips & Strong Password Policy (Web + Mobile):** Banking-style VND multiplier chips (`QuickAmountChips`) in all 3 amount modals + strong 8–72 char Unicode password policy with live AA-contrast checklist.
 - **Baked Pie Chart (Web Thống kê):** `src/components/reports/category-pie-chart.tsx` — Animal Island baked pie on ceramic plate with scalloped crust, pop-out slices, synced with category bars (Monthly & Weekly).
-- **Supabase Auth Migration & First-Login Notebook Onboarding (Web + Mobile):**
+- **Supabase Auth Migration, Capa Island V2 Auth Stage & First-Login Notebook Onboarding (Web + Mobile):**
   - Replaced legacy recovery-code UI with **Email + Password** + **Google OAuth** + **Forgot/Reset Password** + **Delete Account** (`DELETE /api/v1/account`, CH Play compliant).
+  - Web `WelcomeScreen` (`src/components/onboarding/welcome-screen.tsx`) now runs inside **Capa Island V2** (`src/components/capa-island/*`, documented in `docs/capa-island/`): right-shifted giant Capybara island stage (`69%` desktop), 10 WAAPI-morphed SVG expressions (including rapid-click `dizzy` halo, cabin/coin clicks, and privacy-safe `ref` reactions on Email/Password/Reveal/Tab/Error), synced Day/Night & VI/EN, low-end 4–8 GB RAM optimizations, zero React re-renders per frame.
   - Removed display name from Sign-Up for Email/Google parity; added `onboarding_completed_at` on `public.ledgers` (backfilled for existing accounts), `PATCH /api/v1/me`, and **"Mở sổ của bạn"** first-login screen (`LedgerOnboardingScreen` on Web + `/onboarding` on Mobile) with an interactive illustrated notebook that updates the cover name live as you type (blank by default, no money input).
   - Live migrations applied on Supabase `kegndfhnwlbqpvanmxyt`; Google Provider + Redirect URLs configured by user in Supabase Dashboard.
 

@@ -1,7 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { ArrowLeft, Eye, EyeOff, LogIn, Mail, UserPlus } from "lucide-react";
+import {
+  CapaIslandStage,
+  type CapaIslandHandle,
+} from "@/components/capa-island/capa-island-stage";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { IslandInput } from "@/components/ui/island-input";
@@ -29,6 +33,39 @@ interface WelcomeScreenProps {
   onAuthenticated: (payload: LedgerCreatedPayload) => void;
 }
 
+function SproutIcon({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`h-6 w-6 shrink-0 ${flip ? "-scale-x-100" : ""}`}
+    >
+      <path d="M16 28V17" stroke="#3c7a49" strokeWidth="2.6" />
+      <path
+        d="M16 19C7.5 19.5 4.2 13 6 7.5C11.8 6.8 16.5 11.2 16 19Z"
+        fill="#4da862"
+        stroke="#2d633b"
+        strokeWidth="2"
+      />
+      <path
+        d="M16 18C15.8 10.5 20.6 6.2 26.5 7.2C27.8 12.8 24 18.8 16 18Z"
+        fill="#9ce059"
+        stroke="#2d633b"
+        strokeWidth="2"
+      />
+      <path
+        d="M14.5 17.2Q11.2 13.8 9.2 10.6M17.5 16.4Q20.8 13.2 23.2 10.4"
+        stroke="#e9ffbc"
+        strokeWidth="1.5"
+        opacity=".8"
+      />
+    </svg>
+  );
+}
+
 function GoogleIcon() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0">
@@ -53,14 +90,16 @@ function GoogleIcon() {
 }
 
 export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenProps) {
-  const { locale } = useIslandApp();
+  const { locale, theme, toggleTheme } = useIslandApp();
   const t = getAppMessages(locale);
+  const capaRef = useRef<CapaIslandHandle | null>(null);
 
   const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -75,10 +114,12 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
       const pwCheck = evaluatePasswordStrength(password, locale);
       if (!pwCheck.valid) {
         setError(pwCheck.errorMessage ?? t.welcome.weakPasswordFallback);
+        capaRef.current?.notifyAuth("submitError");
         return;
       }
       if (password !== confirmPassword) {
         setError(t.welcome.confirmMismatch);
+        capaRef.current?.notifyAuth("submitError");
         return;
       }
     }
@@ -107,9 +148,11 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           body: JSON.stringify({ email }),
         });
         setInfoMessage(locale === "en" ? t.welcome.forgotSentMsg : res.message);
+        capaRef.current?.notifyAuth("forgotSent");
       }
     } catch (err) {
       setError(formatApiErrorMessage(err, locale, t.common.retryError));
+      capaRef.current?.notifyAuth("submitError");
     } finally {
       setSubmitting(false);
     }
@@ -121,10 +164,12 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
       setError(t.welcome.missingSupabaseKey);
+      capaRef.current?.notifyAuth("submitError");
       return;
     }
 
     setGoogleBusy(true);
+    capaRef.current?.notifyAuth("googleBusy");
     try {
       const redirectTo = `${window.location.origin}/auth/callback`;
       const { error: oauthErr } = await supabase.auth.signInWithOAuth({
@@ -133,10 +178,12 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
       });
       if (oauthErr) {
         setError(t.welcome.googleOpenFailed);
+        capaRef.current?.notifyAuth("submitError");
         setGoogleBusy(false);
       }
     } catch {
       setError(t.welcome.googleConnectFailed);
+      capaRef.current?.notifyAuth("submitError");
       setGoogleBusy(false);
     }
   }
@@ -145,34 +192,54 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
     setMode(next);
     setError(null);
     setInfoMessage(null);
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+    if (next === "register") capaRef.current?.notifyAuth("modeRegister");
+    else if (next === "forgot") capaRef.current?.notifyAuth("modeForgot");
+    else capaRef.current?.notifyAuth("modeLogin");
   };
 
-  return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
-      {/* Island emblem header */}
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-[24px] border-2 border-[#E6C88C] bg-[#FFFDF6] p-1.5 shadow-[0_5px_0_#E6C88C]">
-          <img src="/brand-logo.png" alt={t.brand.logoAlt} className="h-full w-full object-contain" />
-        </div>
-        <h1 className="font-display text-3xl font-extrabold text-island-bark">
-          {t.brand.name}
-        </h1>
-        <p className="mt-1.5 text-[15px] font-semibold text-island-bark-muted">
-          {t.welcome.subtitle}
-        </p>
-      </div>
+  const handleFieldBlur = (e: FocusEvent<HTMLFormElement>) => {
+    const nextFocused = e.relatedTarget as HTMLElement | null;
+    if (!nextFocused || !nextFocused.matches("input, [data-capa-reveal='true']")) {
+      capaRef.current?.notifyAuth("blur");
+    }
+  };
 
+  const headingTitle =
+    mode === "register"
+      ? locale === "en"
+        ? "Start your ledger!"
+        : "Mở sổ cùng Capa!"
+      : locale === "en"
+        ? "Welcome back!"
+        : "Mừng bạn về đảo!";
+
+  return (
+    <CapaIslandStage
+      ref={capaRef}
+      brandName={t.brand.name}
+      locale={locale}
+      isNight={theme === "dark"}
+      onToggleTheme={toggleTheme}
+    >
       {revokedNotice ? (
-        <IslandCard variant="honey" padding="sm" className="mb-4">
+        <IslandCard variant="honey" padding="sm" className="mb-3">
           <p className="text-sm font-bold text-island-bark">{revokedNotice}</p>
         </IslandCard>
       ) : null}
 
-      <IslandCard padding="lg">
+      <IslandCard padding="lg" className="rounded-[32px]">
         {mode !== "forgot" ? (
           <>
+            <h1 className="mb-4 flex items-center justify-center gap-2.5 font-display text-[clamp(22px,1.9vw,27px)] font-extrabold tracking-tight text-island-bark">
+              <SproutIcon />
+              <span>{headingTitle}</span>
+              <SproutIcon flip />
+            </h1>
+
             {/* Segmented pill toggle */}
-            <div className="mb-5 grid grid-cols-2 gap-2 rounded-full border-2 border-island-border bg-island-sand p-1">
+            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-full border-2 border-island-border bg-island-sand p-1">
               <button
                 type="button"
                 onClick={() => switchMode("login")}
@@ -210,26 +277,26 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
               <span>{googleBusy ? t.welcome.googleBusy : t.welcome.continueWithGoogle}</span>
             </button>
 
-            <div className="my-4 flex items-center gap-3 text-xs font-bold text-island-bark-muted">
+            <div className="my-3.5 flex items-center gap-3 text-xs font-bold text-island-bark-muted">
               <span className="h-[2px] flex-1 rounded-full bg-island-border/70" />
               <span>{t.welcome.orEmail}</span>
               <span className="h-[2px] flex-1 rounded-full bg-island-border/70" />
             </div>
           </>
         ) : (
-          <div className="mb-4 flex items-center gap-2">
+          <div className="mb-4 flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => switchMode("login")}
               aria-label={t.welcome.backToLoginAria}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:bg-island-cream"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-island-border bg-island-sand text-island-bark hover:bg-island-cream"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
-              <h2 className="font-display text-xl font-extrabold text-island-bark">
+              <h1 className="font-display text-xl font-extrabold text-island-bark">
                 {t.welcome.forgotTitle}
-              </h2>
+              </h1>
               <p className="text-xs font-semibold text-island-bark-muted">
                 {t.welcome.forgotDesc}
               </p>
@@ -237,13 +304,14 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} onBlur={handleFieldBlur} className="space-y-3">
           <IslandInput
             label={t.welcome.emailLabel}
             type="email"
             placeholder={t.welcome.emailPlaceholder}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onFocus={() => capaRef.current?.notifyAuth("emailFocus")}
             maxLength={120}
             autoComplete="email"
             required
@@ -262,6 +330,9 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
                   }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onFocus={() =>
+                    capaRef.current?.notifyAuth(showPassword ? "passwordReveal" : "passwordFocus")
+                  }
                   minLength={mode === "register" ? 8 : 1}
                   maxLength={72}
                   autoComplete={mode === "register" ? "new-password" : "current-password"}
@@ -270,7 +341,13 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
+                  data-capa-reveal="true"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    const nextShow = !showPassword;
+                    setShowPassword(nextShow);
+                    capaRef.current?.notifyAuth(nextShow ? "passwordReveal" : "passwordFocus");
+                  }}
                   aria-label={showPassword ? t.welcome.hidePasswordAria : t.welcome.showPasswordAria}
                   className="absolute bottom-2.5 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand"
                 >
@@ -282,17 +359,45 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           ) : null}
 
           {mode === "register" ? (
-            <IslandInput
-              label={t.welcome.confirmPasswordLabel}
-              type={showPassword ? "text" : "password"}
-              placeholder={t.welcome.confirmPasswordPlaceholder}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              minLength={8}
-              maxLength={72}
-              autoComplete="new-password"
-              required
-            />
+            <div className="relative">
+              <IslandInput
+                label={t.welcome.confirmPasswordLabel}
+                type={showConfirmPassword ? "text" : "password"}
+                placeholder={t.welcome.confirmPasswordPlaceholder}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                onFocus={() =>
+                  capaRef.current?.notifyAuth(
+                    showConfirmPassword ? "passwordReveal" : "passwordFocus"
+                  )
+                }
+                minLength={8}
+                maxLength={72}
+                autoComplete="new-password"
+                className="pr-11"
+                required
+              />
+              <button
+                type="button"
+                data-capa-reveal="true"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const nextShow = !showConfirmPassword;
+                  setShowConfirmPassword(nextShow);
+                  capaRef.current?.notifyAuth(nextShow ? "passwordReveal" : "passwordFocus");
+                }}
+                aria-label={
+                  showConfirmPassword ? t.welcome.hidePasswordAria : t.welcome.showPasswordAria
+                }
+                className="absolute bottom-2.5 right-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand"
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           ) : null}
 
           {mode === "login" ? (
@@ -325,6 +430,11 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
             size="lg"
             fullWidth
             disabled={submitting || googleBusy}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") {
+                capaRef.current?.notifyAuth("submitHover");
+              }
+            }}
           >
             {mode === "forgot" ? <Mail className="h-4 w-4" /> : null}
             <span>
@@ -339,6 +449,6 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           </IslandButton>
         </form>
       </IslandCard>
-    </main>
+    </CapaIslandStage>
   );
 }

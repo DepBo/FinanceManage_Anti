@@ -11,11 +11,11 @@
 - [x] Thiết kế bố cục **dịch Capa sang phải trên Desktop** kèm bản mẫu **Form Đăng nhập / Tạo sổ mới Sổ Đảo Capa bên trái** (có tương tác hai chiều khi nhập Email / Mật khẩu / hover CTA và nút ẩn/hiện form để test).
 - [x] Thiết lập bộ tài liệu phối hợp chung `docs/capa-island/` cho Antigravity & OpenAI Codex.
 
-## Giai đoạn 3 — Tích hợp Production vào `Sổ Đảo Capa` (Bước kế tiếp sau khi User duyệt V2)
-- [ ] Tách module `src/components/capa-island/*` theo chuẩn `ARCHITECTURE.md`.
-- [ ] Tích hợp vào `WelcomeScreen` (`src/components/onboarding/welcome-screen.tsx`) với hỗ trợ song ngữ `VI / EN` và đồng bộ `data-theme` (`Đảo Sáng` / `Đảo Đêm`).
+## Giai đoạn 3 — Tích hợp Production vào `Sổ Đảo Capa` (Đã hoàn thành)
+- [x] Tách module `src/components/capa-island/*` theo chuẩn `ARCHITECTURE.md` (`capa-island.module.css`, `capa-island-config.ts`, `capa-island-stage.tsx`).
+- [x] Tích hợp vào `WelcomeScreen` (`src/components/onboarding/welcome-screen.tsx`) với hỗ trợ song ngữ `VI / EN`, đồng bộ `data-theme` (`Đảo Sáng` / `Đảo Đêm`), chế độ nhẹ cho máy yếu 4–8 GB RAM và tương tác 2 chiều với form Auth thật.
 - [ ] Tích hợp tùy chọn vào trang `404 Not Found`.
-- [ ] Viết unit tests (`vitest`) cho bộ máy lò xo, bộ đếm rapid-click `dizzy`, chuyển đổi biểu cảm và cleanup lifecycle.
+- [x] Viết unit tests (`vitest`) cho cấu hình biểu cảm, ID prefix, reduced-motion halo và bộ lời thoại song ngữ.
 
 ## Giai đoạn 4 — Mở rộng Hệ sinh thái Linh vật Tài chính (Tương lai)
 - [ ] Chào người dùng theo khung giờ thực tế (Sáng / Trưa / Chiều / Tối / Khuya) và thời tiết trên đảo.

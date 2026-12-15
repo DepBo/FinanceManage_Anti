@@ -57,8 +57,6 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
   const { me, verified, fetchCached, today, currentWeekStart, railWeekSummary } = useIslandApp();
   const [activeTab, setActiveTab] = useState(initialTab);
   const [visited, setVisited] = useState(() => new Set([initialTab]));
-  const [railTarget, setRailTarget] = useState<HTMLDivElement | null>(null);
-  const [rightRailTarget, setRightRailTarget] = useState<HTMLDivElement | null>(null);
   const [weeklyFilterRequest, setWeeklyFilterRequest] = useState<{
     id: number;
     categoryId: string;
@@ -131,8 +129,6 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
       onSelectTab={switchTab}
       onPrefetchTab={prefetch}
       rightRailSummary={activeTab === "weekly" ? summary : undefined}
-      leftRailExtra={<div hidden={activeTab !== "weekly"} ref={setRailTarget} />}
-      rightRailExtra={<div hidden={activeTab !== "weekly"} ref={setRightRailTarget} />}
     >
       {tabs.map((tab) => {
         if (!visited.has(tab)) return null;
@@ -144,11 +140,8 @@ function WorkspaceTabs({ initialTab }: { initialTab: IslandTab }) {
                 <HomeLedgerApp
                   embedded
                   active={active}
-                  railTarget={railTarget}
-                  rightRailTarget={rightRailTarget}
                   filterRequest={weeklyFilterRequest}
                   onSummaryChange={setSummary}
-                  onOpenSavingsTab={() => switchTab("savings")}
                 />
               )}
               {tab === "fixed-bills" && <FixedBillsView embedded active={active} />}

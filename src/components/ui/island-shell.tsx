@@ -2,12 +2,21 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, CalendarClock, Eye, Moon, Pencil, PiggyBank, ShieldCheck, Sun, Wallet } from "lucide-react";
 import { IslandCompanionRail } from "@/components/island/island-companion-rail";
-import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
+import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
+import { SavingsSummaryCard } from "@/components/savings/savings-summary-card";
+import {
+  useIslandApp,
+  useResource,
+  type WeekDashboardData,
+} from "@/components/providers/island-app-provider";
+import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
+import { getWeekStartForDate, shiftWeek } from "@/lib/dates";
 import { getAppMessages } from "@/lib/i18n";
-import type { WeekSummary } from "@/lib/weeks";
+import type { QuickPresetItem } from "@/lib/quick-presets";
+import type { WeekSummary, WeekTransactionItem } from "@/lib/weeks";
 
 export const TAB_PATHS = {
   weekly: "/",
@@ -56,25 +65,57 @@ export function IslandShell({
   children,
 }: IslandShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const {
     theme,
     themeHydrated,
     toggleTheme,
     locale,
     today,
+    weekStartDay,
     currentWeekStart,
     capaVisible,
     setCapaVisible,
     isModalOpen,
     openProfileModal,
+    setCached,
+    invalidatePrefix,
+    ensureCurrentWeekSummary,
   } = useIslandApp();
 
   const t = getAppMessages(locale);
 
   const usesSharedRail = rightRailSummary === undefined;
-  const railWeekSummary = useResource<WeekSummary>("week:" + currentWeekStart, usesSharedRail);
-
+  const railWeekSummary = useResource<WeekDashboardData>("week:" + currentWeekStart, usesSharedRail);
   const effectiveRailSummary = usesSharedRail ? railWeekSummary : rightRailSummary;
+
+  const quickPresets = useResource<QuickPresetItem[]>("quickPresets", true) ?? [];
+  const cachedCategories = useResource<CategoryOption[]>("categories", false);
+  const railCategories =
+    cachedCategories ??
+    (effectiveRailSummary && "categories" in effectiveRailSummary
+      ? (effectiveRailSummary as WeekDashboardData).categories
+      : railWeekSummary?.categories ?? []);
+
+  function handleRailQuickPresetLogged(tx: WeekTransactionItem) {
+    const targetWeek = getWeekStartForDate(tx.occurredOn, weekStartDay);
+    invalidatePrefix("week:" + targetWeek);
+    invalidatePrefix("week:" + shiftWeek(targetWeek, 1, weekStartDay));
+    invalidatePrefix("week:" + shiftWeek(targetWeek, 2, weekStartDay));
+    invalidatePrefix("report:");
+    if (tx.savingsGoalId) {
+      invalidatePrefix("savingsGoals");
+    }
+    ensureCurrentWeekSummary();
+  }
+
+  function handleOpenSavingsTab() {
+    if (onSelectTab) {
+      onSelectTab("savings");
+    } else {
+      router.push(TAB_PATHS.savings);
+    }
+  }
 
   const NavLink = onSelectTab ? "a" : Link;
   const navProps = (tab: IslandTab) => ({
@@ -179,6 +220,16 @@ export function IslandShell({
             ) : null}
           </nav>
 
+          {/* Persistent Left Rail: Quick Expense Presets (visible on all pages) */}
+          <QuickPresetsBar
+            layout="rail"
+            presets={quickPresets}
+            categories={railCategories}
+            defaultDate={today}
+            onPresetsChange={(next) => setCached("quickPresets", next)}
+            onTransactionLogged={handleRailQuickPresetLogged}
+          />
+
           {leftRailExtra}
         </aside>
 
@@ -242,6 +293,10 @@ export function IslandShell({
               ) : (
                 <IslandRailSkeleton />
               )}
+
+              {/* Persistent Right Rail: Savings Goals Summary (visible on all pages) */}
+              <SavingsSummaryCard active onOpenSavingsTab={handleOpenSavingsTab} />
+
               {rightRailExtra}
             </div>
           </aside>

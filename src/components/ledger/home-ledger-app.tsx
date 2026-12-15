@@ -1,6 +1,5 @@
 "use client";
 
-import { createPortal } from "react-dom";
 import { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Plus, Search, Tags } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
@@ -17,7 +16,6 @@ import {
 } from "@/components/ledger/transaction-composer-modal";
 import { TransactionList } from "@/components/ledger/transaction-list";
 import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
-import { SavingsSummaryCard } from "@/components/savings/savings-summary-card";
 import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
 import { useIslandApp, useResource, type WeekDashboardData } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
@@ -55,15 +53,12 @@ function recalcSummaryWithTransactions(
 }
 
 export function HomeLedgerApp({
-  embedded = false, active = true, railTarget, rightRailTarget, filterRequest, onSummaryChange, onOpenSavingsTab,
+  embedded = false, active = true, filterRequest, onSummaryChange,
 }: {
   embedded?: boolean;
   active?: boolean;
-  railTarget?: HTMLElement | null;
-  rightRailTarget?: HTMLElement | null;
   filterRequest?: { id: number; categoryId: string; weekStart?: string } | null;
   onSummaryChange?: (summary: WeekSummary | null) => void;
-  onOpenSavingsTab?: () => void;
 } = {}) {
   const {
     me,
@@ -286,19 +281,6 @@ export function HomeLedgerApp({
       ? today
       : weekSummary?.weekStart ?? today;
 
-  const presetsBar = weekSummary ? (
-    <QuickPresetsBar
-      layout="rail"
-      presets={quickPresets}
-      categories={categories}
-      defaultDate={activeDefaultDate}
-      onPresetsChange={handleQuickPresetsChange}
-      onTransactionLogged={(tx) => handleTransactionSaved(tx, false)}
-    />
-  ) : null;
-  const savingsCard = weekSummary ? (
-    <SavingsSummaryCard active={active} onOpenSavingsTab={onOpenSavingsTab} />
-  ) : null;
   const content = (
     <>
       <div className="space-y-4">
@@ -526,20 +508,12 @@ export function HomeLedgerApp({
     </>
   );
   if (embedded) {
-    return (
-      <>
-        {railTarget && createPortal(presetsBar, railTarget)}
-        {rightRailTarget && createPortal(savingsCard, rightRailTarget)}
-        {content}
-      </>
-    );
+    return content;
   }
   return (
     <IslandShell
       displayName={me.ledger.displayName}
       rightRailSummary={weekSummary}
-      leftRailExtra={presetsBar}
-      rightRailExtra={savingsCard}
     >
       {content}
     </IslandShell>

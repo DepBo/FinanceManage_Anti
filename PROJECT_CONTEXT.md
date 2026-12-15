@@ -9,6 +9,7 @@
   - Primary expense CTA ("+ Ghi chi tiêu") & mobile FAB use **warm honey gold `#F2B84B`** (never danger red).
   - Keep `/brand-logo.svg` intact; prefer crisp **Lucide SVG icons** (never blurry Windows raster emojis in UI badges/headers).
   - Style: **Animal Island UI (AIU)** — tactile `2px` warm borders, subtle bottom lip shadows, Baloo 2 headings + Nunito body, tabular-nums for VND.
+  - **Persistent Side Rails (Web — ALL Pages):** Everything placed in the left rail (e.g., `QuickPresetsBar`) and right rail (e.g., `IslandCompanionRail`, `SavingsSummaryCard`, and any future side-rail cards) MUST live inside `IslandShell` so it stays visible across **all** tabs/routes (`/`, `/fixed-bills`, `/savings`, `/reports`, `/settings`), never hidden when switching pages.
 
 ## 2. Workspaces & Strict Boundaries
 - **Web + Backend (Primary):** `D:\FinanceManageAnti`

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, CalendarClock, Download, Eye, Moon, Pencil, PiggyBank, Smartphone, Sun, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, Eye, Moon, Pencil, PiggyBank, Smartphone, Sun, Wallet } from "lucide-react";
 import { IslandCompanionRail } from "@/components/island/island-companion-rail";
 import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
 import { SavingsSummaryCard } from "@/components/savings/savings-summary-card";
@@ -15,7 +15,6 @@ import {
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
 import { getWeekStartForDate, shiftWeek } from "@/lib/dates";
 import { getAppMessages } from "@/lib/i18n";
-import { ANDROID_APK_FILENAME, ANDROID_APK_PATH, ANDROID_APK_VERSION } from "@/lib/app-version";
 import type { QuickPresetItem } from "@/lib/quick-presets";
 import type { WeekSummary, WeekTransactionItem } from "@/lib/weeks";
 
@@ -207,22 +206,6 @@ export function IslandShell({
                 </>
               )}
             </button>
-
-            <a
-              href={ANDROID_APK_PATH}
-              download={ANDROID_APK_FILENAME}
-              title={
-                locale === "en"
-                  ? `Download Android App (v${ANDROID_APK_VERSION})`
-                  : `Tải app Android (v${ANDROID_APK_VERSION})`
-              }
-              className="flex min-h-[42px] w-full cursor-pointer items-center gap-3 rounded-[16px] border-2 border-transparent px-3.5 py-2 text-sm font-bold text-island-leaf transition-colors hover:bg-island-leaf-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
-            >
-              <Download className="h-5 w-5 shrink-0" />
-              <span className="truncate">
-                {locale === "en" ? "Android App" : "Tải app Android"}
-              </span>
-            </a>
 
             {!capaVisible ? (
               <button

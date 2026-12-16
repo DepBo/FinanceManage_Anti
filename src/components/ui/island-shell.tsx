@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, CalendarClock, Eye, Moon, Pencil, PiggyBank, ShieldCheck, Sun, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, Eye, Moon, Pencil, PiggyBank, Smartphone, Sun, Wallet } from "lucide-react";
 import { IslandCompanionRail } from "@/components/island/island-companion-rail";
 import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
 import { SavingsSummaryCard } from "@/components/savings/savings-summary-card";
@@ -136,7 +136,7 @@ export function IslandShell({
     { tab: "fixed-bills", label: t.nav.fixedBills, icon: CalendarClock },
     { tab: "savings", label: t.nav.savings, icon: PiggyBank },
     { tab: "reports", label: t.nav.reports, icon: BarChart3 },
-    { tab: "settings", label: t.nav.settings, icon: ShieldCheck },
+    { tab: "settings", label: t.nav.settings, icon: Smartphone },
   ] as const;
 
   return (

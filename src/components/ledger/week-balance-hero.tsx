@@ -7,8 +7,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Pencil,
-  Plus,
   Sparkles,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react";
 import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
@@ -198,11 +199,11 @@ export function WeekBalanceHero({
       {/* Quick Action Buttons */}
       <div className="mt-5 grid grid-cols-2 gap-3">
         <IslandButton variant="honey" size="lg" fullWidth onClick={onQuickAddExpense}>
-          <Plus className="h-5 w-5" />
+          <TrendingDown className="h-5 w-5" />
           <span>{t.addExpenseBtn}</span>
         </IslandButton>
         <IslandButton variant="leaf" size="lg" fullWidth onClick={onQuickAddIncome}>
-          <Plus className="h-5 w-5" />
+          <TrendingUp className="h-5 w-5" />
           <span>{t.addIncomeBtn}</span>
         </IslandButton>
       </div>

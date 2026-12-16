@@ -244,7 +244,7 @@ export function buildMonthlyReportFromRaw(params: {
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
 
   const daysInMonth = getDaysInMonth(params.month);
-  const bucketCount = Math.ceil(daysInMonth / 7);
+  const bucketCount = 4;
   const pad2 = (n: number) => String(n).padStart(2, "0");
 
   const bucketIncomes: Array<Array<string | number>> = Array.from({ length: bucketCount }, () => []);
@@ -257,17 +257,17 @@ export function buildMonthlyReportFromRaw(params: {
         row.occurred_on !== `${params.month}-${pad2(dayNum)}`) {
       throw new AppError(500, "MONTHLY_REPORT_FAILED", "Ngày giao dịch không thuộc tháng báo cáo.");
     }
-    const idx = Math.floor((dayNum - 1) / 7);
+    const idx = Math.min(3, Math.floor((dayNum - 1) / 7));
     if (row.type === "income") bucketIncomes[idx].push(row.amount);
     else if (row.type === "expense") bucketExpenses[idx].push(row.amount);
   }
 
   const weeklySeries: MonthlyWeeklyBucket[] = Array.from({ length: bucketCount }, (_, idx) => {
     const startDay = idx * 7 + 1;
-    const endDay = Math.min(daysInMonth, startDay + 6);
+    const endDay = idx === 3 ? daysInMonth : startDay + 6;
     return {
       weekIndex: idx + 1,
-      label: `T${idx + 1}`,
+      label: `Tuần ${idx + 1}`,
       startDate: `${params.month}-${pad2(startDay)}`,
       endDate: `${params.month}-${pad2(endDay)}`,
       income: sumVnd(bucketIncomes[idx]),

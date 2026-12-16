@@ -89,7 +89,7 @@ export function ReportsView({
             : `${formatDateShort(bucket.startDate, locale)} – ${formatDateShort(bucket.endDate, locale)}`;
         return {
           date: bucket.startDate,
-          label: locale === "vi" ? bucket.label : `W${bucket.weekIndex}`,
+          label: locale === "vi" ? `Tuần ${bucket.weekIndex}` : `Week ${bucket.weekIndex}`,
           detailLabel:
             locale === "vi"
               ? `Tuần ${bucket.weekIndex} (${rangeText})`

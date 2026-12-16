@@ -555,6 +555,7 @@ export const WeeklyBeanstalkChart = memo(function WeeklyBeanstalkChart({
           const hasBoth = day.expense > 0 && day.income > 0;
           const offset = hasBoth ? 9.5 : 0;
           const dayLabel = rawLabel ? day.label : translateWeekdayShort(day.label, locale);
+          const pillW = Math.max(25, dayLabel.length * 5.6 + 12);
 
           return (
             <g key={day.date}>
@@ -581,9 +582,9 @@ export const WeeklyBeanstalkChart = memo(function WeeklyBeanstalkChart({
 
               {isSelected ? (
                 <rect
-                  x={cx - 12.5}
+                  x={cx - pillW / 2}
                   y={H - 20}
-                  width={25}
+                  width={pillW}
                   height={15}
                   rx={7.5}
                   fill="var(--island-bark)"

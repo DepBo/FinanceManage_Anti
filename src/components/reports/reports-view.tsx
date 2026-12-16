@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
@@ -79,6 +79,27 @@ export function ReportsView({
   useEffect(() => setErrorBanner(null), [tab, month, weekStart, active, monthData, weekData]);
   const monthly = monthData ?? lastMonth;
   const weekly = weekData ?? lastWeek;
+
+  const monthlyBambooSeries = useMemo(
+    () =>
+      (monthly?.weeklySeries ?? []).map((bucket) => {
+        const rangeText =
+          bucket.startDate === bucket.endDate
+            ? formatDateShort(bucket.startDate, locale)
+            : `${formatDateShort(bucket.startDate, locale)} – ${formatDateShort(bucket.endDate, locale)}`;
+        return {
+          date: bucket.startDate,
+          label: locale === "vi" ? bucket.label : `W${bucket.weekIndex}`,
+          detailLabel:
+            locale === "vi"
+              ? `Tuần ${bucket.weekIndex} (${rangeText})`
+              : `Week ${bucket.weekIndex} (${rangeText})`,
+          income: bucket.income,
+          expense: bucket.expense,
+        };
+      }),
+    [monthly?.weeklySeries, locale]
+  );
 
   if (loadingMe) {
     return (
@@ -280,6 +301,27 @@ export function ReportsView({
                 </div>
               ) : null}
             </IslandCard>
+
+            {monthlyBambooSeries.length > 0 ? (
+              <IslandCard padding="md">
+                <h2 className="mb-2 font-display text-lg font-extrabold text-island-bark">
+                  {locale === "vi"
+                    ? `Thu chi theo tuần — ${formatMonthLabel(monthly.month, locale)}`
+                    : `Weekly cashflow — ${formatMonthLabel(monthly.month, locale)}`}
+                </h2>
+                <WeeklyBeanstalkChart
+                  dailySeries={monthlyBambooSeries}
+                  locale={locale}
+                  rawLabel
+                  avgLabel={locale === "vi" ? "TB/tuần:" : "Weekly avg:"}
+                  ariaLabel={
+                    locale === "vi"
+                      ? `Biểu đồ thu chi theo tuần ${formatMonthLabel(monthly.month, locale)}`
+                      : `Weekly income and expense chart for ${formatMonthLabel(monthly.month, locale)}`
+                  }
+                />
+              </IslandCard>
+            ) : null}
 
             <IslandCard padding="md">
               <h2 className="mb-3 font-display text-lg font-extrabold text-island-bark">

@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useId, useMemo, useState } from "react";
+import { memo, useId, useMemo, useState } from "react";
 import { formatDateShort, translateWeekdayShort, type Locale } from "@/lib/i18n";
 import { formatVnd } from "@/lib/money";
 
@@ -9,18 +9,25 @@ export interface DailySeriesPoint {
   label: string;
   expense: number;
   income: number;
+  detailLabel?: string;
 }
 
 interface WeeklyBeanstalkChartProps {
   dailySeries: DailySeriesPoint[];
   locale: Locale;
+  rawLabel?: boolean;
+  avgLabel?: string;
+  ariaLabel?: string;
 }
 
-function formatCompactMoney(n: number): string {
+function formatCompactMoney(n: number, locale: Locale): string {
   if (n <= 0) return "0";
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}tr`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
-  return String(n);
+  if (n >= 1e15) return `${+(n / 1e15).toFixed(1)}Q`;
+  if (n >= 1e12) return `${+(n / 1e12).toFixed(1)}T`;
+  if (n >= 1e9) return `${+(n / 1e9).toFixed(1)}${locale === "vi" ? "tỷ" : "B"}`;
+  if (n >= 1e6) return `${+(n / 1e6).toFixed(1)}${locale === "vi" ? "tr" : "M"}`;
+  if (n >= 1_000) return `${+(n / 1_000).toFixed(1)}k`;
+  return String(Math.round(n));
 }
 
 function niceAxisMax(rawMax: number): number {
@@ -407,22 +414,23 @@ const BambooPlant = memo(function BambooPlant({
   );
 });
 
-export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkChartProps) {
+export const WeeklyBeanstalkChart = memo(function WeeklyBeanstalkChart({
+  dailySeries,
+  locale,
+  rawLabel = false,
+  avgLabel,
+  ariaLabel,
+}: WeeklyBeanstalkChartProps) {
   const uid = useId().replace(/:/g, "");
   const gradThu = `bam_fresh_${uid}`;
   const gradChi = `bam_dry_${uid}`;
 
-  const firstActiveIdx = useMemo(() => {
-    const idx = dailySeries.findIndex((d) => d.expense > 0 || d.income > 0);
-    return idx >= 0 ? idx : 0;
-  }, [dailySeries]);
-
-  const seriesKey = dailySeries[0]?.date ?? "";
-  const [selectedIdx, setSelectedIdx] = useState(firstActiveIdx);
-
-  useEffect(() => {
-    setSelectedIdx(firstActiveIdx);
-  }, [seriesKey, firstActiveIdx]);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const selectedDay =
+    dailySeries.find((day) => day.date === selectedDate) ??
+    dailySeries.find((day) => day.expense > 0 || day.income > 0) ??
+    dailySeries[0];
+  const selectedIdx = dailySeries.indexOf(selectedDay);
 
   const W = 380;
   const H = 190;
@@ -443,7 +451,6 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
   const yOf = (v: number) => padT + plotH * (1 - Math.min(v, axisMax) / axisMax);
   const colW = dailySeries.length > 0 ? plotW / dailySeries.length : plotW;
 
-  const selectedDay = dailySeries[selectedIdx] ?? dailySeries[0] ?? null;
   const net = selectedDay ? selectedDay.income - selectedDay.expense : 0;
 
   return (
@@ -459,7 +466,7 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
         </span>
         {avgExpense > 0 ? (
           <span className="inline-flex items-center rounded-full bg-island-coral-soft px-2.5 py-0.5 text-[11px] font-extrabold text-island-coral">
-            {locale === "vi" ? "TB/ngày:" : "Daily avg:"} {formatCompactMoney(avgExpense)}
+            {avgLabel ?? (locale === "vi" ? "TB/ngày:" : "Daily avg:")} {formatCompactMoney(avgExpense, locale)}
           </span>
         ) : null}
       </div>
@@ -468,7 +475,10 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
         viewBox={`0 0 ${W} ${H}`}
         className="block w-full select-none overflow-visible"
         role="img"
-        aria-label={locale === "vi" ? "Biểu đồ cây trúc thu chi 7 ngày" : "7-day bamboo cashflow chart"}
+        aria-label={
+          ariaLabel ??
+          (locale === "vi" ? "Biểu đồ cây trúc thu chi 7 ngày" : "7-day bamboo cashflow chart")
+        }
       >
         <defs>
           <linearGradient id={gradThu} x1="0" y1="0" x2="1" y2="0">
@@ -484,7 +494,7 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
         </defs>
 
         {/* Layer 1: Selected column highlight (behind dashed lines) */}
-        {dailySeries[selectedIdx] ? (
+        {selectedDay ? (
           <rect
             x={padL + colW * selectedIdx + 2}
             y={padT - 10}
@@ -519,7 +529,7 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
                 fontWeight={800}
                 fill="var(--island-bark-muted)"
               >
-                {formatCompactMoney(tick)}
+                {formatCompactMoney(tick, locale)}
               </text>
             </g>
           );
@@ -544,7 +554,7 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
           const isSelected = idx === selectedIdx;
           const hasBoth = day.expense > 0 && day.income > 0;
           const offset = hasBoth ? 9.5 : 0;
-          const dayLabel = translateWeekdayShort(day.label, locale);
+          const dayLabel = rawLabel ? day.label : translateWeekdayShort(day.label, locale);
 
           return (
             <g key={day.date}>
@@ -597,7 +607,7 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
                 height={H}
                 fill="transparent"
                 className="cursor-pointer"
-                onClick={() => setSelectedIdx(idx)}
+                onClick={() => setSelectedDate(day.date)}
               />
             </g>
           );
@@ -608,8 +618,8 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
       {selectedDay ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-island-border bg-island-honey-soft px-3.5 py-2.5">
           <span className="text-xs font-extrabold text-island-bark sm:text-sm">
-            {translateWeekdayShort(selectedDay.label, locale)} (
-            {formatDateShort(selectedDay.date, locale)})
+            {selectedDay.detailLabel ??
+              `${rawLabel ? selectedDay.label : translateWeekdayShort(selectedDay.label, locale)} (${formatDateShort(selectedDay.date, locale)})`}
           </span>
           <div className="tabular-money flex flex-wrap items-center gap-2 text-xs font-extrabold sm:text-sm">
             <span className="text-[#9E650C] dark:text-[#F4CE7C]">
@@ -628,7 +638,7 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
                 }`}
               >
                 {net > 0 ? "+" : "-"}
-                {formatCompactMoney(Math.abs(net))}
+                {formatCompactMoney(Math.abs(net), locale)}
               </span>
             ) : null}
           </div>
@@ -636,4 +646,4 @@ export function WeeklyBeanstalkChart({ dailySeries, locale }: WeeklyBeanstalkCha
       ) : null}
     </div>
   );
-}
+});

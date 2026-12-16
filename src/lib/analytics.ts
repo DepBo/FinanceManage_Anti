@@ -2,6 +2,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { calcDeltaPercent, parseSafeVnd, sumVnd } from "@/lib/money";
 import {
   addDays,
+  getDaysInMonth,
   getMonthDateRange,
   getWeekEnd,
   getIsoDayOfWeek,
@@ -52,12 +53,22 @@ export interface MonthlyCategoryDelta {
   deltaPercent: number | null;
 }
 
+export interface MonthlyWeeklyBucket {
+  weekIndex: number;
+  label: string;
+  startDate: string;
+  endDate: string;
+  income: number;
+  expense: number;
+}
+
 export interface MonthlyReport {
   month: string;
   previousMonth: string;
   totalIncome: number;
   totalExpense: number;
   netCashflow: number;
+  weeklySeries: MonthlyWeeklyBucket[];
   fixedBills: {
     paidTotal: number;
     pendingTotal: number;
@@ -232,12 +243,45 @@ export function buildMonthlyReportFromRaw(params: {
     })
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
 
+  const daysInMonth = getDaysInMonth(params.month);
+  const bucketCount = Math.ceil(daysInMonth / 7);
+  const pad2 = (n: number) => String(n).padStart(2, "0");
+
+  const bucketIncomes: Array<Array<string | number>> = Array.from({ length: bucketCount }, () => []);
+  const bucketExpenses: Array<Array<string | number>> = Array.from({ length: bucketCount }, () => []);
+
+  for (const row of params.curRows) {
+    const dayNum = Number(row.occurred_on.slice(8));
+    // These rows already contribute to monthly totals. Never silently drop one.
+    if (!Number.isInteger(dayNum) || dayNum < 1 || dayNum > daysInMonth ||
+        row.occurred_on !== `${params.month}-${pad2(dayNum)}`) {
+      throw new AppError(500, "MONTHLY_REPORT_FAILED", "Ngày giao dịch không thuộc tháng báo cáo.");
+    }
+    const idx = Math.floor((dayNum - 1) / 7);
+    if (row.type === "income") bucketIncomes[idx].push(row.amount);
+    else if (row.type === "expense") bucketExpenses[idx].push(row.amount);
+  }
+
+  const weeklySeries: MonthlyWeeklyBucket[] = Array.from({ length: bucketCount }, (_, idx) => {
+    const startDay = idx * 7 + 1;
+    const endDay = Math.min(daysInMonth, startDay + 6);
+    return {
+      weekIndex: idx + 1,
+      label: `T${idx + 1}`,
+      startDate: `${params.month}-${pad2(startDay)}`,
+      endDate: `${params.month}-${pad2(endDay)}`,
+      income: sumVnd(bucketIncomes[idx]),
+      expense: sumVnd(bucketExpenses[idx]),
+    };
+  });
+
   return {
     month: params.month,
     previousMonth: params.previousMonth,
     totalIncome,
     totalExpense,
     netCashflow,
+    weeklySeries,
     fixedBills: {
       paidTotal: sumVnd(paidOccs.map((o) => o.amount_snapshot)),
       pendingTotal: sumVnd(pendingOccs.map((o) => o.amount_snapshot)),
@@ -340,76 +384,11 @@ export async function getMonthlyReport(
     throw new AppError(500, "MONTHLY_REPORT_FAILED", "Không thể tải thống kê tháng.");
   }
 
-  const curRows = (curTxRes.data ?? []) as RawTxWithCat[];
-  const prevRows = (prevTxRes.data ?? []) as RawTxWithCat[];
-
-  const totalIncome = sumVnd(curRows.filter((r) => r.type === "income").map((r) => r.amount));
-  const curBreakdown = buildExpenseBreakdown(curRows);
-  const totalExpense = curBreakdown.totalExpense;
-  const netCashflow = sumVnd([totalIncome, -BigInt(totalExpense)]);
-
-  const previousIncome = sumVnd(prevRows.filter((r) => r.type === "income").map((r) => r.amount));
-  const prevBreakdown = buildExpenseBreakdown(prevRows);
-  const previousExpense = prevBreakdown.totalExpense;
-  const previousNet = sumVnd([previousIncome, -BigInt(previousExpense)]);
-
-  const occs = occRes.data ?? [];
-  const paidOccs = occs.filter((o) => o.status === "paid");
-  const pendingOccs = occs.filter((o) => o.status === "pending");
-
-  // Category-by-category MoM delta
-  const allCatIds = new Set<string>([
-    ...curBreakdown.items.map((i) => i.categoryId),
-    ...prevBreakdown.items.map((i) => i.categoryId),
-  ]);
-  const curMap = new Map(curBreakdown.items.map((i) => [i.categoryId, i]));
-  const prevMap = new Map(prevBreakdown.items.map((i) => [i.categoryId, i]));
-
-  const categoryDeltas: MonthlyCategoryDelta[] = Array.from(allCatIds)
-    .map((catId) => {
-      const c = curMap.get(catId);
-      const p = prevMap.get(catId);
-      const meta = (c ?? p)!;
-      const currentTotal = c?.total ?? 0;
-      const previousTotal = p?.total ?? 0;
-      const delta = sumVnd([currentTotal, -BigInt(previousTotal)]);
-      return {
-        categoryId: catId,
-        name: meta.name,
-        icon: meta.icon,
-        color: meta.color,
-        isDefault: meta.isDefault,
-        currentTotal,
-        previousTotal,
-        delta,
-        deltaPercent: calcDeltaPercent(currentTotal, previousTotal),
-      };
-    })
-    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
-
-  return {
+  return buildMonthlyReportFromRaw({
     month,
     previousMonth,
-    totalIncome,
-    totalExpense,
-    netCashflow,
-    fixedBills: {
-      paidTotal: sumVnd(paidOccs.map((o) => o.amount_snapshot)),
-      pendingTotal: sumVnd(pendingOccs.map((o) => o.amount_snapshot)),
-      paidCount: paidOccs.length,
-      pendingCount: pendingOccs.length,
-    },
-    expenseByCategory: curBreakdown.items,
-    comparison: {
-      previousIncome,
-      previousExpense,
-      previousNet,
-      incomeDelta: sumVnd([totalIncome, -BigInt(previousIncome)]),
-      incomeDeltaPercent: calcDeltaPercent(totalIncome, previousIncome),
-      expenseDelta: sumVnd([totalExpense, -BigInt(previousExpense)]),
-      expenseDeltaPercent: calcDeltaPercent(totalExpense, previousExpense),
-      netDelta: sumVnd([netCashflow, -BigInt(previousNet)]),
-      categoryDeltas,
-    },
-  };
+    curRows: (curTxRes.data ?? []) as RawTxWithCat[],
+    prevRows: (prevTxRes.data ?? []) as RawTxWithCat[],
+    occs: occRes.data ?? [],
+  });
 }

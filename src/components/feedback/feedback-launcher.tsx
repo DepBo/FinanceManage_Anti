@@ -67,9 +67,11 @@ export function FeedbackLauncher({
           style={{
             bottom: "max(24px, env(safe-area-inset-bottom))",
           }}
-          className="fixed left-6 z-40 hidden aspect-square w-[76px] cursor-pointer place-content-center justify-items-center gap-0.5 rounded-full border-[2.5px] border-[#462D20] bg-[#FFE487] text-[13px] font-black text-[#462D20] shadow-[2px_4px_0_#462D20,inset_0_3px_0_#FFF7BD] transition-transform duration-200 hover:-translate-y-1 hover:-rotate-4 active:translate-y-0.5 md:grid"
+          className={`fixed left-6 z-40 hidden aspect-square w-[60px] cursor-pointer place-content-center justify-items-center gap-0.5 rounded-full border-2 border-[#462D20] bg-[#FFE487] font-black leading-none text-[#462D20] shadow-[2px_3px_0_#462D20,inset_0_2.5px_0_#FFF7BD] transition-transform duration-200 hover:-translate-y-1 hover:-rotate-4 active:translate-y-0.5 md:grid ${
+            locale === "en" ? "text-[8.5px]" : "text-[10.5px]"
+          }`}
         >
-          <FeedbackMegaphoneSvg className="h-[31px] w-[31px]" />
+          <FeedbackMegaphoneSvg className="h-[23px] w-[23px]" />
           <span>{locale === "en" ? "FEEDBACK" : "GÓP Ý"}</span>
         </button>
       ) : null}

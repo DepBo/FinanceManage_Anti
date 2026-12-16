@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   BookOpen,
@@ -14,6 +15,7 @@ import {
   MousePointer2,
   Pencil,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   Unplug,
   UserRound,
@@ -23,6 +25,7 @@ import { IslandCard } from "@/components/ui/island-card";
 import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
+import { FeedbackMegaphoneSvg } from "@/components/feedback/capa-feedback-art";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import {
   ANDROID_APK_FILENAME,
@@ -158,6 +161,7 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
     weekStartDay,
     openProfileModal,
     openGuideModal,
+    openFeedbackModal,
   } = useIslandApp();
 
   const t = getAppMessages(locale).settings;
@@ -662,6 +666,40 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
                   : `Tải APK (v${ANDROID_APK_VERSION})`}
               </span>
             </a>
+          </div>
+        </IslandCard>
+
+        <IslandCard variant="paper" padding="md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#462D20]/30 bg-[#FFE487] p-1.5">
+                <FeedbackMegaphoneSvg className="h-6 w-6" />
+              </span>
+              <div>
+                <h2 className="font-display text-base font-extrabold leading-tight text-island-bark">
+                  {locale === "en" ? "Feedback for Capa" : "Góp ý cho Capa"}
+                </h2>
+                <p className="mt-0.5 text-xs font-semibold text-island-bark-muted">
+                  {locale === "en"
+                    ? "Report an issue, check numbers, or suggest new ideas for the island."
+                    : "Báo lỗi, kiểm tra số liệu hoặc gửi ý tưởng mới cho Sổ Đảo Capa."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {me.ledger.isAdmin ? (
+                <Link
+                  href="/admin/feedbacks"
+                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 border-island-border bg-island-sand px-3.5 py-1.5 text-xs font-extrabold text-island-bark transition-colors hover:brightness-95"
+                >
+                  <ShieldCheck className="h-4 w-4 text-island-leaf" />
+                  <span>{locale === "en" ? "Manage feedback" : "Quản lý góp ý"}</span>
+                </Link>
+              ) : null}
+              <IslandButton variant="honey" size="sm" onClick={openFeedbackModal}>
+                <span>{locale === "en" ? "Send feedback" : "Gửi góp ý"}</span>
+              </IslandButton>
+            </div>
           </div>
         </IslandCard>
 

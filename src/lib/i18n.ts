@@ -138,6 +138,17 @@ const API_ERROR_EN_BY_CODE: Readonly<Record<string, string>> = {
   SAVINGS_GOAL_NOT_FOUND: "Savings goal not found.",
   CANNOT_MODIFY_DEFAULT_GOAL: "The General Piggy Bank cannot be renamed, targeted, or deleted.",
   CANNOT_ARCHIVE_SYSTEM_CATEGORY: "The Piggy Bank category is built-in and cannot be archived.",
+  FEEDBACK_INVALID_EMAIL: "Please check your email address.",
+  FEEDBACK_INVALID_TOPIC: "Please choose a feedback topic.",
+  FEEDBACK_EMPTY_MESSAGE: "Please write a few lines so Capa understands better.",
+  FEEDBACK_MESSAGE_TOO_LONG: "Feedback message must be 1,000 characters or fewer.",
+  FEEDBACK_TOO_MANY_IMAGES: "You can attach up to 3 images.",
+  FEEDBACK_IMAGE_TOO_LARGE: "Each image must be 5 MB or smaller.",
+  FEEDBACK_INVALID_IMAGE: "Please choose a valid PNG, JPG, or WebP image.",
+  FEEDBACK_UPLOAD_FAILED: "Could not upload attached image. Please try again.",
+  FEEDBACK_SAVE_FAILED: "Could not send feedback right now. Please try again.",
+  FEEDBACK_LOAD_FAILED: "Could not load feedback entries.",
+  FEEDBACK_UPDATE_FAILED: "Could not update feedback status.",
   REQUEST_FAILED: "Could not reach the server. Please try again.",
 };
 

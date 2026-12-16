@@ -47,6 +47,7 @@ import {
   EditProfileModal,
   type ProfileModalTab,
 } from "@/components/profile/edit-profile-modal";
+import { FeedbackLauncher } from "@/components/feedback/feedback-launcher";
 
 const CapaCompanion = dynamic(
   () => import("@/components/capa/capa-companion").then((m) => m.CapaCompanion),
@@ -64,6 +65,7 @@ export interface SessionInfo {
     canChangePassword?: boolean;
     needsOnboarding?: boolean;
     guideCompletedVersion?: number;
+    isAdmin?: boolean;
   };
   device: { id: string; deviceName: string; expiresAt: string };
 }
@@ -92,6 +94,7 @@ interface IslandAppContextValue {
   setCanChangePasswordCache: (canChange: boolean) => void;
   openProfileModal: (initialTab?: ProfileModalTab) => void;
   openGuideModal: () => void;
+  openFeedbackModal: () => void;
   clearSession: (notice?: string | null) => void;
   getCached: <T>(key: string) => T | undefined;
   setCached: <T>(key: string, value: T) => void;
@@ -193,6 +196,9 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   const [openModalCount, setOpenModalCount] = useState(0);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalTab, setProfileModalTab] = useState<ProfileModalTab>("profile");
+  const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
+  const openFeedbackModal = useCallback(() => setFeedbackModalOpen(true), []);
+  const closeFeedbackModal = useCallback(() => setFeedbackModalOpen(false), []);
   const [today, setToday] = useState<string>(() => getTodayDate());
   const weekStartDay: WeekStartDay = me?.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY;
   const currentWeekStart = useMemo(
@@ -731,6 +737,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       setCanChangePasswordCache,
       openProfileModal,
       openGuideModal,
+      openFeedbackModal,
       clearSession,
       getCached,
       setCached,
@@ -773,6 +780,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       setCanChangePasswordCache,
       openProfileModal,
       openGuideModal,
+      openFeedbackModal,
       clearSession,
       getCached,
       setCached,
@@ -844,6 +852,16 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
           onHide={handleHideCapa}
         />
       ) : null}
+      <FeedbackLauncher
+        open={feedbackModalOpen}
+        onOpen={openFeedbackModal}
+        onClose={closeFeedbackModal}
+        locale={locale}
+        dark={themeHydrated && theme === "dark"}
+        accountEmail={me?.ledger.email ?? ""}
+        ledgerKey={me?.ledger.id ?? "guest"}
+        registerOpenModal={registerOpenModal}
+      />
     </IslandAppContext.Provider>
   );
 }

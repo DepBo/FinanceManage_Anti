@@ -3,6 +3,7 @@ import { canChangePassword } from "@/lib/supabase-auth";
 import { z } from "zod";
 import { clearSessionCookie, requireActiveSession } from "@/lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { isAdminEmail } from "@/lib/feedback";
 import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
 
 const patchMeSchema = z.object({
@@ -36,6 +37,7 @@ export async function GET(request: Request) {
         canChangePassword: await canChangePassword(session),
         needsOnboarding: session.needsOnboarding,
         guideCompletedVersion: session.guideCompletedVersion,
+        isAdmin: isAdminEmail(session.email),
       },
       device: {
         id: session.sessionId,
@@ -101,6 +103,7 @@ export async function PATCH(request: Request) {
         canChangePassword: passwordEnabled,
         needsOnboarding: data.onboarding_completed_at == null,
         guideCompletedVersion: Number(data.guide_completed_version ?? 0),
+        isAdmin: isAdminEmail(data.email),
       },
       device: {
         id: session.sessionId,

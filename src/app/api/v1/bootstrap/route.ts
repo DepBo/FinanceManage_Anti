@@ -9,6 +9,7 @@ import { AppError, handleRouteError, jsonOk } from "@/lib/api-response";
 import { normalizeWeekDashboard } from "@/lib/weeks";
 import { parseSafeVnd } from "@/lib/money";
 import { isValidDateString } from "@/lib/dates";
+import { isAdminEmail } from "@/lib/feedback";
 
 export async function GET(request: Request) {
   try {
@@ -28,8 +29,19 @@ export async function GET(request: Request) {
       mapRpcError(error, "BOOTSTRAP_FAILED", "Không thể tải dữ liệu tuần này.");
     }
 
+    const mePayload =
+      data.me && typeof data.me === "object" && "ledger" in data.me
+        ? {
+            ...data.me,
+            ledger: {
+              ...data.me.ledger,
+              isAdmin: isAdminEmail(data.me.ledger?.email),
+            },
+          }
+        : data.me;
+
     const response = jsonOk({
-      me: data.me,
+      me: mePayload,
       savingsGoals: normalizeSavingsGoalsSummary(data.savingsGoals),
       week: normalizeWeekDashboard(data.week),
       quickPresets: (data.quickPresets ?? []).map((preset: { amount: string | number }) => ({

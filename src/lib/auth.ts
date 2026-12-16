@@ -23,6 +23,7 @@ export interface ActiveSession {
   timezone: string;
   weekStartDay: WeekStartDay;
   needsOnboarding: boolean;
+  guideCompletedVersion: number;
   deviceName: string;
   createdAt: string;
   lastSeenAt: string;
@@ -252,7 +253,7 @@ export async function requireActiveSession(request: Request): Promise<ActiveSess
   const { data, error } = await supabase
     .from("device_sessions")
     .select(
-      "id, ledger_id, device_name, created_at, last_seen_at, expires_at, revoked_at, ledgers!inner(display_name, timezone, email, auth_user_id, week_start_day, onboarding_completed_at)"
+      "id, ledger_id, device_name, created_at, last_seen_at, expires_at, revoked_at, ledgers!inner(display_name, timezone, email, auth_user_id, week_start_day, onboarding_completed_at, guide_completed_version)"
     )
     .eq("token_hash", tokenHash)
     .maybeSingle();
@@ -297,6 +298,7 @@ export async function requireActiveSession(request: Request): Promise<ActiveSess
     timezone: ledgerRel?.timezone ?? "Asia/Ho_Chi_Minh",
     weekStartDay: isValidWeekStartDay(ledgerRel?.week_start_day) ? ledgerRel.week_start_day : DEFAULT_WEEK_START_DAY,
     needsOnboarding: (ledgerRel?.onboarding_completed_at ?? null) === null,
+    guideCompletedVersion: Number(ledgerRel?.guide_completed_version ?? 0),
     deviceName: data.device_name,
     createdAt: data.created_at,
     lastSeenAt: data.last_seen_at,

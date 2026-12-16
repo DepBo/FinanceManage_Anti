@@ -15,6 +15,7 @@ export interface ProvisionedLedger {
   timezone: string;
   createdAt: string;
   needsOnboarding: boolean;
+  guideCompletedVersion: number;
 }
 
 const ALLOWED_APP_ORIGINS = new Set<string>([
@@ -92,6 +93,7 @@ export async function provisionLedgerForAuthUser(params: {
     timezone: row.timezone,
     createdAt: row.created_at,
     needsOnboarding: row.onboarding_completed_at == null,
+    guideCompletedVersion: Number(row.guide_completed_version ?? 0),
   };
 }
 
@@ -115,6 +117,7 @@ export async function issueAccountSessionResponse(
         timezone: ledger.timezone,
         createdAt: ledger.createdAt,
         needsOnboarding: ledger.needsOnboarding,
+        guideCompletedVersion: ledger.guideCompletedVersion,
       },
       device: {
         id: session.sessionId,

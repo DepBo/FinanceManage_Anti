@@ -23,6 +23,7 @@ export interface LedgerCreatedPayload {
     email?: string | null;
     timezone: string;
     needsOnboarding?: boolean;
+    guideCompletedVersion?: number;
   };
   device: { id: string; deviceName: string; expiresAt: string };
   recoveryCode?: string;

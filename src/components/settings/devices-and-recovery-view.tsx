@@ -639,8 +639,8 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
                 </h2>
                 <p className="mt-0.5 text-xs font-semibold text-island-bark-muted">
                   {locale === "en"
-                    ? "Revisit the 4-step tour of Capa Island Ledger anytime."
-                    : "Xem lại 4 bước hướng dẫn dùng Sổ Đảo Capa bất cứ lúc nào."}
+                    ? "Revisit the 6-step Capa Island tour anytime."
+                    : "Xem lại 6 bước hướng dẫn dùng Sổ Đảo Capa bất cứ lúc nào."}
                 </p>
               </div>
             </div>

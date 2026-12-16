@@ -315,3 +315,33 @@ h3,
     cursor: not-allowed;
   }
 }
+
+@keyframes capaWelcomeFloat {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes capaWelcomeBlink {
+  0%, 92%, 97%, 100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes capaCloudDrift {
+  to {
+    transform: translateX(6vw);
+  }
+}
+
+@keyframes capaModalIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

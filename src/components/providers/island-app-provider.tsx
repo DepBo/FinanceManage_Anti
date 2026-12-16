@@ -39,15 +39,14 @@ import {
 import type { WeekSummary } from "@/lib/weeks";
 import type { CategoryOption } from "@/components/ledger/transaction-composer-modal";
 import type { LedgerCreatedPayload } from "@/components/onboarding/welcome-screen";
-import { LedgerOnboardingScreen } from "@/components/onboarding/ledger-onboarding-screen";
+import { WelcomeModal } from "@/components/onboarding/welcome-modal";
+import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
+import { buildOnboardingSlides } from "@/components/onboarding/onboarding-steps";
+import { useOnboarding } from "@/components/onboarding/use-onboarding";
 import {
   EditProfileModal,
   type ProfileModalTab,
 } from "@/components/profile/edit-profile-modal";
-import {
-  getWelcomeGuideStorageKey,
-  WelcomeGuideModal,
-} from "@/components/onboarding/welcome-guide-modal";
 
 const CapaCompanion = dynamic(
   () => import("@/components/capa/capa-companion").then((m) => m.CapaCompanion),
@@ -64,6 +63,7 @@ export interface SessionInfo {
     hasEmailAuth?: boolean;
     canChangePassword?: boolean;
     needsOnboarding?: boolean;
+    guideCompletedVersion?: number;
   };
   device: { id: string; deviceName: string; expiresAt: string };
 }
@@ -193,7 +193,6 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   const [openModalCount, setOpenModalCount] = useState(0);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalTab, setProfileModalTab] = useState<ProfileModalTab>("profile");
-  const [guideModalOpen, setGuideModalOpen] = useState(false);
   const [today, setToday] = useState<string>(() => getTodayDate());
   const weekStartDay: WeekStartDay = me?.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY;
   const currentWeekStart = useMemo(
@@ -676,22 +675,41 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     ? getAppMessages(locale).common.sessionRevokedDefault
     : customRevokedNotice;
 
-  const activeLedgerId = me?.ledger.id ?? null;
+  const onboardingSlides = useMemo(
+    () =>
+      buildOnboardingSlides({
+        displayName: me?.ledger.displayName ?? "",
+        weekStartDay,
+        locale,
+        platform: "web",
+      }),
+    [me?.ledger.displayName, weekStartDay, locale]
+  );
 
-  const openGuideModal = useCallback(() => {
-    setGuideModalOpen(true);
+  const handleGuideCompletedLocally = useCallback((version: number) => {
+    setMe((prev) =>
+      prev
+        ? {
+            ...prev,
+            ledger: {
+              ...prev.ledger,
+              guideCompletedVersion: Math.max(prev.ledger.guideCompletedVersion ?? 0, version),
+            },
+          }
+        : prev
+    );
   }, []);
 
-  const closeGuideModal = useCallback(() => {
-    setGuideModalOpen(false);
-    if (activeLedgerId) {
-      try {
-        window.localStorage.setItem(getWelcomeGuideStorageKey(activeLedgerId), "1");
-      } catch {
-        // ignore storage errors
-      }
-    }
-  }, [activeLedgerId]);
+  const onboarding = useOnboarding({
+    verified,
+    loadingMe,
+    authPage,
+    ledger: me?.ledger ?? null,
+    totalPages: onboardingSlides.length,
+    onGuideCompletedLocally: handleGuideCompletedLocally,
+  });
+
+  const openGuideModal = onboarding.openReplayGuide;
 
   const contextValue = useMemo<IslandAppContextValue>(
     () => ({
@@ -786,26 +804,16 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     subscribe, getEntry,
   }), [today, weekStartDay, railWeekSummary, capaSpentPercent, subscribe, getEntry]);
 
-  const showOnboardingGate =
-    verified && !loadingMe &&
-    Boolean(me?.ledger.needsOnboarding) &&
-    !pathname?.startsWith("/auth/");
-
-  useEffect(() => {
-    if (!verified || !activeLedgerId || showOnboardingGate || authPage) return;
-    try {
-      const seen = window.localStorage.getItem(getWelcomeGuideStorageKey(activeLedgerId));
-      if (seen !== "1") {
-        setGuideModalOpen(true);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, [verified, activeLedgerId, showOnboardingGate, authPage]);
+  const showOnboardingGate = onboarding.needsWelcome;
 
   return (
     <IslandAppContext.Provider value={contextValue}>
-      {showOnboardingGate ? <LedgerOnboardingScreen /> : (
+      {showOnboardingGate ? (
+        <WelcomeModal
+          isEditingFromGuide={onboarding.editingWelcomeFromGuide}
+          onCompleted={onboarding.finishWelcomeStep}
+        />
+      ) : (
         <div className="contents" inert={!!me && !verified}>{children}</div>
       )}
       {verified && me && !showOnboardingGate ? (
@@ -815,9 +823,17 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
             initialTab={profileModalTab}
             onClose={closeProfileModal}
           />
-          <WelcomeGuideModal
-            open={guideModalOpen}
-            onClose={closeGuideModal}
+          <OnboardingModal
+            open={onboarding.guideOpen}
+            isReplay={onboarding.isReplay}
+            slides={onboardingSlides}
+            page={onboarding.page}
+            direction={onboarding.direction}
+            onSelectPage={onboarding.goToPage}
+            onNext={onboarding.goNext}
+            onBack={onboarding.goBack}
+            onEditWelcome={onboarding.reopenWelcomeFromGuide}
+            onFinish={onboarding.completeOrSkipGuide}
           />
         </>
       ) : null}

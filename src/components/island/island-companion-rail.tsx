@@ -1,17 +1,7 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Check,
-  CloudRain,
-  CloudSun,
-  Flower2,
-  Moon,
-  Sparkles,
-  Sprout,
-  Star,
-  Sunset,
-} from "lucide-react";
+import { Check, Sprout, Star } from "lucide-react";
 import { getAppMessages, type Locale } from "@/lib/i18n";
 import {
   ISLAND_ASSET_HEIGHT,
@@ -21,7 +11,6 @@ import {
   computeIslandCompanion,
   computeWeeklyStreak,
   type IslandAllowanceInfo,
-  type IslandPillIcon,
 } from "@/lib/island-companion";
 import type { WeekSummary } from "@/lib/weeks";
 import "./island-companion.css";
@@ -63,30 +52,6 @@ const FIREFLIES = [
   { left: "54%", top: "68%", delay: "2.1s" },
   { left: "84%", top: "42%", delay: "1.2s" },
 ] as const;
-
-function renderPillIcon(icon: IslandPillIcon, dark: boolean) {
-  const cls = "h-3.5 w-3.5 shrink-0";
-  switch (icon) {
-    case "flower":
-      return <Flower2 aria-hidden="true" className={`${cls} text-[#E26584]`} strokeWidth={2.4} />;
-    case "cloud-sun":
-      return <CloudSun aria-hidden="true" className={`${cls} text-[#D98B1C]`} strokeWidth={2.3} />;
-    case "sunset":
-      return <Sunset aria-hidden="true" className={`${cls} text-[#D96B27]`} strokeWidth={2.3} />;
-    case "cloud-rain":
-      return (
-        <CloudRain
-          aria-hidden="true"
-          className={`${cls} ${dark ? "text-[#8EC5EC]" : "text-[#4A86B5]"}`}
-          strokeWidth={2.3}
-        />
-      );
-    case "moon":
-      return <Moon aria-hidden="true" className={`${cls} text-[#FFD54F]`} strokeWidth={2.3} />;
-    case "sparkles":
-      return <Sparkles aria-hidden="true" className={`${cls} text-[#FFD54F]`} strokeWidth={2.3} />;
-  }
-}
 
 function getAllowanceBadgeClasses(
   tone: IslandAllowanceInfo["badgeTone"],
@@ -331,19 +296,6 @@ export const IslandCompanionRail = memo(function IslandCompanionRail({
             </div>
           ) : null}
 
-          {/* Mood Pill */}
-          <div className="absolute left-3 top-3">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[11px] font-extrabold shadow-xs ${
-                dark
-                  ? "border-[#9E8239] bg-[#2A221B]/90 text-[#FFD54F]"
-                  : "border-[#D9C8A9] bg-[#FFFDF5]/92 text-island-bark"
-              }`}
-            >
-              {renderPillIcon(companion.pillIcon, dark)}
-              <span>{companion.pillText}</span>
-            </span>
-          </div>
         </div>
 
         {/* Quote Bubble & Daily Allowance */}

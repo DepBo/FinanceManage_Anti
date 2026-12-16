@@ -1,35 +1,34 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { WeekStartDay } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n";
 import { OnboardingIllustration } from "@/components/onboarding/onboarding-illustration";
 import type { OnboardingSlideConfig } from "@/components/onboarding/onboarding-steps";
 
 export function OnboardingSlide({
-  slide,
+  slides,
+  page,
   direction,
   weekStartDay,
   locale,
   dark,
 }: {
-  slide: OnboardingSlideConfig;
+  slides: OnboardingSlideConfig[];
+  page: number;
   direction: 1 | -1;
   weekStartDay: WeekStartDay;
   locale: Locale;
   dark: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const headingRef = useRef<HTMLHeadingElement | null>(null);
-  const mountedRef = useRef(false);
+  const previousPage = useRef(page);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
+    if (previousPage.current === page) return;
+    previousPage.current = page;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced || typeof el.animate !== "function") return;
 
@@ -43,32 +42,42 @@ export function OnboardingSlide({
     return () => {
       anim.cancel();
     };
-  }, [slide.id, direction]);
+  }, [page, direction]);
 
   return (
-    <div ref={containerRef} className="select-none touch-pan-y">
-      <OnboardingIllustration
-        slide={slide}
-        weekStartDay={weekStartDay}
-        locale={locale}
-        dark={dark}
-      />
-      <div
-        aria-live="polite"
-        className="min-h-[146px] px-6 pb-2 pt-5 text-center sm:min-h-[140px] sm:px-8"
-      >
-        <h2
-          ref={headingRef}
-          id="capa-guide-heading"
-          tabIndex={-1}
-          className="font-display text-[23px] font-black leading-tight tracking-tight text-island-bark outline-none sm:text-[25px]"
+    <div
+      ref={containerRef}
+      aria-live="polite"
+      aria-atomic="true"
+      className="grid touch-pan-y select-none motion-safe:will-change-[transform,opacity]"
+    >
+      {/* Sharing one grid cell reserves the tallest slide at any width or locale. */}
+      {slides.map((slide, index) => (
+        <div
+          key={slide.id}
+          aria-hidden={index !== page}
+          className={index === page ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1"}
         >
-          {slide.title}
-        </h2>
-        <p className="mt-2 text-[14.5px] font-bold leading-relaxed text-island-bark-muted sm:text-[15px]">
-          {slide.description}
-        </p>
-      </div>
+          <OnboardingIllustration
+            slide={slide}
+            weekStartDay={weekStartDay}
+            locale={locale}
+            dark={dark}
+          />
+          <div className="min-h-[146px] px-6 pb-2 pt-5 text-center sm:min-h-[140px] sm:px-8">
+            <h2
+              id={index === page ? "capa-guide-heading" : undefined}
+              tabIndex={-1}
+              className="font-display text-[23px] font-black leading-tight tracking-tight text-island-bark outline-none sm:text-[25px]"
+            >
+              {slide.title}
+            </h2>
+            <p className="mt-2 text-[14.5px] font-bold leading-relaxed text-island-bark-muted sm:text-[15px]">
+              {slide.description}
+            </p>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

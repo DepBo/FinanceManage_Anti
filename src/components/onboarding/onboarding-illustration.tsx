@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import {
   CheckCircle2,
   Coins,
@@ -19,7 +20,7 @@ import {
   type OnboardingSlideConfig,
 } from "@/components/onboarding/onboarding-steps";
 
-function MiniCapaBadge({ mood }: { mood: OnboardingSlideConfig["id"] }) {
+const MiniCapaBadge = memo(function MiniCapaBadge({ mood }: { mood: OnboardingSlideConfig["id"] }) {
   const wink = mood === "record" || mood === "ready";
   const happy = mood === "piggy" || mood === "ready";
 
@@ -86,9 +87,9 @@ function MiniCapaBadge({ mood }: { mood: OnboardingSlideConfig["id"] }) {
       </svg>
     </span>
   );
-}
+});
 
-export function OnboardingIllustration({
+export const OnboardingIllustration = memo(function OnboardingIllustration({
   slide,
   weekStartDay,
   locale,
@@ -300,4 +301,4 @@ export function OnboardingIllustration({
       </div>
     </div>
   );
-}
+});

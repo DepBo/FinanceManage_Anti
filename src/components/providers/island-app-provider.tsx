@@ -705,7 +705,6 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     loadingMe,
     authPage,
     ledger: me?.ledger ?? null,
-    totalPages: onboardingSlides.length,
     onGuideCompletedLocally: handleGuideCompletedLocally,
   });
 
@@ -823,18 +822,16 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
             initialTab={profileModalTab}
             onClose={closeProfileModal}
           />
-          <OnboardingModal
-            open={onboarding.guideOpen}
-            isReplay={onboarding.isReplay}
-            slides={onboardingSlides}
-            page={onboarding.page}
-            direction={onboarding.direction}
-            onSelectPage={onboarding.goToPage}
-            onNext={onboarding.goNext}
-            onBack={onboarding.goBack}
-            onEditWelcome={onboarding.reopenWelcomeFromGuide}
-            onFinish={onboarding.completeOrSkipGuide}
-          />
+          {onboarding.guideOpen && (
+            <OnboardingModal
+              key={me.ledger.id}
+              ledgerId={me.ledger.id}
+              isReplay={onboarding.isReplay}
+              slides={onboardingSlides}
+              onEditWelcome={onboarding.reopenWelcomeFromGuide}
+              onFinish={onboarding.completeOrSkipGuide}
+            />
+          )}
         </>
       ) : null}
       {verified && me && !authPage && !showOnboardingGate && capaVisible ? (

@@ -44,9 +44,11 @@ export function OnboardingProgressDots({
   onSelect: (index: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-center gap-0.5 py-1">
+    <div className="flex items-center justify-center gap-0.5 py-1 pr-4">
       {Array.from({ length: total }, (_, idx) => {
         const active = idx === current;
+        // Reserve the pill?s extra 16px once and move the fixed-size slots around it.
+        const offset = active ? 8 : idx > current ? 16 : 0;
         return (
           <button
             key={idx}
@@ -54,14 +56,13 @@ export function OnboardingProgressDots({
             onClick={() => onSelect(idx)}
             aria-label={`${locale === "en" ? "Page" : "Trang"} ${idx + 1}`}
             aria-current={active ? "step" : undefined}
-            className="cursor-pointer rounded-full px-1.5 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
+            style={{ transform: `translateX(${offset}px)` }}
+            className="relative aria-[current=step]:after:absolute aria-[current=step]:after:inset-y-0 aria-[current=step]:after:-inset-x-2 cursor-pointer rounded-full px-1.5 py-2.5 motion-safe:transition-transform motion-safe:duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-island-leaf"
           >
+            <span className="block size-[9px] rounded-full bg-island-border hover:bg-island-bark-muted" />
             <span
-              className={`block h-[9px] rounded-full transition-all duration-200 ${
-                active
-                  ? "w-[25px] bg-island-leaf"
-                  : "w-[9px] bg-island-border hover:bg-island-bark-muted"
-              }`}
+              className="pointer-events-none absolute -left-0.5 top-2.5 h-[9px] w-[25px] rounded-full bg-island-leaf motion-safe:transition-[transform,opacity] motion-safe:duration-200"
+              style={{ opacity: active ? 1 : 0, transform: active ? "scaleX(1)" : "scaleX(0.36)" }}
             />
           </button>
         );

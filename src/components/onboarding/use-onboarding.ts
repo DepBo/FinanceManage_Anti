@@ -52,16 +52,13 @@ export function useOnboarding(params: {
   loadingMe: boolean;
   authPage: boolean;
   ledger: OnboardingLedgerState | null;
-  totalPages: number;
   onGuideCompletedLocally: (version: number) => void;
 }) {
-  const { verified, loadingMe, authPage, ledger, totalPages, onGuideCompletedLocally } = params;
+  const { verified, loadingMe, authPage, ledger, onGuideCompletedLocally } = params;
   const ledgerId = ledger?.id ?? null;
 
   const [editingWelcomeFromGuide, setEditingWelcomeFromGuide] = useState(false);
   const [replayOpen, setReplayOpen] = useState(false);
-  const [page, setPage] = useState(0);
-  const [direction, setDirection] = useState<1 | -1>(1);
   const [dismissedLedgerId, setDismissedLedgerId] = useState<string | null>(null);
 
   const needsWelcome =
@@ -86,42 +83,7 @@ export function useOnboarding(params: {
     setEditingWelcomeFromGuide(false);
     setReplayOpen(false);
     setDismissedLedgerId(null);
-    if (ledgerId && shouldAutoShowGuide(ledger)) {
-      setPage(readSavedGuidePage(ledgerId, totalPages));
-    } else {
-      setPage(0);
-    }
-    setDirection(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ledgerId]);
-
-  // Persist current page while auto-tour is open so closing mid-tour resumes cleanly
-  useEffect(() => {
-    if (autoGuideActive && ledgerId) {
-      writeSavedGuidePage(ledgerId, page);
-    }
-  }, [autoGuideActive, ledgerId, page]);
-
-  const goToPage = useCallback(
-    (nextIndex: number) => {
-      const clamped = Math.max(0, Math.min(totalPages - 1, nextIndex));
-      setPage((prev) => {
-        if (clamped !== prev) {
-          setDirection(clamped < prev ? -1 : 1);
-        }
-        return clamped;
-      });
-    },
-    [totalPages]
-  );
-
-  const goNext = useCallback(() => {
-    goToPage(page + 1);
-  }, [goToPage, page]);
-
-  const goBack = useCallback(() => {
-    goToPage(page - 1);
-  }, [goToPage, page]);
 
   const completeOrSkipGuide = useCallback(() => {
     setReplayOpen(false);
@@ -138,8 +100,6 @@ export function useOnboarding(params: {
   }, [autoGuideActive, ledgerId, onGuideCompletedLocally]);
 
   const openReplayGuide = useCallback(() => {
-    setDirection(1);
-    setPage(0);
     setReplayOpen(true);
   }, []);
 
@@ -149,8 +109,6 @@ export function useOnboarding(params: {
 
   const finishWelcomeStep = useCallback(() => {
     setEditingWelcomeFromGuide(false);
-    setDirection(1);
-    setPage(0);
   }, []);
 
   return {
@@ -158,11 +116,6 @@ export function useOnboarding(params: {
     editingWelcomeFromGuide,
     guideOpen,
     isReplay,
-    page,
-    direction,
-    goToPage,
-    goNext,
-    goBack,
     completeOrSkipGuide,
     openReplayGuide,
     reopenWelcomeFromGuide,

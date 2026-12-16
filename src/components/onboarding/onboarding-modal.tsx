@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { readSavedGuidePage, writeSavedGuidePage } from "./use-onboarding";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import {
@@ -11,25 +12,15 @@ import { OnboardingSlide } from "@/components/onboarding/onboarding-slide";
 import type { OnboardingSlideConfig } from "@/components/onboarding/onboarding-steps";
 
 export function OnboardingModal({
-  open,
+  ledgerId,
   isReplay,
   slides,
-  page,
-  direction,
-  onSelectPage,
-  onNext,
-  onBack,
   onEditWelcome,
   onFinish,
 }: {
-  open: boolean;
+  ledgerId: string;
   isReplay: boolean;
   slides: OnboardingSlideConfig[];
-  page: number;
-  direction: 1 | -1;
-  onSelectPage: (index: number) => void;
-  onNext: () => void;
-  onBack: () => void;
   onEditWelcome: () => void;
   onFinish: () => void;
 }) {
@@ -38,13 +29,53 @@ export function OnboardingModal({
   const nextBtnRef = useRef<HTMLButtonElement | null>(null);
   const swipeOriginRef = useRef<{ x: number; y: number } | null>(null);
 
-  const currentSlide = slides[page] ?? slides[0];
+  const [{ page, direction }, setPosition] = useState(() => ({
+    page: isReplay ? 0 : readSavedGuidePage(ledgerId, slides.length),
+    direction: 1 as 1 | -1,
+  }));
+
+  const onSelectPage = useCallback((index: number) => {
+    setPosition((prev) => {
+      const page = Math.max(0, Math.min(slides.length - 1, index));
+      return page === prev.page ? prev : { page, direction: page < prev.page ? -1 : 1 };
+    });
+  }, [slides.length]);
+  const onNext = useCallback(() => onSelectPage(page + 1), [onSelectPage, page]);
+  const onBack = useCallback(() => onSelectPage(page - 1), [onSelectPage, page]);
+
+  // Coalesce rapid navigation and flush before leaving, even during a transition.
+  const pendingPage = useRef<number | null>(null);
+  const flush = useCallback(() => {
+    if (pendingPage.current === null) return;
+    writeSavedGuidePage(ledgerId, pendingPage.current);
+    pendingPage.current = null;
+  }, [ledgerId]);
+
+  useEffect(() => {
+    if (isReplay) return;
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [flush, isReplay]);
+
+  useEffect(() => {
+    if (isReplay) return;
+    pendingPage.current = page;
+    const timer = window.setTimeout(flush, 320);
+    return () => window.clearTimeout(timer);
+  }, [flush, isReplay, page]);
+
+  const finish = useCallback(() => {
+    pendingPage.current = null;
+    onFinish();
+  }, [onFinish]);
   const isFirst = page === 0;
   const isLast = page === slides.length - 1;
 
   // Pause Capa mascot & lock background scroll while open
   useEffect(() => {
-    if (!open) return;
     const unregister = registerOpenModal();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -56,15 +87,14 @@ export function OnboardingModal({
       document.body.style.overflow = prevOverflow;
       unregister();
     };
-  }, [open, registerOpenModal]);
+  }, [registerOpenModal]);
 
   // Keyboard navigation (ArrowLeft / ArrowRight / Escape)
   useEffect(() => {
-    if (!open) return;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.preventDefault();
-        onFinish();
+        finish();
       } else if (e.key === "ArrowRight") {
         if (!isLast) onNext();
       } else if (e.key === "ArrowLeft") {
@@ -73,7 +103,7 @@ export function OnboardingModal({
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, isFirst, isLast, onBack, onFinish, onNext]);
+  }, [isFirst, isLast, onBack, finish, onNext]);
 
   function handlePointerDown(e: PointerEvent<HTMLDivElement>) {
     swipeOriginRef.current = { x: e.clientX, y: e.clientY };
@@ -91,30 +121,32 @@ export function OnboardingModal({
     }
   }
 
-  if (!open || !currentSlide) return null;
+  if (!slides.length) return null;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="capa-guide-heading"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#183E3B]/40 p-3.5 backdrop-blur-[5px] motion-safe:animate-[capaModalIn_220ms_ease-out]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3.5"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onFinish();
+        if (e.target === e.currentTarget) finish();
       }}
     >
-      <div className="max-h-[94dvh] w-full max-w-[462px] overflow-y-auto overscroll-contain rounded-[32px] border-2 border-[#503828] bg-island-card text-island-bark shadow-[0_6px_0_#503828,0_22px_65px_rgba(16,63,66,0.24)] dark:border-island-border dark:shadow-[0_6px_0_var(--island-border),0_22px_65px_rgba(0,0,0,0.5)]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 transform-gpu bg-[#183E3B]/40 backdrop-blur-[5px] motion-safe:animate-[capaModalIn_220ms_ease-out]" />
+      <div className="relative [contain:layout_paint] motion-safe:animate-[capaModalIn_220ms_ease-out] max-h-[94dvh] w-full max-w-[462px] overflow-y-auto overscroll-contain rounded-[32px] border-2 border-[#503828] bg-island-card text-island-bark shadow-[0_6px_0_#503828,0_22px_65px_rgba(16,63,66,0.24)] dark:border-island-border dark:shadow-[0_6px_0_var(--island-border),0_22px_65px_rgba(0,0,0,0.5)]">
         <OnboardingProgressHeader
           current={page}
           total={slides.length}
           hideSkip={isLast}
           locale={locale}
-          onSkip={onFinish}
+          onSkip={finish}
         />
 
-        <div onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
+        <div className="overflow-x-clip" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
           <OnboardingSlide
-            slide={currentSlide}
+            slides={slides}
+            page={page}
             direction={direction}
             weekStartDay={weekStartDay}
             locale={locale}
@@ -134,7 +166,7 @@ export function OnboardingModal({
             type="button"
             onClick={() => {
               if (!isFirst) onBack();
-              else if (isReplay) onFinish();
+              else if (isReplay) finish();
               else onEditWelcome();
             }}
             className="flex h-[48px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[15px] border-2 border-island-border bg-island-card px-3 text-sm font-black text-island-bark transition-colors hover:bg-island-sand active:scale-[0.98]"
@@ -158,8 +190,8 @@ export function OnboardingModal({
           <button
             ref={nextBtnRef}
             type="button"
-            onClick={isLast ? onFinish : onNext}
-            className="flex h-[48px] flex-[1.45] cursor-pointer items-center justify-center gap-1.5 rounded-[15px] border-2 border-island-leaf-deep bg-island-leaf px-4 text-sm font-black text-white shadow-[0_3px_0_var(--island-leaf-deep)] transition-all hover:brightness-105 active:translate-y-[1px]"
+            onClick={isLast ? finish : onNext}
+            className="flex h-[48px] flex-[1.45] cursor-pointer items-center justify-center gap-1.5 rounded-[15px] border-2 border-island-leaf-deep bg-island-leaf px-4 text-sm font-black text-white shadow-[0_3px_0_var(--island-leaf-deep)] transition-[translate,filter] hover:brightness-105 active:translate-y-[1px]"
           >
             <span>
               {isLast

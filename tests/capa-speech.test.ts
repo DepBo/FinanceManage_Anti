@@ -108,6 +108,31 @@ describe("pixel Capa", () => {
     });
   });
 
+  it("throttles drag quotes with cooldown and probability so dragging never spams", () => {
+    const { speech, show } = setup();
+    // setup() mocks Math.random() => 0 (< 0.28), so first drag_start fires once
+    speech.drag("drag_start");
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show).toHaveBeenLastCalledWith("Ê ê thả mình xuống, chóng mặt quá!");
+
+    // Immediate drag_drop in the same gesture is suppressed by 60s cooldown
+    speech.drag("drag_drop");
+    expect(show).toHaveBeenCalledTimes(1);
+
+    // After 60s cooldown, high random roll still stays quiet most of the time
+    vi.advanceTimersByTime(60_000);
+    show.mockClear();
+    vi.spyOn(Math, "random").mockReturnValue(0.8);
+    speech.drag("drag_drop");
+    expect(show).not.toHaveBeenCalled();
+
+    // Low random roll after cooldown lets drag_drop speak once
+    vi.spyOn(Math, "random").mockReturnValue(0.1);
+    speech.drag("drag_drop");
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(show).toHaveBeenLastCalledWith("Góc mới này thoáng mát phết!");
+  });
+
   it("distinguishes missing cache, an empty default piggy and a targeted goal", () => {
     const base = { isDefault: true, status: "active" } as SavingsGoalItem;
     const goal = { ...base, isDefault: false, title: "Biển", targetAmount: 1000, savedAmount: 820 };

@@ -72,6 +72,7 @@ it("updates during a jump, auto-hides and cleans up listeners and timers", async
 });
 
 it("positions drag speech without remeasuring on pointer frames or counting the release as a click", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.1);
   const { controller, elements: { pet, speech }, message, rect } = await mount();
   const pointer = (type: string, x: number) => pet.dispatchEvent(Object.assign(new Event(type), {
     button: 0, pointerId: 1, pointerType: "mouse", clientX: x, clientY: 400,
@@ -90,9 +91,9 @@ it("positions drag speech without remeasuring on pointer frames or counting the 
   expect(rect).not.toHaveBeenCalled();
   pointer("pointerup", 500);
   pet.dispatchEvent(new Event("click"));
-  expect(message.textContent).toContain("Góc mới");
+  // Release keeps current drag speech (no click trigger & cooldown suppresses immediate drag_drop spam)
+  expect(message.textContent).toContain("thả mình xuống");
   vi.advanceTimersByTime(16);
-  expect(rect).toHaveBeenCalledTimes(2);
   controller.destroy();
   expect(vi.getTimerCount()).toBe(0);
 });

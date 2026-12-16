@@ -3,6 +3,8 @@ import { CapaQuoteEngine, type CapaQuoteContext, type CapaQuoteTrigger } from "@
 import type { Locale } from "@/lib/i18n";
 
 const AFK_MS = 120_000;
+const DRAG_COOLDOWN_MS = 60_000;
+const DRAG_CHANCE = 0.28;
 const ENGLISH: Partial<Record<CapaQuoteTrigger, string>> = {
   click_1: "You called?",
   click_2: "Tell me all about it!",
@@ -44,6 +46,7 @@ export class CapaSpeech {
   private context: CapaQuoteContext = {};
   private timer: number | null = null;
   private lastActivity = performance.now();
+  private lastDragSpeech = -DRAG_COOLDOWN_MS;
   private away = false;
   private muted = false;
   private active = false;
@@ -163,7 +166,12 @@ export class CapaSpeech {
   }
 
   drag(trigger: "drag_start" | "drag_drop") {
-    if (!this.muted && !this.pending) this.say(trigger);
+    if (this.muted || this.pending) return;
+    const now = performance.now();
+    if (now - this.lastDragSpeech < DRAG_COOLDOWN_MS) return;
+    if (Math.random() >= DRAG_CHANCE) return;
+    this.lastDragSpeech = now;
+    this.say(trigger);
   }
 
   dismiss() {

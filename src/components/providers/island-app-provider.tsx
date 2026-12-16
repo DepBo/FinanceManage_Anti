@@ -44,6 +44,10 @@ import {
   EditProfileModal,
   type ProfileModalTab,
 } from "@/components/profile/edit-profile-modal";
+import {
+  getWelcomeGuideStorageKey,
+  WelcomeGuideModal,
+} from "@/components/onboarding/welcome-guide-modal";
 
 const CapaCompanion = dynamic(
   () => import("@/components/capa/capa-companion").then((m) => m.CapaCompanion),
@@ -87,6 +91,7 @@ interface IslandAppContextValue {
   applyProfileUpdate: (next: SessionInfo, weekStartChanged?: boolean, broadcast?: boolean) => void;
   setCanChangePasswordCache: (canChange: boolean) => void;
   openProfileModal: (initialTab?: ProfileModalTab) => void;
+  openGuideModal: () => void;
   clearSession: (notice?: string | null) => void;
   getCached: <T>(key: string) => T | undefined;
   setCached: <T>(key: string, value: T) => void;
@@ -188,6 +193,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   const [openModalCount, setOpenModalCount] = useState(0);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalTab, setProfileModalTab] = useState<ProfileModalTab>("profile");
+  const [guideModalOpen, setGuideModalOpen] = useState(false);
   const [today, setToday] = useState<string>(() => getTodayDate());
   const weekStartDay: WeekStartDay = me?.ledger.weekStartDay ?? DEFAULT_WEEK_START_DAY;
   const currentWeekStart = useMemo(
@@ -670,6 +676,23 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     ? getAppMessages(locale).common.sessionRevokedDefault
     : customRevokedNotice;
 
+  const activeLedgerId = me?.ledger.id ?? null;
+
+  const openGuideModal = useCallback(() => {
+    setGuideModalOpen(true);
+  }, []);
+
+  const closeGuideModal = useCallback(() => {
+    setGuideModalOpen(false);
+    if (activeLedgerId) {
+      try {
+        window.localStorage.setItem(getWelcomeGuideStorageKey(activeLedgerId), "1");
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [activeLedgerId]);
+
   const contextValue = useMemo<IslandAppContextValue>(
     () => ({
       me,
@@ -690,6 +713,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       applyProfileUpdate,
       setCanChangePasswordCache,
       openProfileModal,
+      openGuideModal,
       clearSession,
       getCached,
       setCached,
@@ -731,6 +755,7 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
       applyProfileUpdate,
       setCanChangePasswordCache,
       openProfileModal,
+      openGuideModal,
       clearSession,
       getCached,
       setCached,
@@ -766,17 +791,35 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     Boolean(me?.ledger.needsOnboarding) &&
     !pathname?.startsWith("/auth/");
 
+  useEffect(() => {
+    if (!verified || !activeLedgerId || showOnboardingGate || authPage) return;
+    try {
+      const seen = window.localStorage.getItem(getWelcomeGuideStorageKey(activeLedgerId));
+      if (seen !== "1") {
+        setGuideModalOpen(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [verified, activeLedgerId, showOnboardingGate, authPage]);
+
   return (
     <IslandAppContext.Provider value={contextValue}>
       {showOnboardingGate ? <LedgerOnboardingScreen /> : (
         <div className="contents" inert={!!me && !verified}>{children}</div>
       )}
       {verified && me && !showOnboardingGate ? (
-        <EditProfileModal
-          open={profileModalOpen}
-          initialTab={profileModalTab}
-          onClose={closeProfileModal}
-        />
+        <>
+          <EditProfileModal
+            open={profileModalOpen}
+            initialTab={profileModalTab}
+            onClose={closeProfileModal}
+          />
+          <WelcomeGuideModal
+            open={guideModalOpen}
+            onClose={closeGuideModal}
+          />
+        </>
       ) : null}
       {verified && me && !authPage && !showOnboardingGate && capaVisible ? (
         <CapaCompanion

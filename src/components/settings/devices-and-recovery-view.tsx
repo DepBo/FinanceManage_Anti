@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
+  BookOpen,
   CalendarDays,
   Eye,
   EyeOff,
@@ -150,6 +151,7 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
     setLocale,
     weekStartDay,
     openProfileModal,
+    openGuideModal,
   } = useIslandApp();
 
   const t = getAppMessages(locale).settings;
@@ -624,6 +626,30 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
         </div>
 
         <ExportBackupCard />
+
+        <IslandCard variant="paper" padding="md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-island-border bg-island-sand/70 text-island-leaf">
+                <BookOpen className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-display text-base font-extrabold leading-tight text-island-bark">
+                  {locale === "en" ? "Quick Start Guide" : "Hướng dẫn sử dụng"}
+                </h2>
+                <p className="mt-0.5 text-xs font-semibold text-island-bark-muted">
+                  {locale === "en"
+                    ? "Revisit the 4-step tour of Capa Island Ledger anytime."
+                    : "Xem lại 4 bước hướng dẫn dùng Sổ Đảo Capa bất cứ lúc nào."}
+                </p>
+              </div>
+            </div>
+            <IslandButton variant="sand" size="sm" onClick={openGuideModal}>
+              <BookOpen className="h-4 w-4 shrink-0" />
+              <span>{locale === "en" ? "Open guide" : "Xem lại hướng dẫn"}</span>
+            </IslandButton>
+          </div>
+        </IslandCard>
 
         <p className="pt-1 text-center text-xs font-bold text-island-bark-muted/80">
           {locale === "en" ? `Capa Island Ledger • v${APP_VERSION}` : `Sổ Đảo Capa • Phiên bản ${APP_VERSION}`}

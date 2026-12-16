@@ -46,7 +46,7 @@ function detectLowEndDevice(): boolean {
   if (typeof navigator === "undefined") return false;
   const cores = navigator.hardwareConcurrency;
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-  return (typeof cores === "number" && cores <= 4) || (typeof mem === "number" && mem <= 4);
+  return (typeof cores === "number" && cores <= 8) || (typeof mem === "number" && mem <= 8);
 }
 
 const CapaIslandBackdrop = memo(function CapaIslandBackdrop({
@@ -443,6 +443,7 @@ const CapaIslandSceneSvg = memo(function CapaIslandSceneSvg({
                       >
                         <circle r="44" fill="transparent" stroke="none" />
                         <g className={styles.coinGroup}>
+                          <circle className={styles.coinGlow} r="41" fill="#fffaba" stroke="none" pointerEvents="none" />
                           <use href={goldRef} />
                         </g>
                       </g>
@@ -482,7 +483,7 @@ const CapaIslandSceneSvg = memo(function CapaIslandSceneSvg({
                             transform="rotate(10 727 530)"
                           />
                         </g>
-                        <g ref={refs.blushRef} fill="#ff5261" opacity="0">
+                        <g ref={refs.blushRef} className={styles.blush} fill="#ff5261" opacity="0">
                           <ellipse cx="273" cy="531" rx="59" ry="33" />
                           <ellipse cx="727" cy="531" rx="59" ry="33" />
                         </g>
@@ -684,7 +685,7 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
     const idPrefix = `${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}_`;
 
     const [soundOn, setSoundOn] = useState(false);
-    const [stride, setStride] = useState(2);
+    const [stride, setStride] = useState(24);
 
     const rootRef = useRef<HTMLElement | null>(null);
     const speechSpanRef = useRef<HTMLSpanElement | null>(null);
@@ -818,7 +819,7 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
       }
 
       const light = detectLowEndDevice();
-      setStride(light ? 4 : 2);
+      setStride(light ? 24 : 16);
 
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
       const faces = buildCapaFaces(idPrefix);
@@ -912,14 +913,30 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
         });
       };
 
+      // Cache detached SVG children per slot so identical eyes never share a node.
+      const slots = [...parts, haloEl].map((el) => {
+        const cache = new Map<string, ChildNode[]>();
+        let previous: string | undefined;
+        return (markup: string) => {
+          if (previous === markup) return;
+          previous = markup;
+          const nodes = cache.get(markup);
+          if (nodes) el.replaceChildren(...nodes);
+          else if (!markup) el.replaceChildren();
+          else {
+            el.innerHTML = markup;
+            cache.set(markup, Array.from(el.childNodes));
+          }
+        };
+      });
       const applyPose = (n: CapaPoseIndex) => {
         const anim = reduce.matches ? "" : n === 3 ? CAPA_PULSE_SMIL : n === 8 ? CAPA_SPIN_SMIL : "";
-        parts.forEach((el, i) => {
-          const path = faces[n]?.[i] ?? "";
-          el.innerHTML = i < 2 && anim ? `<g>${path}${anim}</g>` : path;
+        parts.forEach((_, i) => {
+          const path = faces[n][i] ?? "";
+          slots[i](i < 2 && anim ? `<g>${path}${anim}</g>` : path);
         });
         browsEl.setAttribute("transform", n === 4 ? "translate(0 -18)" : "translate(0 0)");
-        haloEl.innerHTML = n === 8 ? buildDizzyHaloMarkup(idPrefix, reduce.matches) : "";
+        slots[parts.length](n === 8 ? buildDizzyHaloMarkup(idPrefix, reduce.matches) : "");
         faceEl.dataset.pose = String(n);
       };
 
@@ -957,24 +974,21 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
       const express = (n: CapaPoseIndex) => {
         current = n;
         const seq = ++transition;
-        const starts = parts.map(snapshot);
-        const startOpacity = getComputedStyle(blushEl).opacity;
+        // Capture interrupted motion before settle() or any DOM writes.
+        const animatedParts = bridgeEl.hasChildNodes() || faces[n][3] ? parts : parts.slice(0, 3);
+        const starts = reduce.matches ? [] : animatedParts.map(snapshot);
+        settle();
         blushEl.style.opacity = String(CAPA_BLUSH_OPACITY[n]);
         if (reduce.matches) {
-          parts.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+          parts.forEach((el) => effects.get(el)?.cancel());
           applyPose(n);
           return;
         }
-        playEffect(
-          blushEl,
-          [{ opacity: startOpacity }, { opacity: CAPA_BLUSH_OPACITY[n] }],
-          { duration: 460, easing: "ease-out" }
-        );
-        const closing = parts.map((el, i) => squash(el, i, true, starts[i]));
+        const closing = animatedParts.map((el, i) => squash(el, i, true, starts[i]));
         closing[0].onfinish = () => {
           if (disposed || seq !== transition) return;
           applyPose(n);
-          parts.forEach((el, i) => squash(el, i, false));
+          animatedParts.forEach((el, i) => squash(el, i, false));
         };
       };
 
@@ -1052,8 +1066,12 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
 
       const settle = () => {
         if (!rocking) return;
-        const m = new DOMMatrixReadOnly(getComputedStyle(tiltEl).transform);
-        motors[2].x = clamp((Math.atan2(m.b, m.a) * 180) / Math.PI, 2.2);
+        if (rocking.playState === "finished") {
+          motors[2].x = 0;
+        } else {
+          const m = new DOMMatrixReadOnly(getComputedStyle(tiltEl).transform);
+          motors[2].x = clamp((Math.atan2(m.b, m.a) * 180) / Math.PI, 2.2);
+        }
         motors[2].v = 0;
         tiltEl.style.transform = `rotate(${motors[2].x}deg)`;
         rocking.cancel();
@@ -1096,22 +1114,38 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
         }
       };
 
+      // Invisible between bursts. Only the active animations override opacity.
+      const makeParticle = (tag: "ellipse" | "use") => {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        el.setAttribute("opacity", "0");
+        sprayEl.append(el);
+        return el;
+      };
+      const sides = [-1, 1].map((s) => ({
+        s,
+        drops: Array.from({ length: light ? 3 : 4 }, (_, j) => {
+          const drop = makeParticle("ellipse");
+          drop.setAttribute("rx", String(5 + rand() * 6));
+          drop.setAttribute("ry", String(9 + rand() * 9));
+          drop.setAttribute("fill", j % 2 ? "#a8faff" : "#fffdf1");
+          return drop;
+        }),
+        symbols: Array.from({ length: light ? 1 : 2 }, () => makeParticle("use")),
+      }));
+
       const clearSpray = () => {
         for (const a of activeDrops) a.cancel();
         activeDrops.clear();
-        sprayEl.replaceChildren();
       };
 
+      type ParticlePath = (t: number) => [number, number, number, number];
       const spawnParticle = (
-        shape: string,
+        el: SVGElement,
         duration: number,
         delay: number,
-        pathFn: (t: number) => [number, number, number, number]
+        pathFn: ParticlePath
       ) => {
-        const el = document.createElementNS(sceneEl.namespaceURI, "g");
-        el.innerHTML = shape;
-        sprayEl.append(el);
-        const steps = light ? 10 : 16;
+        const steps = 4;
         const keys: Keyframe[] = Array.from({ length: steps + 1 }, (_, i) => {
           const t = i / steps;
           const [x, y, r, s] = pathFn(t);
@@ -1120,33 +1154,41 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
             opacity: Math.min(1, 7 * t, 5 * (1 - t)),
           };
         });
-        const anim = el.animate(keys, { duration, delay, fill: "both" });
+        const anim = el.animate(keys, { duration, delay });
         activeDrops.add(anim);
-        anim.onfinish = () => {
-          activeDrops.delete(anim);
-          el.remove();
-        };
+        anim.onfinish = () => activeDrops.delete(anim);
+      };
+
+      const launchSymbol = (
+        el: SVGElement,
+        symbol: string,
+        duration: number,
+        delay: number,
+        path: ParticlePath
+      ) => {
+        const href = "#" + idPrefix + symbol;
+        if (el.getAttribute("href") !== href) el.setAttribute("href", href);
+        spawnParticle(el, duration, delay, path);
       };
 
       const splash = (n: CapaPoseIndex) => {
         clearSpray();
         chime(n);
         if (reduce.matches) return;
-        wiggle(trunkEl, ["rotate(-4deg)", "rotate(4deg)", "rotate(-2deg)", "rotate(1deg)"], 880);
-        for (const s of [-1, 1]) {
+        wiggle(trunkEl, ["rotate(-4deg)", "rotate(3deg)"], 740);
+        for (const { s, drops, symbols } of sides) {
           wiggle(
             s < 0 ? earLEl : earREl,
             [`rotate(${s * 10}deg)`, `rotate(${-s * 5}deg)`],
             540
           );
-          const count = n === 4 ? (light ? 6 : 9) : light ? 3 : 5;
+          const count = n === 4 ? drops.length : drops.length - 1;
           for (let j = 0; j < count; j++) {
             const x = 500 + s * (320 + rand() * 74);
             const dx = s * (29 + rand() * 80);
             const h = (55 + rand() * 100) * (n === 4 ? 1.55 : n === 6 ? 0.48 : 1);
-            const drop = `<ellipse rx="${5 + rand() * 6}" ry="${9 + rand() * 9}" fill="${j % 2 ? "#a8faff" : "#fffdf1"}"/>`;
             spawnParticle(
-              drop,
+              drops[j],
               500 + rand() * 380,
               70 + rand() * 100,
               (t) => [
@@ -1158,10 +1200,9 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
             );
           }
           if (n === 2 || n === 3 || n === 5) {
-            for (let j = 0; j < 3; j++) {
-              const symbol =
-                n === 3 ? `${idPrefix}heart` : n === 5 && j === 1 ? `${idPrefix}gold` : `${idPrefix}star`;
-              spawnParticle(`<use href="#${symbol}"/>`, 1150, j * 130, (t) => [
+            for (let j = 0; j < symbols.length; j++) {
+              const symbol = n === 3 ? "heart" : n === 5 && j === symbols.length - 1 ? "gold" : "star";
+              launchSymbol(symbols[j], symbol, 1150, j * 130, (t) => [
                 500 + s * (320 + j * 48 + 34 * Math.sin(5 * t)),
                 470 - j * 46 - 220 * t,
                 s * (t - 0.5) * 50,
@@ -1171,7 +1212,7 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
           }
         }
         if (n === 7) {
-          spawnParticle(`<use href="#${idPrefix}gold"/>`, 990, 110, (t) => [
+          launchSymbol(sides[0].symbols[0], "gold", 990, 110, (t) => [
             674 - 236 * t,
             232 - 676 * t * (1 - t) + 17 * t,
             340 * t,
@@ -1195,7 +1236,6 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
       const rest = () => {
         if (disposed) return;
         scheduleReset(0);
-        settle();
         express(0);
         speak(getLines().defaultGreeting);
       };
@@ -1212,7 +1252,6 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
             motionStarts.set(el, snapshot(el).transform);
           }
         }
-        settle();
         express(n);
         speak(text ?? getLines().poseLines[n]);
         scheduleReset(duration);
@@ -1460,6 +1499,7 @@ export const CapaIslandStage = forwardRef<CapaIslandHandle, CapaIslandStageProps
         document.removeEventListener("visibilitychange", syncVisibility);
         reduce.removeEventListener("change", handleReduceChange);
         clearSpray();
+        sprayEl.replaceChildren();
         rocking?.cancel();
         rootEl.getAnimations({ subtree: true }).forEach((a) => a.cancel());
         voices.forEach((osc) => {

@@ -223,12 +223,12 @@
   pointer-events: none;
   background: #ffdf75;
   border-radius: 100%;
-  box-shadow: 0 0 0 13px #fff4bb66, 0 0 0 31px #fffbdb44, 0 0 80px #fff3bb;
+  box-shadow: 0 0 0 13px #fff4bb66, 0 0 0 31px #fffbdb44, 0 0 36px #fff3bb;
 }
 
 .night .orb {
   background: #fff4c3;
-  box-shadow: 0 0 0 12px #fff4be21, 0 0 55px #fff4be80;
+  box-shadow: 0 0 0 12px #fff4be21, 0 0 28px #fff4be80;
 }
 
 .sea {
@@ -334,9 +334,16 @@
   pointer-events: visiblePainted;
 }
 
-.houseGroup:is(:hover, :focus-visible) .houseWindow,
-.treasureGroup:is(:hover, :focus-visible) .coinGroup {
-  filter: drop-shadow(0 0 8px #fffaba);
+.coinGlow {
+  opacity: 0;
+}
+
+.treasureGroup:is(:hover, :focus-visible) .coinGlow {
+  opacity: 0.65;
+}
+
+.blush {
+  transition: opacity 460ms ease-out;
 }
 
 .scene [role="button"]:focus:not(:focus-visible) {
@@ -381,7 +388,12 @@
 
 .night .houseWindow {
   fill: #fff8ad;
-  filter: drop-shadow(0 0 8px #ffcb4e);
+  stroke: #ffcb4e;
+}
+
+.houseGroup:is(:hover, :focus-visible) .houseWindow {
+  stroke: #fffaba;
+  stroke-width: 6;
 }
 
 .waterlineLayer {

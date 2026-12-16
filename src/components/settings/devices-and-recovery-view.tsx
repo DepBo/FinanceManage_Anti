@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   BookOpen,
   CalendarDays,
+  Download,
   Eye,
   EyeOff,
   Globe,
@@ -23,7 +24,12 @@ import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
-import { APP_VERSION } from "@/lib/app-version";
+import {
+  ANDROID_APK_FILENAME,
+  ANDROID_APK_PATH,
+  ANDROID_APK_VERSION,
+  APP_VERSION,
+} from "@/lib/app-version";
 import { apiFetch } from "@/lib/client-api";
 import {
   CAPA_CURSOR_PREVIEW_URL,
@@ -626,6 +632,38 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
         </div>
 
         <ExportBackupCard />
+
+        <IslandCard variant="paper" padding="md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-island-border bg-island-leaf-soft text-island-leaf">
+                <Download className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-display text-base font-extrabold leading-tight text-island-bark">
+                  {locale === "en" ? "Android App (APK)" : "Tải app Android (APK)"}
+                </h2>
+                <p className="mt-0.5 text-xs font-semibold text-island-bark-muted">
+                  {locale === "en"
+                    ? `Install Sổ Đảo Capa v${ANDROID_APK_VERSION} directly on your Android phone.`
+                    : `Cài đặt trực tiếp Sổ Đảo Capa v${ANDROID_APK_VERSION} trên điện thoại Android.`}
+                </p>
+              </div>
+            </div>
+            <a
+              href={ANDROID_APK_PATH}
+              download={ANDROID_APK_FILENAME}
+              className="inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-island-leaf-deep bg-island-leaf px-4 py-1.5 text-xs font-extrabold text-white shadow-[0_3px_0_var(--island-leaf-deep)] transition-all hover:brightness-105 active:translate-y-[1px]"
+            >
+              <Download className="h-4 w-4 shrink-0" />
+              <span>
+                {locale === "en"
+                  ? `Download APK (v${ANDROID_APK_VERSION})`
+                  : `Tải APK (v${ANDROID_APK_VERSION})`}
+              </span>
+            </a>
+          </div>
+        </IslandCard>
 
         <IslandCard variant="paper" padding="md">
           <div className="flex flex-wrap items-center justify-between gap-3">

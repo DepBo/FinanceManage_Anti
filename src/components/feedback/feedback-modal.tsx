@@ -540,7 +540,7 @@ export function FeedbackModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) requestClose();
       }}
-      className={`fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4 ${
+      className={`fixed inset-0 z-[55] flex items-center justify-center p-0 sm:p-4 ${
         exiting
           ? "motion-safe:animate-[capaFbFadeOut_190ms_ease-in_forwards]"
           : "motion-safe:animate-[capaFbFadeIn_220ms_ease-out]"

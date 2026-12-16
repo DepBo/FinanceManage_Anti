@@ -22,6 +22,7 @@ import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
+import { APP_VERSION } from "@/lib/app-version";
 import { apiFetch } from "@/lib/client-api";
 import {
   CAPA_CURSOR_PREVIEW_URL,
@@ -623,6 +624,10 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
         </div>
 
         <ExportBackupCard />
+
+        <p className="pt-1 text-center text-xs font-bold text-island-bark-muted/80">
+          {locale === "en" ? `Capa Island Ledger • v${APP_VERSION}` : `Sổ Đảo Capa • Phiên bản ${APP_VERSION}`}
+        </p>
       </div>
     </>
   );

@@ -20,6 +20,7 @@ import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { BillFormModal } from "@/components/bills/bill-form-modal";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
+import { emitCapaEvent } from "@/lib/capa-events";
 import { getCurrentMonth, shiftMonth } from "@/lib/dates";
 import {
   formatApiErrorMessage,
@@ -122,6 +123,9 @@ export function FixedBillsView({ embedded = false, active = true }: { embedded?:
       });
       if (action !== "skip") invalidatePrefix("savingsGoals");
       billsChanged();
+      if (action === "pay") {
+        emitCapaEvent({ trigger: "expense_added", amount: original.amount, categoryName: original.category.name });
+      }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
       const current = getCached<BillsResponseWithCategories>(cacheKey);

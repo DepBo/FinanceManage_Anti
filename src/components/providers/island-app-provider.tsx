@@ -21,6 +21,7 @@ import {
   getClientSessionGeneration,
 } from "@/lib/client-api";
 import { CAPA_VISIBLE_STORAGE_KEY } from "@/lib/capa-state";
+import { emitCapaEvent } from "@/lib/capa-events";
 import type { QuickPresetItem } from "@/lib/quick-presets";
 import type { SavingsGoalsSummary } from "@/lib/savings-goals";
 import {
@@ -298,16 +299,15 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    setTheme(next);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch {
+      // Theme still applies when storage is disabled.
+    }
+    if (verifiedRef.current) emitCapaEvent({ trigger: next === "dark" ? "theme_dark" : "theme_light" });
   }, []);
 
   const listeners = useRef(new Set<() => void>());
@@ -756,6 +756,11 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
     ]
   );
 
+  const capaQuoteContext = useMemo(() => ({
+    today, weekStartDay, week: railWeekSummary, spentPercent: capaSpentPercent,
+    subscribe, getEntry,
+  }), [today, weekStartDay, railWeekSummary, capaSpentPercent, subscribe, getEntry]);
+
   const showOnboardingGate =
     verified && !loadingMe &&
     Boolean(me?.ledger.needsOnboarding) &&
@@ -773,8 +778,10 @@ export function IslandAppProvider({ children }: { children: ReactNode }) {
           onClose={closeProfileModal}
         />
       ) : null}
-      {verified && me && !showOnboardingGate && capaVisible ? (
+      {verified && me && !authPage && !showOnboardingGate && capaVisible ? (
         <CapaCompanion
+          key={me.ledger.id}
+          quoteContext={capaQuoteContext}
           spentPercent={capaSpentPercent}
           paused={openModalCount > 0}
           locale={locale}

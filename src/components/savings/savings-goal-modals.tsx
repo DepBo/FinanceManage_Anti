@@ -8,6 +8,7 @@ import { QuickAmountChips } from "@/components/ui/quick-amount-chips";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { useIslandApp } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
+import { emitCapaEvent } from "@/lib/capa-events";
 import { formatApiErrorMessage, getAppMessages } from "@/lib/i18n";
 import { formatVnd, MAX_AMOUNT_VND } from "@/lib/money";
 import { formatInputDigits } from "@/lib/quick-amounts";
@@ -109,6 +110,7 @@ export function SavingsGoalFormModal({
             }
           );
       onSaved(res.summary);
+      if (!editingGoal) emitCapaEvent({ trigger: "piggy_created" });
       onClose();
     } catch (err) {
       setError(formatApiErrorMessage(err, locale, s.saveFailed));
@@ -275,6 +277,10 @@ export function SavingsTransferModal({
         }),
       });
       onCompleted(res.transaction, res.summary);
+      emitCapaEvent({
+        trigger: mode === "deposit" ? "piggy_deposit" : "piggy_withdraw",
+        amount: res.transaction.amount,
+      });
       onClose();
     } catch (err) {
       setError(formatApiErrorMessage(err, locale, s.transferFailed));

@@ -1,4 +1,7 @@
 import { getAppMessages, type Locale } from "@/lib/i18n";
+import { CAPA_QUOTE_EVENT, type CapaEvent } from "@/lib/capa-events";
+import { CapaSpeech } from "@/lib/capa-speech";
+import type { CapaQuoteContext } from "@/lib/capa-quotes";
 import {
   CAPA_WRITING_DELAYS,
   CAPA_WRITING_IDLE_DEBOUNCE_MS,
@@ -62,6 +65,7 @@ interface DragGesture {
   startY: number;
   lastX: number;
   startOffset: { x: number; y: number };
+  viewport: { width: number; height: number };
   baseRect: { left: number; top: number; width: number; height: number };
   moved: boolean;
 }
@@ -97,8 +101,12 @@ export class CapaController {
   private posRaf = 0;
 
   private heartAnim: Animation | null = null;
-  private speechEntranceAnim: Animation | null = null;
-  private speechDismissed = true; // No automatic quote schedule yet; ready for future trigger
+  private readonly speech: CapaSpeech;
+  private readonly message: HTMLElement;
+  private speechAnim: Animation | null = null;
+  private speechTimer: number | null = null;
+  private speechRaf = 0;
+  private bubbleSize: { width: number; height: number } | null = null;
 
   private gesture: DragGesture | null = null;
   private offset = { x: 0, y: 0 };
@@ -117,6 +125,8 @@ export class CapaController {
     this.baseState = getCapaStateForPercent(options.initialPercent);
     this.paused = options.initialPaused;
     this.locale = options.initialLocale ?? "vi";
+    this.message = this.el.speech.querySelector<HTMLElement>(".capa-speech-message")!;
+    this.speech = new CapaSpeech(this.locale, text => this.showSpeechMessage(text), () => this.hideSpeechVisual());
     this.motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     this.loadStoredSize();
@@ -286,8 +296,8 @@ export class CapaController {
 
     this.cancelJump();
     this.stopIdle();
-    this.hideSpeechVisual();
     this.writing = true;
+    this.syncSpeechForIdle();
     this.writingStepIndex = 0;
     this.el.pet.dataset.mode = "writing";
     this.setFacing("front");
@@ -355,69 +365,88 @@ export class CapaController {
     }, ms);
   }
 
-  private canShowSpeech(): boolean {
-    return (
-      this.ready &&
-      !this.speechDismissed &&
-      !this.paused &&
-      !this.busy &&
-      !this.dragging &&
-      !this.contextMenuOpen &&
-      !this.sizeDialogOpen &&
-      !document.hidden
+  private syncSpeechForIdle() {
+    this.speech.setActive(
+      this.ready && !this.destroyed && !this.paused && !this.writing &&
+      !this.dragging && !this.contextMenuOpen && !this.sizeDialogOpen && !document.hidden
     );
   }
 
   private hideSpeechVisual() {
-    if (this.speechEntranceAnim) {
-      this.speechEntranceAnim.cancel();
-      this.speechEntranceAnim = null;
-    }
+    if (this.speechRaf) window.cancelAnimationFrame(this.speechRaf);
+    if (this.speechTimer !== null) window.clearTimeout(this.speechTimer);
+    this.speechRaf = 0;
+    this.speechTimer = null;
+    this.speechAnim?.cancel();
+    this.speechAnim = null;
+    this.bubbleSize = null;
     this.el.speech.hidden = true;
+    this.message.textContent = "";
   }
 
-  private syncSpeechForIdle() {
-    if (!this.canShowSpeech()) {
-      this.hideSpeechVisual();
-      return;
-    }
-    this.el.speech.hidden = false;
-    const charRect = this.el.sprite.getBoundingClientRect();
-    const boxRect = this.el.speech.getBoundingClientRect();
-    const vw = Math.min(
-      window.innerWidth,
-      document.documentElement.clientWidth || window.innerWidth
-    );
-    const pos = computeBubblePosition(charRect, boxRect, {
-      width: vw,
-      height: window.innerHeight,
+  private placeBubble(
+    pet: { left: number; top: number; width: number; height: number },
+    viewport: { width: number; height: number },
+    dx = 0, dy = 0,
+  ) {
+    if (!this.bubbleSize) return;
+    // Anchor to the stable button, independent of the sprite's WAAPI jump.
+    const pos = computeBubblePosition({
+      left: pet.left + dx,
+      top: pet.top + dy + pet.height * 0.10,
+      width: pet.width,
+      height: pet.height * 0.85,
+    }, this.bubbleSize, viewport);
+    const bubble = this.el.speech;
+    bubble.style.transform = `translate3d(${pos.left}px, ${pos.top}px, 0)`;
+    bubble.style.setProperty("--tail-x", `${pos.tailX}px`);
+    bubble.dataset.side = pos.side;
+  }
+
+  private measureSpeech() {
+    if (this.speechRaf || this.el.speech.hidden) return;
+    this.speechRaf = window.requestAnimationFrame(() => {
+      this.speechRaf = 0;
+      const bubble = this.el.speech;
+      this.bubbleSize = bubble.getBoundingClientRect();
+      const g = this.gesture;
+      if (g?.moved) {
+        this.placeBubble(g.baseRect, g.viewport, this.offset.x, this.offset.y);
+      } else {
+        this.placeBubble(this.el.pet.getBoundingClientRect(), this.viewport());
+      }
+      bubble.style.visibility = "visible";
     });
-    this.el.speech.style.transform = `translate3d(${pos.left}px, ${pos.top}px, 0)`;
-    this.el.speech.style.setProperty("--tail-x", `${pos.tailX}px`);
-    this.el.speech.dataset.side = pos.side;
   }
 
   public showSpeechMessage(text: string) {
-    if (!this.ready || this.destroyed) return;
-    const msgEl = this.el.speech.querySelector(".capa-speech-message");
-    if (msgEl) msgEl.textContent = text;
-    this.speechDismissed = false;
-    this.syncSpeechForIdle();
-    if (!this.reduced() && !this.el.speech.hidden) {
-      if (this.speechEntranceAnim) this.speechEntranceAnim.cancel();
-      this.speechEntranceAnim = this.el.speech.animate(
-        [
-          { opacity: 0 },
-          { opacity: 1 },
-        ],
-        { duration: 180, easing: "ease-out" }
-      );
+    if (!this.ready || this.destroyed || this.paused || this.writing || document.hidden ||
+        this.contextMenuOpen || this.sizeDialogOpen) return;
+    const bubble = this.el.speech;
+    if (!bubble.hidden && this.message.textContent === text) return;
+    const entering = bubble.hidden;
+    if (entering) bubble.style.visibility = "hidden";
+    this.message.textContent = text;
+    bubble.hidden = false;
+    this.measureSpeech();
+    this.speechAnim?.cancel();
+    if (!this.reduced()) {
+      this.speechAnim = bubble.animate([
+        { opacity: entering ? 0 : 1 },
+        { opacity: 1, offset: 0.03 },
+        { opacity: 1, offset: 0.96 },
+        { opacity: 0 },
+      ], { duration: 6500 });
     }
+    if (this.speechTimer !== null) window.clearTimeout(this.speechTimer);
+    this.speechTimer = window.setTimeout(() => this.hideSpeechVisual(), 6500);
   }
 
-  private dismissSpeech() {
-    this.speechDismissed = true;
-    this.hideSpeechVisual();
+  private viewport() {
+    return {
+      width: Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth),
+      height: window.innerHeight,
+    };
   }
 
   private restoreIdle() {
@@ -469,7 +498,6 @@ export class CapaController {
 
     this.cancelJump();
     this.stopIdle();
-    this.hideSpeechVisual();
     this.busy = true;
     const version = this.actionVersion;
     this.el.pet.dataset.mode = "jumping";
@@ -593,6 +621,10 @@ export class CapaController {
     this.posRaf = 0;
     this.el.anchor.style.setProperty("--drag-x", `${Math.round(this.offset.x)}px`);
     this.el.anchor.style.setProperty("--drag-y", `${Math.round(this.offset.y)}px`);
+    const g = this.gesture;
+    if (g?.moved && this.bubbleSize && !this.speechRaf) {
+      this.placeBubble(g.baseRect, g.viewport, this.offset.x, this.offset.y);
+    }
   };
 
   private schedulePosition() {
@@ -609,7 +641,8 @@ export class CapaController {
     this.stopWriting(false);
     this.stopIdle();
     this.clearHearts();
-    this.hideSpeechVisual();
+    this.syncSpeechForIdle();
+    this.speech.drag("drag_start");
     this.el.pet.dataset.mode = "dragging";
     this.el.pet.dataset.dragDir = this.facing === "left" ? "left" : "right";
     this.setFacing(this.facing === "left" ? "left" : "right");
@@ -617,12 +650,14 @@ export class CapaController {
     this.setFrame("walk_a", "happy");
   }
 
-  private endDrag() {
+  private endDrag(dropped = false) {
     if (this.walkStopTimer !== null) {
       window.clearTimeout(this.walkStopTimer);
       this.walkStopTimer = null;
     }
     this.dragging = false;
+    if (dropped) this.speech.drag("drag_drop");
+    else this.hideSpeechVisual();
     delete this.el.pet.dataset.dragDir;
     if (this.posRaf) {
       window.cancelAnimationFrame(this.posRaf);
@@ -717,6 +752,7 @@ export class CapaController {
   }
 
   private stopAll() {
+    this.syncSpeechForIdle();
     const g = this.gesture;
     this.gesture = null;
     if (g && this.el.pet.hasPointerCapture(g.id)) {
@@ -736,9 +772,14 @@ export class CapaController {
     }
   }
 
+  public setQuoteContext(context: CapaQuoteContext) {
+    this.speech.setContext(context);
+  }
+
   public setLocale(locale: Locale) {
     if (this.locale === locale) return;
     this.locale = locale;
+    this.speech.setLocale(locale);
     const stateLabel =
       getAppMessages(this.locale).capa.stateLabels[this.baseState] ??
       CAPA_STATE_LABELS[this.baseState];
@@ -760,10 +801,9 @@ export class CapaController {
     this.paused = paused;
     if (paused) {
       this.closeContextMenu();
-      this.hideSpeechVisual();
-    } else if (this.ready && !this.sizeDialogOpen) {
-      this.syncSpeechForIdle();
+      if (this.gesture) this.stopAll();
     }
+    this.syncSpeechForIdle();
   }
 
   private bindEvents() {
@@ -779,6 +819,13 @@ export class CapaController {
       sizeClose,
     } = this.el;
 
+    this.on(window, CAPA_QUOTE_EVENT, (ev) => {
+      this.speech.onEvent((ev as CustomEvent<CapaEvent>).detail);
+    });
+    for (const event of ["pointerdown", "pointermove", "keydown", "wheel", "scroll"]) {
+      this.on(document, event, this.speech.activity, { capture: true, passive: true });
+    }
+
     this.on(pet, "pointerdown", (ev) => {
       const e = ev as PointerEvent;
       if (e.button === 0) {
@@ -787,6 +834,7 @@ export class CapaController {
       }
       if (
         !this.ready ||
+        this.paused ||
         this.sizeDialogOpen ||
         e.button !== 0 ||
         this.gesture
@@ -801,6 +849,7 @@ export class CapaController {
         startY: e.clientY,
         lastX: e.clientX,
         startOffset: { ...this.offset },
+        viewport: this.viewport(),
         baseRect: {
           left: r.left - this.offset.x,
           top: r.top - this.offset.y,
@@ -835,14 +884,10 @@ export class CapaController {
       }
       g.lastX = e.clientX;
 
-      const vw = Math.min(
-        window.innerWidth,
-        document.documentElement.clientWidth || window.innerWidth
-      );
       const next = clampDragOffset(
         { x: g.startOffset.x + dx, y: g.startOffset.y + dy },
         g.baseRect,
-        { width: vw, height: window.innerHeight }
+        g.viewport
       );
       if (next.x !== this.offset.x || next.y !== this.offset.y) {
         this.offset = next;
@@ -873,7 +918,7 @@ export class CapaController {
         pet.releasePointerCapture(e.pointerId);
       }
       if (g.moved) {
-        this.endDrag();
+        this.endDrag(e.type === "pointerup");
         return;
       }
       if (
@@ -922,7 +967,18 @@ export class CapaController {
       if (e.pointerType === "mouse") this.hoverInside = false;
     });
 
-    this.on(pet, "click", (e) => e.preventDefault());
+    const click = () => {
+      const now = performance.now();
+      if (this.paused || this.dragging || now < this.suppressClickUntil ||
+          now < this.sizeCloseSuppressionUntil) return;
+      if (this.writing) this.stopWriting();
+      this.speech.click();
+      this.jump();
+    };
+    this.on(pet, "click", (e) => {
+      e.preventDefault();
+      click();
+    });
     this.on(pet, "dblclick", (e) => {
       e.preventDefault();
       if (performance.now() - this.lastTouchLove >= 500) this.love();
@@ -938,6 +994,7 @@ export class CapaController {
       const e = ev as KeyboardEvent;
       if (e.key === "Enter" && !e.repeat) {
         e.preventDefault();
+        click();
         this.love();
       } else if (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
         e.preventDefault();
@@ -973,11 +1030,11 @@ export class CapaController {
         this.closeContextMenu();
         pet.focus({ preventScroll: true });
       } else if (!this.sizeDialogOpen && !this.el.speech.hidden) {
-        this.dismissSpeech();
+        this.speech.dismiss();
       }
     });
 
-    this.on(speechClose, "click", () => this.dismissSpeech());
+    this.on(speechClose, "click", () => this.speech.dismiss());
 
     this.on(window, "capa:pet-size", (ev) => {
       const next = clampPetSize((ev as CustomEvent<number>).detail);
@@ -1025,9 +1082,10 @@ export class CapaController {
     });
     this.on(window, "resize", () => {
       if (!this.ready) return;
+      if (this.gesture) this.stopAll();
       this.closeContextMenu();
       this.clampOffsetToViewport();
-      this.syncSpeechForIdle();
+      this.measureSpeech();
     });
     this.on(this.motionQuery, "change", () => {
       if (this.ready) this.stopAll();
@@ -1036,12 +1094,12 @@ export class CapaController {
 
   public destroy() {
     this.destroyed = true;
+    this.speech.dismiss();
     this.stopIdle();
     this.clearWritingTimers();
     this.writing = false;
     this.cancelJump();
     this.clearHearts();
-    this.hideSpeechVisual();
     if (this.walkStopTimer !== null) {
       window.clearTimeout(this.walkStopTimer);
       this.walkStopTimer = null;

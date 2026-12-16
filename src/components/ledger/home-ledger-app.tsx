@@ -19,6 +19,7 @@ import { QuickPresetsBar } from "@/components/ledger/quick-presets-bar";
 import { CategoryManagerModal } from "@/components/categories/category-manager-modal";
 import { useIslandApp, useResource, type WeekDashboardData } from "@/components/providers/island-app-provider";
 import { apiFetch } from "@/lib/client-api";
+import { emitCapaEvent } from "@/lib/capa-events";
 import { getWeekStartForDate, isWeekStartDay, shiftWeek } from "@/lib/dates";
 import {
   formatApiErrorMessage,
@@ -226,6 +227,19 @@ export function HomeLedgerApp({
       savedTx, ...items.filter((item) => item.id !== savedTx.id),
     ]);
     weekChanged(targetWeek);
+    // Both the composer and quick presets report confirmed writes here.
+    if (!isEdit) {
+      const { type, category, amount, savingsGoalId } = savedTx;
+      if (savingsGoalId || category.systemKey === "piggy_bank") {
+        emitCapaEvent({ trigger: type === "expense" ? "piggy_deposit" : "piggy_withdraw", amount });
+      } else {
+        emitCapaEvent({
+          trigger: type === "expense" ? "expense_added" : "income_added",
+          amount,
+          categoryName: category.name,
+        });
+      }
+    }
   }
 
   async function handleDeleteTransaction(tx: WeekTransactionItem) {

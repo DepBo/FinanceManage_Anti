@@ -3,6 +3,8 @@
 import { memo, useEffect, useRef } from "react";
 import { EyeOff, SlidersHorizontal } from "lucide-react";
 import { CapaController } from "@/lib/capa-engine";
+import { buildSavingsContext, buildWeekContext, type CapaQuoteSource } from "@/lib/capa-context";
+import type { SavingsGoalsSummary } from "@/lib/savings-goals";
 import { CAPA_SIZE_LIMITS } from "@/lib/capa-state";
 import { CAPA_ATLAS_SOURCES } from "@/lib/capa-atlas.generated";
 import { CAPA_WRITING_SHEET_SRC } from "@/lib/capa-writing";
@@ -10,6 +12,10 @@ import { getAppMessages, type Locale } from "@/lib/i18n";
 import "./capa-companion.css";
 
 export interface CapaCompanionProps {
+  quoteContext: CapaQuoteSource & {
+    subscribe: (listener: () => void) => () => void;
+    getEntry: (key: string) => { updatedAt: number; value: unknown } | undefined;
+  };
   spentPercent: number;
   paused: boolean;
   locale: Locale;
@@ -17,6 +23,7 @@ export interface CapaCompanionProps {
 }
 
 export const CapaCompanion = memo(function CapaCompanion({
+  quoteContext,
   spentPercent,
   paused,
   locale,
@@ -115,12 +122,26 @@ export const CapaCompanion = memo(function CapaCompanion({
   }, [spentPercent]);
 
   useEffect(() => {
-    controllerRef.current?.setPaused(paused);
-  }, [paused]);
+    const week = buildWeekContext(quoteContext);
+    let last: SavingsGoalsSummary | undefined;
+    const sync = (initial = false) => {
+      const entry = quoteContext.getEntry("savingsGoals");
+      const summary = entry?.updatedAt ? entry.value as SavingsGoalsSummary : undefined;
+      if (!initial && last === summary) return;
+      last = summary;
+      controllerRef.current?.setQuoteContext({ ...week, ...buildSavingsContext(summary) });
+    };
+    sync(true);
+    return quoteContext.subscribe(sync);
+  }, [quoteContext]);
 
   useEffect(() => {
     controllerRef.current?.setLocale(locale);
   }, [locale]);
+
+  useEffect(() => {
+    controllerRef.current?.setPaused(paused);
+  }, [paused]);
 
   return (
     <div className="capa-overlay" aria-live="off">
@@ -188,7 +209,7 @@ export const CapaCompanion = memo(function CapaCompanion({
         </button>
       </div>
 
-      {/* Idle-only speech bubble (hidden when dragging, jumping, or resizing) */}
+      {/* Text and position are owned by the controller. */}
       <aside
         ref={speechRef}
         className="capa-speech"
@@ -197,9 +218,7 @@ export const CapaCompanion = memo(function CapaCompanion({
       >
         <span className="capa-speech-tail" aria-hidden="true" />
         <p className="capa-speech-name">Capa</p>
-        <p className="capa-speech-message" role="status" aria-live="polite">
-          {t.defaultGreeting}
-        </p>
+        <p className="capa-speech-message" role="status" aria-live="polite" />
         <button
           ref={speechCloseRef}
           type="button"

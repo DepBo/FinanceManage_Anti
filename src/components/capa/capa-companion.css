@@ -256,7 +256,7 @@
   background: #a84b5b;
 }
 
-/* Idle-only Speech Bubble positioned via transform (0 reflow) */
+/* The controller positions the bubble independently of the jumping sprite. */
 .capa-speech {
   position: fixed;
   left: 0;
@@ -300,6 +300,8 @@
 
 .capa-speech-message {
   margin: 0;
+  max-height: 50svh;
+  overflow-y: auto;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.45;

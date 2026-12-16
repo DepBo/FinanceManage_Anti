@@ -476,15 +476,16 @@ export function isQuoteEligible(
   vars: CapaQuoteVars,
   ctx: CapaQuoteContext
 ): boolean {
-  if (ctx.hideBalances && entry.requiresVisibleBalance) return false;
+  if (ctx.hideBalances && (entry.requiresVisibleBalance || entry.requiredVars || entry.progressRange)) return false;
   if (entry.requiredVars) {
     for (const key of entry.requiredVars) {
-      if (vars[key] === undefined || vars[key] === "") return false;
+      const value = vars[key];
+      if (typeof value === "string" ? !value.trim() : !Number.isFinite(value)) return false;
     }
   }
   if (entry.progressRange) {
     const p = ctx.activeGoal?.progressPercent;
-    if (typeof p !== "number" || p < entry.progressRange[0] || p > entry.progressRange[1]) {
+    if (typeof p !== "number" || !Number.isFinite(p) || p < entry.progressRange[0] || p > entry.progressRange[1]) {
       return false;
     }
   }
@@ -505,39 +506,102 @@ export interface SelectedCapaQuote {
   text: string;
 }
 
+type Pool = readonly CapaQuoteEntry[];
+type Bucket = (typeof SPONTANEOUS_WEIGHTS)[number]["bucket"];
+
+const byTrigger = new Map<CapaQuoteTrigger, CapaQuoteEntry[]>();
+for (const quote of CAPA_QUOTE_BANK) {
+  const pool = byTrigger.get(quote.trigger);
+  if (pool) pool.push(quote);
+  else byTrigger.set(quote.trigger, [quote]);
+}
+
+const empty: Pool = [];
+function forTrigger(trigger: CapaQuoteTrigger): Pool {
+  return byTrigger.get(trigger) ?? empty;
+}
+
+// Build the small, context-specific pools once in the companion chunk.
+const everyday = forTrigger("spontaneous").filter(q => q.category === "everyday");
+const eggs = forTrigger("spontaneous").filter(q => q.category === "easter_egg");
+const jokes = forTrigger("spontaneous").filter(q => q.category === "humor");
+const timed = new Map<CapaTimeSlot, { greeting: Pool; humor: Pool }>();
+for (const slot of ["morning", "noon", "afternoon", "evening", "late_night"] as const) {
+  const entries = forTrigger("time_greeting").filter(q => q.timeSlot === slot);
+  timed.set(slot, {
+    greeting: entries.filter(q => q.category === "greeting"),
+    humor: jokes.concat(entries.filter(q => q.category === "humor")),
+  });
+}
+const savings = forTrigger("piggy_total").concat(forTrigger("piggy_progress"));
+const inactiveSavings = savings.concat(forTrigger("piggy_inactive"));
+// Do not claim anniversaries or records without evidence in the cache.
+const achievements = forTrigger("achievement").filter(q => q.requiredVars);
+const unlogged = achievements.concat(forTrigger("achievement").filter(q => q.id === "ach_ag_today_zero"));
+const stats = forTrigger("expense_stats");
+const normal = forTrigger("balance_normal").concat(stats);
+const low = forTrigger("balance_low").concat(stats);
+const plenty = normal.concat(forTrigger("budget_plenty"));
+const steady = normal.concat(forTrigger("budget_steady"));
+const warning = low.concat(forTrigger("budget_warning"));
+const over = low.concat(forTrigger("budget_over"));
+
+function getBucket(bucket: Bucket, ctx: CapaQuoteContext, time: { greeting: Pool; humor: Pool }): Pool {
+  switch (bucket) {
+    case "everyday": return everyday;
+    case "greeting": return time.greeting;
+    case "humor": return time.humor;
+    case "easter_egg": return eggs;
+    case "achievement": return ctx.loggedToday === false ? unlogged : achievements;
+    case "piggy_bank":
+      if (ctx.hasPiggyGoals === undefined) return empty;
+      if (!ctx.hasPiggyGoals) return forTrigger("piggy_empty");
+      return (ctx.activeGoal?.inactiveDays ?? 0) >= 3 ? inactiveSavings : savings;
+    case "finance": {
+      const pct = ctx.spentPercent;
+      if (pct === undefined) return normal;
+      return pct <= 25 ? plenty : pct <= 75 ? steady : pct <= 95 ? warning : over;
+    }
+  }
+}
+
 export class CapaQuoteEngine {
   private readonly recentIds: string[] = [];
-  private readonly maxRecent: number;
+  private readonly candidates: CapaQuoteEntry[] = [];
+  private readonly available: Pool[] = [];
+  private readonly thresholds: number[] = [];
 
-  constructor(maxRecent = 15) {
-    this.maxRecent = maxRecent;
-  }
+  constructor(private readonly maxRecent = 15) {}
 
-  private remember(id: string) {
-    this.recentIds.push(id);
-    if (this.recentIds.length > this.maxRecent) {
-      this.recentIds.shift();
-    }
+  private select(q: CapaQuoteEntry, vars: CapaQuoteVars): SelectedCapaQuote {
+    this.recentIds.push(q.id);
+    if (this.recentIds.length > this.maxRecent) this.recentIds.shift();
+    return {
+      id: q.id,
+      category: q.category,
+      expression: q.expression,
+      text: q.requiredVars ? formatCapaQuote(q.text, vars) : q.text,
+    };
   }
 
   private pickFromPool(
-    pool: readonly CapaQuoteEntry[],
-    vars: CapaQuoteVars,
-    ctx: CapaQuoteContext,
-    rng: () => number
+    pool: Pool, vars: CapaQuoteVars, ctx: CapaQuoteContext, rng: () => number
   ): SelectedCapaQuote | null {
-    const eligible = pool.filter((q) => isQuoteEligible(q, vars, ctx));
-    if (eligible.length === 0) return null;
-    const fresh = eligible.filter((q) => !this.recentIds.includes(q.id));
-    const candidates = fresh.length > 0 ? fresh : eligible;
-    const chosen = candidates[Math.floor(rng() * candidates.length) % candidates.length];
-    this.remember(chosen.id);
-    return {
-      id: chosen.id,
-      category: chosen.category,
-      expression: chosen.expression,
-      text: formatCapaQuote(chosen.text, vars),
-    };
+    let count = 0;
+    let oldest = -1;
+    let fallback: CapaQuoteEntry | undefined;
+    for (const q of pool) {
+      if (!isQuoteEligible(q, vars, ctx)) continue;
+      const index = this.recentIds.lastIndexOf(q.id);
+      if (index < 0) this.candidates[count++] = q;
+      else if (oldest < 0 || index < oldest) {
+        oldest = index;
+        fallback = q;
+      }
+    }
+    // Small event pools (e.g. the single spam line) can exhaust all fresh entries.
+    const chosen = count ? this.candidates[Math.floor(rng() * count) % count] : fallback;
+    return chosen ? this.select(chosen, vars) : null;
   }
 
   pickEventQuote(
@@ -545,19 +609,16 @@ export class CapaQuoteEngine {
     ctx: CapaQuoteContext = {},
     rng: () => number = Math.random
   ): SelectedCapaQuote | null {
-    const vars = buildVarsFromContext(ctx);
-    let pool = CAPA_QUOTE_BANK.filter((q) => q.trigger === trigger);
-
-    if (trigger === "expense_added" && ctx.expenseCategoryName) {
-      const normalized = ctx.expenseCategoryName.toLowerCase();
-      const matched = pool.filter(
-        (q) => q.expenseKeyword && normalized.includes(q.expenseKeyword)
-      );
-      if (matched.length > 0) {
-        pool = matched;
+    const pool = forTrigger(trigger);
+    if (trigger === "expense_added") {
+      const name = ctx.expenseCategoryName?.toLowerCase() ?? "";
+      for (const q of pool) {
+        if (q.expenseKeyword && name.includes(q.expenseKeyword)) return this.select(q, {});
       }
+      // Every expense line names a specific category. Never guess one.
+      return null;
     }
-
+    const vars = pool.some(q => q.requiredVars) ? buildVarsFromContext(ctx) : {};
     return this.pickFromPool(pool, vars, ctx, rng);
   }
 
@@ -565,98 +626,32 @@ export class CapaQuoteEngine {
     ctx: CapaQuoteContext = {},
     rng: () => number = Math.random
   ): SelectedCapaQuote {
-    const vars = buildVarsFromContext(ctx);
-    const hour = ctx.hour ?? new Date().getHours();
-    const slot = resolveTimeSlot(hour);
-
-    // End-of-week special greeting has a prioritized chance when it's user's last day of the week
-    if (ctx.isEndOfWeek && !this.recentIds.includes("special_end_of_week_ag_01") && rng() < 0.35) {
-      const endWeek = this.pickEventQuote("end_of_week", ctx, rng);
-      if (endWeek) return endWeek;
+    if ((ctx.isEndOfWeek ?? (ctx.daysLeft !== undefined && ctx.daysLeft <= 1)) &&
+        !this.recentIds.includes("special_end_of_week_ag_01") && rng() < 0.35) {
+      return this.select(forTrigger("end_of_week")[0], {});
     }
 
-    const bucketPools: Record<
-      (typeof SPONTANEOUS_WEIGHTS)[number]["bucket"],
-      CapaQuoteEntry[]
-    > = {
-      everyday: CAPA_QUOTE_BANK.filter(
-        (q) => q.category === "everyday" && q.trigger === "spontaneous"
-      ),
-      greeting: CAPA_QUOTE_BANK.filter(
-        (q) =>
-          q.category === "greeting" &&
-          q.trigger === "time_greeting" &&
-          q.timeSlot === slot
-      ),
-      humor: CAPA_QUOTE_BANK.filter(
-        (q) =>
-          q.category === "humor" &&
-          (q.trigger === "spontaneous" || q.timeSlot === slot)
-      ),
-      piggy_bank: CAPA_QUOTE_BANK.filter((q) => {
-        if (q.category !== "piggy_bank") return false;
-        if (!ctx.hasPiggyGoals) return q.trigger === "piggy_empty";
-        return (
-          q.trigger === "piggy_total" ||
-          q.trigger === "piggy_progress" ||
-          (q.trigger === "piggy_inactive" && (ctx.activeGoal?.inactiveDays ?? 0) >= 3)
-        );
-      }),
-      finance: CAPA_QUOTE_BANK.filter((q) => {
-        const pct = ctx.spentPercent;
-        if (q.category === "balance") {
-          if (typeof pct === "number" && pct > 75) return q.trigger === "balance_low";
-          return q.trigger === "balance_normal";
+    const vars = buildVarsFromContext(ctx);
+    const time = timed.get(resolveTimeSlot(ctx.hour ?? new Date().getHours()))!;
+    let count = 0;
+    let weight = 0;
+    for (const item of SPONTANEOUS_WEIGHTS) {
+      const pool = getBucket(item.bucket, ctx, time);
+      for (const q of pool) {
+        if (isQuoteEligible(q, vars, ctx) && !this.recentIds.includes(q.id)) {
+          weight += item.weight;
+          this.available[count] = pool;
+          this.thresholds[count++] = weight;
+          break;
         }
-        if (q.category === "budget") {
-          if (typeof pct !== "number") return false;
-          if (pct <= 25) return q.trigger === "budget_plenty";
-          if (pct <= 75) return q.trigger === "budget_steady";
-          if (pct <= 95) return q.trigger === "budget_warning";
-          return q.trigger === "budget_over";
-        }
-        if (q.trigger === "expense_stats") return true;
-        return false;
-      }),
-      achievement: CAPA_QUOTE_BANK.filter((q) => {
-        if (q.category !== "achievement") return false;
-        if (q.id === "ach_ag_today_zero") return ctx.loggedToday === false;
-        return true;
-      }),
-      easter_egg: CAPA_QUOTE_BANK.filter((q) => q.category === "easter_egg"),
-    };
-
-    const freshBuckets = SPONTANEOUS_WEIGHTS.filter((item) =>
-      bucketPools[item.bucket].some(
-        (q) => isQuoteEligible(q, vars, ctx) && !this.recentIds.includes(q.id)
-      )
-    );
-    const availableBuckets =
-      freshBuckets.length > 0
-        ? freshBuckets
-        : SPONTANEOUS_WEIGHTS.filter((item) =>
-            bucketPools[item.bucket].some((q) => isQuoteEligible(q, vars, ctx))
-          );
-
-    const totalWeight = availableBuckets.reduce((sum, item) => sum + item.weight, 0);
-    let roll = rng() * totalWeight;
-    for (const item of availableBuckets) {
-      roll -= item.weight;
-      if (roll <= 0) {
-        const picked = this.pickFromPool(bucketPools[item.bucket], vars, ctx, rng);
-        if (picked) return picked;
       }
     }
-
-    const fallback = this.pickFromPool(bucketPools.everyday, vars, ctx, rng);
-    if (fallback) return fallback;
-
-    const first = CAPA_QUOTE_BANK[0];
-    return {
-      id: first.id,
-      category: first.category,
-      expression: first.expression,
-      text: first.text,
-    };
+    const roll = rng() * weight;
+    for (let i = 0; i < count; i++) {
+      if (roll <= this.thresholds[i]) {
+        return this.pickFromPool(this.available[i], vars, ctx, rng)!;
+      }
+    }
+    return this.pickFromPool(everyday, vars, ctx, rng)!;
   }
 }

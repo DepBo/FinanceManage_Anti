@@ -37,11 +37,13 @@ function SproutIcon({ flip = false }: { flip?: boolean }) {
   return (
     <svg
       viewBox="0 0 32 32"
+      width={26}
+      height={26}
       aria-hidden="true"
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={`h-6 w-6 shrink-0 ${flip ? "-scale-x-100" : ""}`}
+      className={`h-[26px] w-[26px] shrink-0 ${flip ? "-scale-x-100" : ""}`}
     >
       <path d="M16 28V17" stroke="#3c7a49" strokeWidth="2.6" />
       <path
@@ -68,7 +70,7 @@ function SproutIcon({ flip = false }: { flip?: boolean }) {
 
 function GoogleIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={20} height={20} className="h-5 w-5 shrink-0">
       <path
         fill="#4285F4"
         d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65Z"
@@ -229,10 +231,10 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
         </IslandCard>
       ) : null}
 
-      <IslandCard padding="lg" className="rounded-[32px]">
+      <div className="rounded-[32px] border-2 border-island-border bg-island-card p-[clamp(20px,2vw,28px)] shadow-[0_5px_0_var(--island-border)]">
         {mode !== "forgot" ? (
           <>
-            <h1 className="mb-4 flex items-center justify-center gap-2.5 font-display text-[clamp(22px,1.9vw,27px)] font-extrabold tracking-tight text-island-bark">
+            <h1 className="mb-4 flex items-center justify-center gap-2.5 whitespace-nowrap font-display text-[clamp(21px,1.85vw,27px)] font-extrabold tracking-tight text-island-bark">
               <SproutIcon />
               <span>{headingTitle}</span>
               <SproutIcon flip />
@@ -320,6 +322,15 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
           {mode !== "forgot" ? (
             <div>
               <div className="relative">
+                {mode === "login" ? (
+                  <button
+                    type="button"
+                    onClick={() => switchMode("forgot")}
+                    className="absolute right-1 top-0.5 z-10 cursor-pointer text-xs font-extrabold text-island-leaf hover:underline"
+                  >
+                    {t.welcome.forgotLink}
+                  </button>
+                ) : null}
                 <IslandInput
                   label={t.welcome.passwordLabel}
                   type={showPassword ? "text" : "password"}
@@ -400,18 +411,6 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
             </div>
           ) : null}
 
-          {mode === "login" ? (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => switchMode("forgot")}
-                className="cursor-pointer text-xs font-extrabold text-island-leaf hover:underline"
-              >
-                {t.welcome.forgotLink}
-              </button>
-            </div>
-          ) : null}
-
           {error ? (
             <div className="rounded-[16px] border-2 border-island-coral-soft-border bg-island-coral-soft px-3.5 py-2.5 text-sm font-bold text-island-coral">
               {error}
@@ -448,7 +447,7 @@ export function WelcomeScreen({ revokedNotice, onAuthenticated }: WelcomeScreenP
             </span>
           </IslandButton>
         </form>
-      </IslandCard>
+      </div>
     </CapaIslandStage>
   );
 }

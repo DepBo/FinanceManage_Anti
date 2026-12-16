@@ -1,6 +1,6 @@
 .root {
   --edge: clamp(28px, 5.5vw, 88px);
-  --card: min(37vw, 420px);
+  --card: min(36vw, 410px);
   --x: 69%;
   --w: min(94dvh, 65vw, calc((69vw - var(--edge) - var(--card) - 10px) / 0.414));
   --line: 79%;
@@ -27,12 +27,6 @@
   font-family: var(--font-nunito), "Nunito", "Segoe UI", system-ui, sans-serif;
   color: var(--ink);
   background: linear-gradient(var(--sky), #b6f3fc 40%, var(--mist) var(--horizon));
-}
-
-.root svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
 }
 
 .night {
@@ -74,7 +68,11 @@
 }
 
 .logo svg {
+  display: block;
   width: 1.65em;
+  height: auto;
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 .night .logo {
@@ -107,7 +105,11 @@
 }
 
 .navBtn svg {
+  display: block;
   width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 .navBtn:hover {
@@ -127,15 +129,19 @@
 /* Sky, Clouds, Distant Islands & Sea */
 .landscape {
   position: absolute;
+  display: block;
   width: 100%;
   height: var(--horizon);
   bottom: calc(100% - var(--horizon));
+  overflow: visible;
   pointer-events: none;
 }
 
 .cloud {
   position: absolute;
+  display: block;
   width: 28%;
+  overflow: visible;
   pointer-events: none;
   animation: sail 18s ease-in-out infinite alternate;
 }
@@ -254,9 +260,11 @@
 
 .boat {
   position: absolute;
+  display: block;
   bottom: calc(100% - var(--horizon) - 2%);
   right: 1%;
   width: min(6.8vw, 11dvh);
+  overflow: visible;
   pointer-events: none;
   animation: boat 4.9s ease-in-out infinite;
   transform-origin: center bottom;
@@ -267,6 +275,12 @@
   bottom: -3px;
   pointer-events: none;
   z-index: 1;
+}
+
+.foliage svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
 }
 
 .folL {
@@ -311,6 +325,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
   user-select: none;
 }
 
@@ -418,11 +433,7 @@
   left: var(--edge);
   translate: 0 -50%;
   width: var(--card);
-  max-height: calc(100dvh - 108px);
-  overflow-y: auto;
-  scrollbar-width: thin;
   z-index: 5;
-  padding: 2px 2px 6px;
 }
 
 @keyframes sail {
@@ -485,7 +496,12 @@
   }
   .authSlot {
     top: 54%;
-    max-height: calc(100dvh - 84px);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 670px) {
+  .root {
+    overflow-y: auto;
   }
 }
 
@@ -539,6 +555,7 @@
 
   .navBtn svg {
     width: 20px;
+    height: 20px;
   }
 
   .authSlot {
@@ -547,8 +564,6 @@
     left: auto;
     translate: none;
     margin: 0 auto;
-    max-height: none;
-    overflow: visible;
   }
 
   .speech {

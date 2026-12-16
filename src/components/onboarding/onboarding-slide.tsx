@@ -1,6 +1,5 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
 import type { WeekStartDay } from "@/lib/dates";
 import type { Locale } from "@/lib/i18n";
 import { OnboardingIllustration } from "@/components/onboarding/onboarding-illustration";
@@ -9,54 +8,33 @@ import type { OnboardingSlideConfig } from "@/components/onboarding/onboarding-s
 export function OnboardingSlide({
   slides,
   page,
-  direction,
+  adjacent,
   weekStartDay,
   locale,
   dark,
 }: {
   slides: OnboardingSlideConfig[];
   page: number;
-  direction: 1 | -1;
+  adjacent: boolean;
   weekStartDay: WeekStartDay;
   locale: Locale;
   dark: boolean;
 }) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const previousPage = useRef(page);
-
-  useLayoutEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    if (previousPage.current === page) return;
-    previousPage.current = page;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || typeof el.animate !== "function") return;
-
-    const anim = el.animate(
-      [
-        { opacity: 0.32, transform: `translateX(${direction * 22}px)` },
-        { opacity: 1, transform: "translateX(0px)" },
-      ],
-      { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
-    );
-    return () => {
-      anim.cancel();
-    };
-  }, [page, direction]);
-
   return (
     <div
-      ref={containerRef}
       aria-live="polite"
       aria-atomic="true"
-      className="grid touch-pan-y select-none motion-safe:will-change-[transform,opacity]"
+      style={{ transform: `translate3d(${-page * 100}%, 0, 0)` }}
+      className={`grid grid-flow-col auto-cols-[100%] touch-pan-y select-none motion-safe:will-change-transform ${
+        adjacent ? "motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out" : ""
+      }`}
     >
-      {/* Sharing one grid cell reserves the tallest slide at any width or locale. */}
+      {/* One track keeps the tallest page height. Jump directly when skipping multiple pages. */}
       {slides.map((slide, index) => (
         <div
           key={slide.id}
           aria-hidden={index !== page}
-          className={index === page ? "col-start-1 row-start-1" : "invisible col-start-1 row-start-1"}
+          className="min-w-0"
         >
           <OnboardingIllustration
             slide={slide}

@@ -29,15 +29,15 @@ export function OnboardingModal({
   const nextBtnRef = useRef<HTMLButtonElement | null>(null);
   const swipeOriginRef = useRef<{ x: number; y: number } | null>(null);
 
-  const [{ page, direction }, setPosition] = useState(() => ({
+  const [{ page, adjacent }, setPosition] = useState(() => ({
     page: isReplay ? 0 : readSavedGuidePage(ledgerId, slides.length),
-    direction: 1 as 1 | -1,
+    adjacent: false,
   }));
 
   const onSelectPage = useCallback((index: number) => {
     setPosition((prev) => {
       const page = Math.max(0, Math.min(slides.length - 1, index));
-      return page === prev.page ? prev : { page, direction: page < prev.page ? -1 : 1 };
+      return page === prev.page ? prev : { page, adjacent: Math.abs(page - prev.page) === 1 };
     });
   }, [slides.length]);
   const onNext = useCallback(() => onSelectPage(page + 1), [onSelectPage, page]);
@@ -106,10 +106,13 @@ export function OnboardingModal({
   }, [isFirst, isLast, onBack, finish, onNext]);
 
   function handlePointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     swipeOriginRef.current = { x: e.clientX, y: e.clientY };
   }
 
   function handlePointerUp(e: PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary) return;
     const start = swipeOriginRef.current;
     swipeOriginRef.current = null;
     if (!start) return;
@@ -133,7 +136,7 @@ export function OnboardingModal({
         if (e.target === e.currentTarget) finish();
       }}
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 transform-gpu bg-[#183E3B]/40 backdrop-blur-[5px] motion-safe:animate-[capaModalIn_220ms_ease-out]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#183E3B]/55 motion-safe:animate-[capaModalIn_220ms_ease-out]" />
       <div className="relative [contain:layout_paint] motion-safe:animate-[capaModalIn_220ms_ease-out] max-h-[94dvh] w-full max-w-[462px] overflow-y-auto overscroll-contain rounded-[32px] border-2 border-[#503828] bg-island-card text-island-bark shadow-[0_6px_0_#503828,0_22px_65px_rgba(16,63,66,0.24)] dark:border-island-border dark:shadow-[0_6px_0_var(--island-border),0_22px_65px_rgba(0,0,0,0.5)]">
         <OnboardingProgressHeader
           current={page}
@@ -143,11 +146,16 @@ export function OnboardingModal({
           onSkip={finish}
         />
 
-        <div className="overflow-x-clip" onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}>
+        <div
+          className="overflow-x-clip"
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => { swipeOriginRef.current = null; }}
+        >
           <OnboardingSlide
             slides={slides}
             page={page}
-            direction={direction}
+            adjacent={adjacent}
             weekStartDay={weekStartDay}
             locale={locale}
             dark={dark}
@@ -191,7 +199,7 @@ export function OnboardingModal({
             ref={nextBtnRef}
             type="button"
             onClick={isLast ? finish : onNext}
-            className="flex h-[48px] flex-[1.45] cursor-pointer items-center justify-center gap-1.5 rounded-[15px] border-2 border-island-leaf-deep bg-island-leaf px-4 text-sm font-black text-white shadow-[0_3px_0_var(--island-leaf-deep)] transition-[translate,filter] hover:brightness-105 active:translate-y-[1px]"
+            className="flex h-[48px] flex-[1.45] cursor-pointer items-center justify-center gap-1.5 rounded-[15px] border-2 border-island-leaf-deep bg-island-leaf px-4 text-sm font-black text-white shadow-[0_3px_0_var(--island-leaf-deep)] transition-colors hover:bg-island-leaf-deep active:translate-y-[1px]"
           >
             <span>
               {isLast

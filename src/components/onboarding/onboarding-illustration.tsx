@@ -122,7 +122,7 @@ export const OnboardingIllustration = memo(function OnboardingIllustration({
         backgroundSize: "18px 18px",
       }}
     >
-      <div className="relative w-full max-w-[294px] -rotate-2 rounded-[20px] border-2 border-[#593B2A] bg-island-card px-[18px] py-4 text-left shadow-[0_5px_0_#593B2A] dark:border-island-border dark:shadow-[0_5px_0_var(--island-border)]">
+      <div className="relative w-full max-w-[294px] -rotate-2 rounded-[20px] border-2 border-[#593B2A] bg-island-card px-[18px] pb-8 pt-4 text-left shadow-[0_5px_0_#593B2A] dark:border-island-border dark:shadow-[0_5px_0_var(--island-border)]">
         {slide.id === "overview" ? (
           <div>
             <div className="flex items-center justify-between text-xs font-extrabold text-island-bark-muted">

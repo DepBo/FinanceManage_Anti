@@ -82,19 +82,19 @@ export async function POST(request: Request) {
     extractSupportCodeFromContent(payload.code ?? "") ??
     extractSupportCodeFromContent(rawContent);
 
+  // Ignore transfers without a CAPA support code so unrelated SEVQR transfers never pollute the DB
+  if (!supportCode) {
+    return NextResponse.json({ success: true, ignored: true, reason: "NO_CAPA_CODE" }, { status: 200 });
+  }
+
   const supabase = getSupabaseAdmin();
 
-  let matchedLedger: { id: string; supporter_since: string | null; supporter_total_vnd: number | string | null } | null =
-    null;
-
-  if (supportCode) {
-    const { data: ledgerRow } = await supabase
-      .from("ledgers")
-      .select("id, supporter_since, supporter_total_vnd")
-      .eq("support_code", supportCode)
-      .maybeSingle();
-    matchedLedger = ledgerRow ?? null;
-  }
+  const { data: ledgerRow } = await supabase
+    .from("ledgers")
+    .select("id, supporter_since, supporter_total_vnd")
+    .eq("support_code", supportCode)
+    .maybeSingle();
+  const matchedLedger = ledgerRow ?? null;
 
   const { error: insertErr } = await supabase.from("support_donations").insert({
     ledger_id: matchedLedger?.id ?? null,

@@ -14,9 +14,9 @@ export interface SupportTier {
   popular?: boolean;
 }
 
-const DEFAULT_BANK_BIN = "971025";
-const DEFAULT_BANK_NAME = "MoMo";
-const DEFAULT_ACCOUNT_NO = "0902943981";
+const DEFAULT_BANK_BIN = "970415";
+const DEFAULT_BANK_NAME = "VietinBank";
+const DEFAULT_ACCOUNT_NO = "106880639530";
 const DEFAULT_ACCOUNT_NAME = "PHAM LE NHAT MINH";
 
 function formatAccountNo(raw: string): string {
@@ -66,9 +66,9 @@ const SUPPORT_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
 /**
  * Deterministic 6-character unambiguous support code derived from the user's ledger ID.
- * Produces the exact same memo ("CAPA XXXXXX") across Web and Mobile for the same account.
+ * Produces the exact same code ("XXXXXX") across Web and Mobile for the same account.
  */
-export function deriveSupportMemo(ledgerId: string | null | undefined): string {
+export function deriveSupportCode(ledgerId: string | null | undefined): string {
   const seed = (ledgerId ?? "").trim() || "guest-island";
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
@@ -86,7 +86,25 @@ export function deriveSupportMemo(ledgerId: string | null | undefined): string {
     mixed = Math.floor(mixed / SUPPORT_CODE_ALPHABET.length) ^ ((h1 >>> (i + 1)) + i * 17);
     mixed = mixed >>> 0;
   }
-  return `CAPA ${code}`;
+  return code;
+}
+
+export function deriveSupportMemo(ledgerId: string | null | undefined): string {
+  return `CAPA ${deriveSupportCode(ledgerId)}`;
+}
+
+/**
+ * Extracts the 6-char support code from bank transfer memos (handles spaces stripped by banks,
+ * e.g. "CAPA 2FJ4P9", "CAPA2FJ4P9", or wrapped like "MBVCB.12345.CAPA 2FJ4P9.CT tu ...").
+ */
+export function extractSupportCodeFromContent(content: string | null | undefined): string | null {
+  if (!content) return null;
+  const normalized = content
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+  const match = normalized.match(/CAPA[\s\-_.:]*([2-9A-HJ-NP-Z]{6})(?![A-Z0-9])/);
+  return match ? match[1] : null;
 }
 
 function tlv(id: string, value: string): string {

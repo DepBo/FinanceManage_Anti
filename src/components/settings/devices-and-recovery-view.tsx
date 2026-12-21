@@ -28,7 +28,6 @@ import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { FeedbackMegaphoneSvg } from "@/components/feedback/capa-feedback-art";
 import { CapaTangerineMini } from "@/components/support/capa-support-art";
 import { SupportModal } from "@/components/support/support-modal";
-import { readLocalSupporterFlag } from "@/lib/support";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import {
   ANDROID_APK_FILENAME,
@@ -173,8 +172,17 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
   const [isSupporter, setIsSupporter] = useState(false);
 
   useEffect(() => {
-    setIsSupporter(readLocalSupporterFlag(me?.ledger.id));
-  }, [me?.ledger.id]);
+    if (!me?.ledger.id || !active) return;
+    let cancelled = false;
+    void apiFetch<{ isSupporter?: boolean }>("/api/v1/support/status")
+      .then((res) => {
+        if (!cancelled) setIsSupporter(Boolean(res?.isSupporter));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [me?.ledger.id, active]);
 
   const t = getAppMessages(locale).settings;
   const cursorState = useSyncExternalStore(

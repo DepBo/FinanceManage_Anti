@@ -2,23 +2,37 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { Check, Copy, Download, Heart, X } from "lucide-react";
+import { Check, Copy, Download, Loader2, RefreshCw, X } from "lucide-react";
 import {
   CapaTangerineHeader,
   CapaTangerineThanks,
 } from "@/components/support/capa-support-art";
+import { apiFetch } from "@/lib/client-api";
 import {
   buildVietQrPayload,
   deriveSupportMemo,
   formatSupportVnd,
   getSupportBankConfig,
-  saveLocalSupporterFlag,
   SUPPORT_DEFAULT_AMOUNT,
   SUPPORT_MAX_AMOUNT,
   SUPPORT_MIN_AMOUNT,
   SUPPORT_TIERS,
 } from "@/lib/support";
 import type { Locale } from "@/lib/i18n";
+
+interface SupportStatusResponse {
+  supportCode: string;
+  memo: string;
+  isSupporter: boolean;
+  supporterSince: string | null;
+  totalDonatedVnd: number;
+  latestDonation: {
+    id: string;
+    amount: number;
+    paidAt: string;
+  } | null;
+  webhookReady: boolean;
+}
 
 export function SupportModal({
   open,
@@ -47,9 +61,11 @@ export function SupportModal({
   const [customText, setCustomText] = useState<string>(formatSupportVnd(SUPPORT_DEFAULT_AMOUNT));
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copiedField, setCopiedField] = useState<"acc" | "memo" | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [confirmedAmount, setConfirmedAmount] = useState<number | null>(null);
+  const [checkingNow, setCheckingNow] = useState(false);
 
   const closeTimerRef = useRef<number | null>(null);
+  const baselineRef = useRef<{ latestId: string | null; totalVnd: number } | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -59,7 +75,8 @@ export function SupportModal({
       }
       setExiting(false);
       setRendered(true);
-      setSubmitted(false);
+      setConfirmedAmount(null);
+      baselineRef.current = null;
     } else if (rendered) {
       setExiting(true);
       closeTimerRef.current = window.setTimeout(() => {
@@ -75,6 +92,47 @@ export function SupportModal({
       }
     };
   }, [open, rendered]);
+
+  const pollStatus = useCallback(
+    async (isManual = false) => {
+      if (isManual) setCheckingNow(true);
+      try {
+        const data = await apiFetch<SupportStatusResponse>("/api/v1/support/status");
+        const latestId = data.latestDonation?.id ?? null;
+        if (baselineRef.current === null) {
+          baselineRef.current = { latestId, totalVnd: data.totalDonatedVnd };
+          if (data.isSupporter) onConfirmed?.();
+          return;
+        }
+        const hasNewDonation =
+          (latestId !== null && latestId !== baselineRef.current.latestId) ||
+          data.totalDonatedVnd > baselineRef.current.totalVnd;
+        if (hasNewDonation) {
+          const received =
+            data.latestDonation?.amount ??
+            Math.max(0, data.totalDonatedVnd - baselineRef.current.totalVnd);
+          baselineRef.current = { latestId, totalVnd: data.totalDonatedVnd };
+          setConfirmedAmount(received > 0 ? received : amount);
+          onConfirmed?.();
+        }
+      } catch {
+        // Silent retry on next poll tick
+      } finally {
+        if (isManual) setCheckingNow(false);
+      }
+    },
+    [amount, onConfirmed]
+  );
+
+  // Register support_code on open & poll automatically every 4s until confirmed or closed
+  useEffect(() => {
+    if (!open || confirmedAmount !== null) return;
+    void pollStatus(false);
+    const interval = window.setInterval(() => {
+      void pollStatus(false);
+    }, 4000);
+    return () => window.clearInterval(interval);
+  }, [open, confirmedAmount, pollStatus]);
 
   // Lock body scroll & pause heavy Capa timers while open
   useEffect(() => {
@@ -186,15 +244,11 @@ export function SupportModal({
     document.body.removeChild(a);
   }
 
-  function handleConfirmSent() {
-    saveLocalSupporterFlag(ledgerId);
-    onConfirmed?.();
-    setSubmitted(true);
-  }
-
   if (!rendered) return null;
 
+  const submitted = confirmedAmount !== null;
   const formattedAmount = formatSupportVnd(amount);
+  const formattedReceived = formatSupportVnd(confirmedAmount ?? amount);
 
   return (
     <div
@@ -259,13 +313,17 @@ export function SupportModal({
               {isEn ? (
                 <>
                   Capa received your kind gift of{" "}
-                  <strong className="text-[#462D20] dark:text-[#F6EDE0]">{formattedAmount}đ</strong>!
-                  Thanks to you, Capa Island stays smooth, cozy, and completely ad-free.
+                  <strong className="text-[#462D20] dark:text-[#F6EDE0]">
+                    {formattedReceived}đ
+                  </strong>
+                  ! Thanks to you, Capa Island stays smooth, cozy, and completely ad-free.
                 </>
               ) : (
                 <>
                   Capa đã nhận được tấm lòng{" "}
-                  <strong className="text-[#462D20] dark:text-[#F6EDE0]">{formattedAmount}đ</strong>{" "}
+                  <strong className="text-[#462D20] dark:text-[#F6EDE0]">
+                    {formattedReceived}đ
+                  </strong>{" "}
                   của bạn! Nhờ có bạn mà hòn đảo Sổ Đảo Capa luôn xanh mát, mượt mà và hoàn toàn không
                   quảng cáo.
                 </>
@@ -513,45 +571,52 @@ export function SupportModal({
                 <span>
                   {isEn ? (
                     <>
-                      Scan with any Vietnamese banking app or e-wallet (or pick{" "}
-                      <strong className="text-[#462D20] dark:text-[#F6EDE0]">MoMo</strong> in the
-                      bank list). Please keep the transfer note so Capa recognizes you!
+                      Scan with any banking app or e-wallet — please{" "}
+                      <strong className="text-[#462D20] dark:text-[#F6EDE0]">
+                        keep the exact transfer note
+                      </strong>{" "}
+                      so the system automatically confirms your gift within seconds!
                     </>
                   ) : (
                     <>
-                      Mở app ngân hàng hoặc ví điện tử bất kỳ để quét mã (hoặc chọn{" "}
-                      <strong className="text-[#462D20] dark:text-[#F6EDE0]">MoMo</strong> trong
-                      danh sách ngân hàng) — vui lòng{" "}
+                      Mở app ngân hàng hoặc ví điện tử bất kỳ để quét mã — vui lòng{" "}
                       <strong className="text-[#462D20] dark:text-[#F6EDE0]">
                         giữ nguyên nội dung chuyển khoản
                       </strong>{" "}
-                      để Capa nhận ra bạn nhé!
+                      để hệ thống tự động xác nhận trong vài giây nhé!
                     </>
                   )}
                 </span>
               </p>
             </div>
 
-            {/* Fixed Footer */}
+            {/* Fixed Footer — Automatic Verification Status */}
             <div className="flex shrink-0 flex-col gap-2 border-t-2 border-[#E5D7C0] bg-[#FFFCF3] px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 sm:px-6 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
-              <button
-                type="button"
-                onClick={handleConfirmSent}
-                className="flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-[2.5px] border-[#462D20] bg-[#FFB449] text-[15.5px] font-black text-[#462D20] shadow-[0_4px_0_#462D20,inset_0_3px_0_#FFD480] transition-transform hover:-translate-y-0.5 hover:bg-[#FFA62E] active:translate-y-[2px]"
-              >
-                <Heart className="h-[18px] w-[18px] fill-[#462D20]" />
-                <span>
-                  {isEn
-                    ? `I've sent ${formattedAmount}đ to Capa`
-                    : `Tôi đã gửi ${formattedAmount}đ cho Capa`}
-                </span>
-              </button>
+              <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#3B8253]/40 bg-[#EAF7EE] px-3.5 py-2.5 dark:border-[#5BB877]/40 dark:bg-[#5BB877]/15">
+                <div className="flex min-w-0 items-center gap-2 text-[13px] font-extrabold text-[#2F6F45] dark:text-[#7CE09B]">
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                  <span className="truncate">
+                    {isEn
+                      ? "Waiting for automatic bank confirmation..."
+                      : "Đang tự động chờ nhận chuyển khoản..."}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={checkingNow}
+                  onClick={() => void pollStatus(true)}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-[#3B8253] bg-white px-2.5 py-1 text-[11.5px] font-black text-[#2F6F45] transition-colors hover:bg-[#FFF3CF] disabled:opacity-60 dark:border-[#5BB877] dark:bg-[#2B241D] dark:text-[#7CE09B]"
+                >
+                  <RefreshCw className={`h-3 w-3 ${checkingNow ? "animate-spin" : ""}`} />
+                  <span>{isEn ? "Check" : "Kiểm tra"}</span>
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={requestClose}
                 className="cursor-pointer py-1 text-center text-[12.5px] font-extrabold text-[#7B5E4B] hover:text-[#462D20] hover:underline dark:text-[#C7B39C] dark:hover:text-[#F6EDE0]"
               >
-                {isEn ? "Maybe later, back to the app" : "Để lần sau nhé, mình tiếp tục dùng app"}
+                {isEn ? "Close & return to app" : "Đóng và tiếp tục dùng app"}
               </button>
             </div>
           </>

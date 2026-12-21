@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import QRCode from "qrcode";
 import { Check, Copy, Download, Heart, X } from "lucide-react";
 import {
   CapaTangerineHeader,
   CapaTangerineThanks,
 } from "@/components/support/capa-support-art";
 import {
-  buildVietQrUrl,
+  buildVietQrPayload,
   deriveSupportMemo,
   formatSupportVnd,
   getSupportBankConfig,
@@ -44,14 +45,11 @@ export function SupportModal({
   const [exiting, setExiting] = useState(false);
   const [amount, setAmount] = useState<number>(SUPPORT_DEFAULT_AMOUNT);
   const [customText, setCustomText] = useState<string>(formatSupportVnd(SUPPORT_DEFAULT_AMOUNT));
-  const [debouncedAmount, setDebouncedAmount] = useState<number>(SUPPORT_DEFAULT_AMOUNT);
-  const [qrLoading, setQrLoading] = useState(true);
-  const [qrError, setQrError] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copiedField, setCopiedField] = useState<"acc" | "memo" | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const closeTimerRef = useRef<number | null>(null);
-  const qrImgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -106,31 +104,35 @@ export function SupportModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [rendered, requestClose]);
 
-  // Debounce VietQR URL updates when user types a custom amount
-  useEffect(() => {
-    const safe = Math.max(SUPPORT_MIN_AMOUNT, Math.min(SUPPORT_MAX_AMOUNT, amount));
-    if (safe === debouncedAmount) return;
-    const timer = window.setTimeout(() => {
-      setQrLoading(true);
-      setQrError(false);
-      setDebouncedAmount(safe);
-    }, 260);
-    return () => window.clearTimeout(timer);
-  }, [amount, debouncedAmount]);
-
-  const qrUrl = useMemo(
-    () => buildVietQrUrl(debouncedAmount, memo, bank),
-    [debouncedAmount, memo, bank]
+  const qrPayload = useMemo(
+    () => buildVietQrPayload(amount, memo, bank),
+    [amount, memo, bank]
   );
+
+  // Generate crisp PNG VietQR locally (0ms network latency, works 100% offline, never blocked)
+  useEffect(() => {
+    if (!rendered) return;
+    let active = true;
+    void QRCode.toDataURL(qrPayload, {
+      width: 520,
+      margin: 2,
+      errorCorrectionLevel: "M",
+      color: { dark: "#221610", light: "#FFFFFF" },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        // Should never fail on valid EMVCo payload
+      });
+    return () => {
+      active = false;
+    };
+  }, [rendered, qrPayload]);
 
   function handleSelectTier(tierAmount: number) {
     setAmount(tierAmount);
     setCustomText(formatSupportVnd(tierAmount));
-    if (tierAmount !== debouncedAmount) {
-      setQrLoading(true);
-      setQrError(false);
-      setDebouncedAmount(tierAmount);
-    }
   }
 
   function handleCustomInput(raw: string) {
@@ -175,34 +177,13 @@ export function SupportModal({
   }
 
   function handleSaveQrImage() {
-    const img = qrImgRef.current;
-    if (!img || !img.complete || img.naturalWidth === 0) {
-      window.open(qrUrl, "_blank", "noopener,noreferrer");
-      return;
-    }
-    try {
-      const size = 540;
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        window.open(qrUrl, "_blank", "noopener,noreferrer");
-        return;
-      }
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, size, size);
-      ctx.drawImage(img, 20, 20, size - 40, size - 40);
-      const pngUrl = canvas.toDataURL("image/png");
-      const a = document.createElement("a");
-      a.href = pngUrl;
-      a.download = `Capa-VietQR-${debouncedAmount}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch {
-      window.open(qrUrl, "_blank", "noopener,noreferrer");
-    }
+    if (!qrDataUrl) return;
+    const a = document.createElement("a");
+    a.href = qrDataUrl;
+    a.download = `Capa-VietQR-${amount}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   }
 
   function handleConfirmSent() {
@@ -412,38 +393,19 @@ export function SupportModal({
                     ⚡ VietQR 24/7
                   </span>
                   <div className="relative flex h-[132px] w-[132px] items-center justify-center overflow-hidden rounded-lg bg-white">
-                    {qrLoading && !qrError ? (
-                      <div className="h-[120px] w-[120px] animate-pulse rounded-lg bg-[#FFF3CF]" />
-                    ) : null}
-                    {qrError ? (
-                      <span className="px-2 text-center text-[11px] font-bold text-[#7B5E4B]">
-                        {isEn
-                          ? "Could not load QR. Please copy details on the right."
-                          : "Chưa tải được QR. Bạn sao chép STK bên cạnh nhé."}
-                      </span>
-                    ) : (
+                    {qrDataUrl ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
-                        ref={qrImgRef}
-                        src={qrUrl}
+                        src={qrDataUrl}
                         alt={`VietQR ${bank.bankDisplayName} ${bank.accountNo}`}
-                        crossOrigin="anonymous"
-                        onLoad={() => {
-                          setQrLoading(false);
-                          setQrError(false);
-                        }}
-                        onError={() => {
-                          setQrLoading(false);
-                          setQrError(true);
-                        }}
-                        className={`h-[132px] w-[132px] object-contain ${
-                          qrLoading ? "absolute opacity-0" : "opacity-100"
-                        }`}
+                        className="h-[132px] w-[132px] object-contain"
                       />
+                    ) : (
+                      <div className="h-[120px] w-[120px] animate-pulse rounded-lg bg-[#FFF3CF]" />
                     )}
                   </div>
                   <div className="mt-1.5 w-full rounded-lg bg-[#FFF3CF] py-0.5 text-center text-[12px] font-black text-[#462D20]">
-                    {formatSupportVnd(debouncedAmount)}đ
+                    {formattedAmount}đ
                   </div>
                   <button
                     type="button"

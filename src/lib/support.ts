@@ -89,6 +89,65 @@ export function deriveSupportMemo(ledgerId: string | null | undefined): string {
   return `CAPA ${code}`;
 }
 
+function tlv(id: string, value: string): string {
+  const len = String(value.length).padStart(2, "0");
+  return `${id}${len}${value}`;
+}
+
+export function computeCrc16Ccitt(input: string): string {
+  let crc = 0xffff;
+  for (let i = 0; i < input.length; i++) {
+    crc ^= (input.charCodeAt(i) & 0xff) << 8;
+    for (let b = 0; b < 8; b++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ 0x1021) & 0xffff;
+      } else {
+        crc = (crc << 1) & 0xffff;
+      }
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+/**
+ * Builds an official NAPAS 247 EMVCo VietQR string locally (no external image server needed).
+ * Banking apps scanning this QR auto-fill Bank (MoMo), Account No, Amount, and Transfer Memo.
+ */
+export function buildVietQrPayload(
+  amount: number,
+  memo: string,
+  config: SupportBankConfig = getSupportBankConfig()
+): string {
+  const safeAmount = Math.max(
+    SUPPORT_MIN_AMOUNT,
+    Math.min(SUPPORT_MAX_AMOUNT, Math.round(amount))
+  );
+  // Strip diacritics / non-ASCII from memo for universal bank compatibility
+  const safeMemo = memo
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9 ]/g, "")
+    .trim()
+    .slice(0, 50);
+
+  const beneficiary = tlv("00", config.bankBin) + tlv("01", config.accountNo);
+  const merchantAccount =
+    tlv("00", "A000000727") + tlv("01", beneficiary) + tlv("02", "QRIBFTTA");
+  const additionalData = safeMemo ? tlv("08", safeMemo) : "";
+
+  const withoutCrc =
+    tlv("00", "01") + // Payload Format Indicator
+    tlv("01", "12") + // Dynamic QR (with amount)
+    tlv("38", merchantAccount) + // NAPAS VietQR
+    tlv("53", "704") + // Currency: VND
+    tlv("54", String(safeAmount)) + // Amount
+    tlv("58", "VN") + // Country: VN
+    (additionalData ? tlv("62", additionalData) : "") +
+    "6304";
+
+  return `${withoutCrc}${computeCrc16Ccitt(withoutCrc)}`;
+}
+
 export function buildVietQrUrl(
   amount: number,
   memo: string,

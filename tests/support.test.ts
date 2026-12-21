@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildVietQrPayload,
   buildVietQrUrl,
+  computeCrc16Ccitt,
   deriveSupportMemo,
   getSupportBankConfig,
   SUPPORT_MAX_AMOUNT,
@@ -20,17 +22,28 @@ describe("Capa Support VietQR helpers", () => {
     expect(memo1).not.toBe(memoOther);
   });
 
-  it("uses MoMo 971025 and 0902943981 by default and builds valid dynamic VietQR URL", () => {
+  it("matches official NAPAS MoMo VietQR CRC16-CCITT checksum", () => {
+    const officialPayloadWithoutCrc =
+      "00020101021138630010A000000727013300069710250119PSP26017152000002270208QRIBFTTA53037045802VN62190515MOMOW2W513783016304";
+    expect(computeCrc16Ccitt(officialPayloadWithoutCrc)).toBe("E296");
+  });
+
+  it("builds a valid local EMVCo NAPAS VietQR payload with MoMo 971025, amount, and memo", () => {
     const bank = getSupportBankConfig();
     expect(bank.bankBin).toBe("971025");
     expect(bank.accountNo).toBe("0902943981");
     expect(bank.accountName).toBe("PHAM LE NHAT MINH");
 
-    const url = buildVietQrUrl(25_000, "CAPA 7K4M9P", bank);
-    expect(url).toContain("https://img.vietqr.io/image/971025-0902943981-qr_only.png?");
-    expect(url).toContain("amount=25000");
-    expect(url).toContain("addInfo=CAPA+7K4M9P");
-    expect(url).toContain("accountName=PHAM+LE+NHAT+MINH");
+    const payload = buildVietQrPayload(10_000, "CAPA 2FJ4P9", bank);
+    expect(payload).toContain("0010A000000727");
+    expect(payload).toContain("000697102501100902943981");
+    expect(payload).toContain("5303704");
+    expect(payload).toContain("540510000");
+    expect(payload).toContain("0811CAPA 2FJ4P9");
+    // Verify CRC16 matches the last 4 hex chars
+    const body = payload.slice(0, -4);
+    const crc = payload.slice(-4);
+    expect(computeCrc16Ccitt(body)).toBe(crc);
   });
 
   it("clamps amounts and caps preset tiers at 50,000 VND", () => {

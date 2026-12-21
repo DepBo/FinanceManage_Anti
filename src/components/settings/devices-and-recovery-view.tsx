@@ -26,7 +26,11 @@ import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { FeedbackMegaphoneSvg } from "@/components/feedback/capa-feedback-art";
-import { CapaTangerineMini } from "@/components/support/capa-support-art";
+import {
+  CapaTangerineMini,
+  StarBadgeSvg,
+  TangerineSvg,
+} from "@/components/support/capa-support-art";
 import { SupportModal } from "@/components/support/support-modal";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import {
@@ -697,10 +701,11 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
               </span>
               <div>
                 <h2 className="flex flex-wrap items-center gap-2 font-display text-base font-extrabold leading-tight text-island-bark">
-                  <span>{locale === "en" ? "Support Capa Island 🍊" : "Nuôi đảo Capa 🍊"}</span>
+                  <span>{locale === "en" ? "Support Capa Island" : "Nuôi đảo Capa"}</span>
                   {isSupporter ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-[#462D20] bg-[#FFE487] px-2 py-0.5 text-[11px] font-black text-[#462D20]">
-                      ⭐ {locale === "en" ? "Island Supporter" : "Người nuôi đảo"}
+                      <StarBadgeSvg className="h-3 w-3 shrink-0" />
+                      <span>{locale === "en" ? "Island Supporter" : "Người nuôi đảo"}</span>
                     </span>
                   ) : null}
                 </h2>
@@ -716,7 +721,8 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
               size="sm"
               onClick={() => setSupportModalOpen(true)}
             >
-              <span>🍊 {locale === "en" ? "Support Capa" : "Ủng hộ Capa"}</span>
+              <TangerineSvg className="h-4 w-4 shrink-0" />
+              <span>{locale === "en" ? "Support Capa" : "Ủng hộ Capa"}</span>
             </IslandButton>
           </div>
         </IslandCard>

@@ -6,6 +6,12 @@ import { Check, Copy, Download, X } from "lucide-react";
 import {
   CapaTangerineHeader,
   CapaTangerineThanks,
+  IslandMiniSvg,
+  StarBadgeSvg,
+  SupportTierArt,
+  TangerineSvg,
+  TipBulbSvg,
+  ZapBadgeSvg,
 } from "@/components/support/capa-support-art";
 import { apiFetch } from "@/lib/client-api";
 import {
@@ -300,7 +306,7 @@ export function SupportModal({
               id="capa-support-thanks-title"
               className="font-display text-2xl font-black text-[#462D20] dark:text-[#F6EDE0]"
             >
-              {isEn ? "Thank you so much! 🍊💛" : "Cảm ơn bạn rất nhiều! 🍊💛"}
+              {isEn ? "Thank you so much!" : "Cảm ơn bạn rất nhiều!"}
             </h3>
             <p className="max-w-[360px] text-sm font-bold leading-relaxed text-[#7B5E4B] dark:text-[#C7B39C]">
               {isEn ? (
@@ -324,7 +330,7 @@ export function SupportModal({
             </p>
 
             <div className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#3B8253] bg-[#EAF7EE] px-4 py-3 text-sm font-black text-[#2F6F45] dark:border-[#5BB877] dark:bg-[#5BB877]/15 dark:text-[#7CE09B]">
-              <span>⭐</span>
+              <StarBadgeSvg className="h-4 w-4 shrink-0" />
               <span>
                 {isEn
                   ? 'Island Supporter badge unlocked!'
@@ -337,7 +343,7 @@ export function SupportModal({
               onClick={requestClose}
               className="mt-2 flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-[2.5px] border-[#462D20] bg-[#FFB449] text-[15px] font-black text-[#462D20] shadow-[0_4px_0_#462D20,inset_0_3px_0_#FFD480] transition-transform hover:-translate-y-0.5 hover:bg-[#FFA62E] active:translate-y-[2px]"
             >
-              <span>🏝️</span>
+              <IslandMiniSvg className="h-5 w-5 shrink-0" />
               <span>{isEn ? "Back to Capa Island" : "Quay lại Sổ Đảo Capa"}</span>
             </button>
           </div>
@@ -398,7 +404,7 @@ export function SupportModal({
                             {isEn ? "Popular" : "Phổ biến"}
                           </span>
                         ) : null}
-                        <span className="text-2xl leading-none">{tier.emoji}</span>
+                        <SupportTierArt artKey={tier.artKey} className="h-8 w-8" />
                         <span className="text-[12px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
                           {isEn ? tier.labelEn : tier.labelVi}
                         </span>
@@ -440,8 +446,9 @@ export function SupportModal({
               {/* VietQR & Bank Details */}
               <div className="flex flex-wrap items-center gap-4 rounded-[22px] border-2 border-[#462D20] bg-white p-3.5 dark:border-island-border dark:bg-[#352C23]">
                 <div className="mx-auto flex w-[156px] shrink-0 flex-col items-center rounded-2xl border-2 border-[#E5D7C0] bg-white p-2.5 text-[#462D20]">
-                  <span className="mb-1.5 text-[10.5px] font-black text-[#166534]">
-                    ⚡ VietQR 24/7
+                  <span className="mb-1.5 inline-flex items-center gap-1 text-[10.5px] font-black text-[#166534]">
+                    <ZapBadgeSvg className="h-3 w-3 shrink-0" />
+                    <span>VietQR 24/7</span>
                   </span>
                   <div className="relative flex h-[132px] w-[132px] items-center justify-center overflow-hidden rounded-lg bg-white">
                     {qrDataUrl ? (
@@ -560,7 +567,7 @@ export function SupportModal({
               </div>
 
               <p className="flex items-start gap-2 text-[12px] font-bold leading-relaxed text-[#7B5E4B] dark:text-[#C7B39C]">
-                <span className="shrink-0">💡</span>
+                <TipBulbSvg className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
                   {isEn ? (
                     <>
@@ -585,11 +592,14 @@ export function SupportModal({
 
             {/* Fixed Footer — Warm Thank-You Message (verification runs silently in background) */}
             <div className="flex shrink-0 flex-col gap-2 border-t-2 border-[#E5D7C0] bg-[#FFFCF3] px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 sm:px-6 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
-              <p className="rounded-2xl border border-[#E5D7C0] bg-[#FFF7E4] px-3.5 py-2.5 text-center text-[13px] font-extrabold leading-snug text-[#462D20] dark:border-[#4A3B2D] dark:bg-[#332A21] dark:text-[#F6EDE0]">
-                {isEn
-                  ? "🍊 Thank you for your kindness — every gift keeps Capa Island warm and thriving!"
-                  : "🍊 Cảm ơn tấm lòng hảo tâm của bạn — mọi ủng hộ đều giúp đảo Capa luôn ấm áp và mượt mà!"}
-              </p>
+              <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#E5D7C0] bg-[#FFF7E4] px-3.5 py-2.5 text-center text-[13px] font-extrabold leading-snug text-[#462D20] dark:border-[#4A3B2D] dark:bg-[#332A21] dark:text-[#F6EDE0]">
+                <TangerineSvg className="h-5 w-5 shrink-0" />
+                <span>
+                  {isEn
+                    ? "Thank you for your kindness — every gift keeps Capa Island warm and thriving!"
+                    : "Cảm ơn tấm lòng hảo tâm của bạn — mọi ủng hộ đều giúp đảo Capa luôn ấm áp và mượt mà!"}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={requestClose}

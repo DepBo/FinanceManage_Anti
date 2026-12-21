@@ -6,9 +6,11 @@ export interface SupportBankConfig {
   accountName: string;
 }
 
+export type SupportTierArtKey = "tangerine" | "milktea" | "basket";
+
 export interface SupportTier {
   amount: number;
-  emoji: string;
+  artKey: SupportTierArtKey;
   labelVi: string;
   labelEn: string;
   popular?: boolean;
@@ -47,15 +49,15 @@ export function getSupportBankConfig(): SupportBankConfig {
 }
 
 export const SUPPORT_TIERS: ReadonlyArray<SupportTier> = [
-  { amount: 10_000, emoji: "🍊", labelVi: "1 quả quýt", labelEn: "1 tangerine" },
+  { amount: 10_000, artKey: "tangerine", labelVi: "1 quả quýt", labelEn: "1 tangerine" },
   {
     amount: 25_000,
-    emoji: "🧋",
+    artKey: "milktea",
     labelVi: "1 ly trà sữa",
     labelEn: "1 milk tea",
     popular: true,
   },
-  { amount: 50_000, emoji: "🧺", labelVi: "1 giỏ quýt", labelEn: "1 basket" },
+  { amount: 50_000, artKey: "basket", labelVi: "1 giỏ quýt", labelEn: "1 basket" },
 ];
 
 export const SUPPORT_DEFAULT_AMOUNT = 25_000;

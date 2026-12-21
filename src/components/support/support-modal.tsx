@@ -267,7 +267,7 @@ export function SupportModal({
       }}
     >
       <div
-        className={`relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden border-0 bg-[#FFFCF3] text-[#462D20] [contain:layout_paint] sm:h-auto sm:max-h-[92dvh] sm:max-w-[502px] sm:rounded-[28px] sm:border-[2.5px] sm:border-[#462D20] sm:shadow-[0_7px_0_#462D20,0_24px_60px_rgba(0,0,0,0.28)] dark:bg-[#2B241D] dark:text-[#F6EDE0] dark:sm:border-island-border dark:sm:shadow-[0_7px_0_var(--island-border),0_24px_60px_rgba(0,0,0,0.5)] ${
+        className={`relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden border-0 bg-[#FFFCF3] text-[#462D20] [contain:layout_paint] sm:h-auto sm:max-h-[92dvh] sm:max-w-[600px] sm:rounded-[28px] sm:border-[2.5px] sm:border-[#462D20] sm:shadow-[0_7px_0_#462D20,0_24px_60px_rgba(0,0,0,0.28)] dark:bg-[#2B241D] dark:text-[#F6EDE0] dark:sm:border-island-border dark:sm:shadow-[0_7px_0_var(--island-border),0_24px_60px_rgba(0,0,0,0.5)] ${
           exiting
             ? "motion-safe:animate-[capaFbSheetOut_190ms_ease-in_forwards]"
             : "motion-safe:animate-[capaFbSheetIn_290ms_cubic-bezier(0.2,0.8,0.24,1)]"
@@ -350,7 +350,7 @@ export function SupportModal({
         ) : (
           <>
             {/* Scrollable Body */}
-            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-7 sm:py-5">
               <div className="rounded-2xl border-[1.5px] border-dashed border-[#E5D7C0] bg-[#FFF7E4] px-3.5 py-3 text-[13px] font-bold leading-relaxed text-[#7B5E4B] dark:border-[#4A3B2D] dark:bg-[#332A21] dark:text-[#C7B39C]">
                 {isEn ? (
                   <>
@@ -444,53 +444,53 @@ export function SupportModal({
               </div>
 
               {/* VietQR & Bank Details */}
-              <div className="flex flex-wrap items-center gap-4 rounded-[22px] border-2 border-[#462D20] bg-white p-3.5 dark:border-island-border dark:bg-[#352C23]">
-                <div className="mx-auto flex w-[156px] shrink-0 flex-col items-center rounded-2xl border-2 border-[#E5D7C0] bg-white p-2.5 text-[#462D20]">
+              <div className="flex flex-wrap items-center gap-5 rounded-[22px] border-2 border-[#462D20] bg-white p-4 sm:flex-nowrap sm:p-5 dark:border-island-border dark:bg-[#352C23]">
+                <div className="mx-auto flex w-[172px] shrink-0 flex-col items-center rounded-2xl border-2 border-[#E5D7C0] bg-white p-3 text-[#462D20]">
                   <span className="mb-1.5 inline-flex items-center gap-1 text-[10.5px] font-black text-[#166534]">
                     <ZapBadgeSvg className="h-3 w-3 shrink-0" />
                     <span>VietQR 24/7</span>
                   </span>
-                  <div className="relative flex h-[132px] w-[132px] items-center justify-center overflow-hidden rounded-lg bg-white">
+                  <div className="relative flex h-[144px] w-[144px] items-center justify-center overflow-hidden rounded-lg bg-white">
                     {qrDataUrl ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={qrDataUrl}
                         alt={`VietQR ${bank.bankDisplayName} ${bank.accountNo}`}
-                        className="h-[132px] w-[132px] object-contain"
+                        className="h-[144px] w-[144px] object-contain"
                       />
                     ) : (
-                      <div className="h-[120px] w-[120px] animate-pulse rounded-lg bg-[#FFF3CF]" />
+                      <div className="h-[132px] w-[132px] animate-pulse rounded-lg bg-[#FFF3CF]" />
                     )}
                   </div>
-                  <div className="mt-1.5 w-full rounded-lg bg-[#FFF3CF] py-0.5 text-center text-[12px] font-black text-[#462D20]">
+                  <div className="mt-2 w-full rounded-lg bg-[#FFF3CF] py-1 text-center text-[12.5px] font-black text-[#462D20]">
                     {formattedAmount}đ
                   </div>
                   <button
                     type="button"
                     onClick={handleSaveQrImage}
-                    className="mt-1.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-[#462D20]/30 bg-[#FFFCF3] py-1 text-[11px] font-extrabold text-[#462D20] transition-colors hover:bg-[#FFF3CF]"
+                    className="mt-1.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-[#462D20]/30 bg-[#FFFCF3] py-1.5 text-[11.5px] font-extrabold text-[#462D20] transition-colors hover:bg-[#FFF3CF]"
                   >
-                    <Download className="h-3 w-3" />
+                    <Download className="h-3.5 w-3.5" />
                     <span>{isEn ? "Save QR" : "Lưu ảnh QR"}</span>
                   </button>
                 </div>
 
-                <div className="min-w-[205px] flex-1 space-y-2">
-                  <div className="rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-2.5 py-1.5 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
-                    <div className="text-[10.5px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
+                <div className="min-w-[230px] flex-1 space-y-2.5">
+                  <div className="rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-3 py-2 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
+                    <div className="text-[11px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
                       {isEn ? "Bank / Wallet" : "Ngân hàng nhận"}
                     </div>
-                    <div className="text-[13.5px] font-black text-[#462D20] dark:text-[#F6EDE0]">
+                    <div className="text-[14px] font-black text-[#462D20] dark:text-[#F6EDE0]">
                       {bank.bankDisplayName}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-2.5 py-1.5 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
+                  <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-3 py-2 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
                     <div className="min-w-0">
-                      <div className="text-[10.5px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
+                      <div className="text-[11px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
                         {isEn ? "Account Number" : "Số tài khoản"}
                       </div>
-                      <div className="truncate text-[13.5px] font-black text-[#462D20] dark:text-[#F6EDE0]">
+                      <div className="whitespace-nowrap text-[14px] font-black text-[#462D20] dark:text-[#F6EDE0]">
                         {bank.accountNoFormatted}
                       </div>
                     </div>
@@ -520,21 +520,21 @@ export function SupportModal({
                     </button>
                   </div>
 
-                  <div className="rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-2.5 py-1.5 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
-                    <div className="text-[10.5px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
+                  <div className="rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-3 py-2 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
+                    <div className="text-[11px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
                       {isEn ? "Account Holder" : "Chủ tài khoản"}
                     </div>
-                    <div className="text-[13.5px] font-black text-[#462D20] dark:text-[#F6EDE0]">
+                    <div className="text-[14px] font-black text-[#462D20] dark:text-[#F6EDE0]">
                       {bank.accountName}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-2.5 py-1.5 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
+                  <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-3 py-2 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
                     <div className="min-w-0 flex-1">
-                      <div className="text-[10.5px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
+                      <div className="text-[11px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
                         {isEn ? "Transfer Note" : "Nội dung chuyển khoản"}
                       </div>
-                      <div className="break-all text-[12.5px] font-black tracking-tight text-[#462D20] dark:text-[#F6EDE0]">
+                      <div className="whitespace-nowrap text-[13.5px] font-black text-[#462D20] dark:text-[#F6EDE0]">
                         {memo}
                       </div>
                     </div>
@@ -591,7 +591,7 @@ export function SupportModal({
             </div>
 
             {/* Fixed Footer — Warm Thank-You Message (verification runs silently in background) */}
-            <div className="flex shrink-0 flex-col gap-2 border-t-2 border-[#E5D7C0] bg-[#FFFCF3] px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 sm:px-6 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
+            <div className="flex shrink-0 flex-col gap-2 border-t-2 border-[#E5D7C0] bg-[#FFFCF3] px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 sm:px-7 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
               <div className="flex items-center justify-center gap-2 rounded-2xl border border-[#E5D7C0] bg-[#FFF7E4] px-3.5 py-2.5 text-center text-[13px] font-extrabold leading-snug text-[#462D20] dark:border-[#4A3B2D] dark:bg-[#332A21] dark:text-[#F6EDE0]">
                 <TangerineSvg className="h-5 w-5 shrink-0" />
                 <span>

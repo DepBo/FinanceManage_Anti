@@ -54,7 +54,7 @@ export async function GET(request: Request) {
 
     const response = jsonOk({
       supportCode: ledger?.support_code ?? supportCode,
-      memo: `CAPA ${ledger?.support_code ?? supportCode}`,
+      memo: `SEVQR CAPA ${ledger?.support_code ?? supportCode}`,
       isSupporter,
       supporterSince: ledger?.supporter_since ?? null,
       totalDonatedVnd,

@@ -21,7 +21,7 @@ describe("Capa Support VietQR & SePay helpers", () => {
     const memoOther = deriveSupportMemo("aaaaaaaa-1111-2222-3333-444444444444");
 
     expect(code).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
-    expect(memo1).toBe(`CAPA ${code}`);
+    expect(memo1).toBe(`SEVQR CAPA ${code}`);
     expect(memo1).toBe(memo2);
     expect(memo1).not.toBe(memoOther);
   });
@@ -39,21 +39,22 @@ describe("Capa Support VietQR & SePay helpers", () => {
     expect(bank.accountNo).toBe("106880639530");
     expect(bank.accountName).toBe("PHAM LE NHAT MINH");
 
-    const payload = buildVietQrPayload(25_000, "CAPA 2FJ4P9", bank);
+    const payload = buildVietQrPayload(25_000, "SEVQR CAPA 2FJ4P9", bank);
     expect(payload).toContain("0010A000000727");
     expect(payload).toContain("00069704150112106880639530");
     expect(payload).toContain("5303704");
     expect(payload).toContain("540525000");
-    expect(payload).toContain("0811CAPA 2FJ4P9");
+    expect(payload).toContain("0817SEVQR CAPA 2FJ4P9");
     const body = payload.slice(0, -4);
     const crc = payload.slice(-4);
     expect(computeCrc16Ccitt(body)).toBe(crc);
   });
 
   it("extracts support codes reliably from Vietnamese bank transfer memos", () => {
+    expect(extractSupportCodeFromContent("SEVQR CAPA 2FJ4P9")).toBe("2FJ4P9");
     expect(extractSupportCodeFromContent("CAPA 2FJ4P9")).toBe("2FJ4P9");
     expect(extractSupportCodeFromContent("CAPA2FJ4P9")).toBe("2FJ4P9");
-    expect(extractSupportCodeFromContent("MBVCB.998877.CAPA 2FJ4P9.CT tu NGUYEN VAN A")).toBe("2FJ4P9");
+    expect(extractSupportCodeFromContent("MBVCB.998877.SEVQR CAPA 2FJ4P9.CT tu NGUYEN VAN A")).toBe("2FJ4P9");
     expect(extractSupportCodeFromContent("chuyen tien capa-2fj4p9")).toBe("2FJ4P9");
     expect(extractSupportCodeFromContent("chuyen tien an trua")).toBeNull();
   });

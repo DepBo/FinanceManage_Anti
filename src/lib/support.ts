@@ -90,7 +90,8 @@ export function deriveSupportCode(ledgerId: string | null | undefined): string {
 }
 
 export function deriveSupportMemo(ledgerId: string | null | undefined): string {
-  return `CAPA ${deriveSupportCode(ledgerId)}`;
+  // "SEVQR" is required by VietinBank for automatic SePay transaction sync.
+  return `SEVQR CAPA ${deriveSupportCode(ledgerId)}`;
 }
 
 /**

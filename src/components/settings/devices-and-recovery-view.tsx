@@ -26,6 +26,9 @@ import { IslandButton } from "@/components/ui/island-button";
 import { WelcomeScreen } from "@/components/onboarding/welcome-screen";
 import { ExportBackupCard } from "@/components/settings/export-backup-card";
 import { FeedbackMegaphoneSvg } from "@/components/feedback/capa-feedback-art";
+import { CapaTangerineMini } from "@/components/support/capa-support-art";
+import { SupportModal } from "@/components/support/support-modal";
+import { readLocalSupporterFlag } from "@/lib/support";
 import { useIslandApp, useResource } from "@/components/providers/island-app-provider";
 import {
   ANDROID_APK_FILENAME,
@@ -162,7 +165,16 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
     openProfileModal,
     openGuideModal,
     openFeedbackModal,
+    theme,
+    registerOpenModal,
   } = useIslandApp();
+
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
+  const [isSupporter, setIsSupporter] = useState(false);
+
+  useEffect(() => {
+    setIsSupporter(readLocalSupporterFlag(me?.ledger.id));
+  }, [me?.ledger.id]);
 
   const t = getAppMessages(locale).settings;
   const cursorState = useSyncExternalStore(
@@ -672,6 +684,38 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
         <IslandCard variant="paper" padding="md">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#462D20]/30 bg-[#FFF3CF] p-1 dark:border-island-border dark:bg-[#392E20]">
+                <CapaTangerineMini className="h-8 w-8" />
+              </span>
+              <div>
+                <h2 className="flex flex-wrap items-center gap-2 font-display text-base font-extrabold leading-tight text-island-bark">
+                  <span>{locale === "en" ? "Support Capa Island 🍊" : "Nuôi đảo Capa 🍊"}</span>
+                  {isSupporter ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#462D20] bg-[#FFE487] px-2 py-0.5 text-[11px] font-black text-[#462D20]">
+                      ⭐ {locale === "en" ? "Island Supporter" : "Người nuôi đảo"}
+                    </span>
+                  ) : null}
+                </h2>
+                <p className="mt-0.5 text-xs font-semibold text-island-bark-muted">
+                  {locale === "en"
+                    ? "Free & ad-free forever. Treat Capa to a tangerine to help keep the island running smoothly!"
+                    : "App miễn phí & không quảng cáo. Mời Capa một quả quýt để tiếp sức giữ hòn đảo luôn hoạt động mượt mà nhé!"}
+                </p>
+              </div>
+            </div>
+            <IslandButton
+              variant="honey"
+              size="sm"
+              onClick={() => setSupportModalOpen(true)}
+            >
+              <span>🍊 {locale === "en" ? "Support Capa" : "Ủng hộ Capa"}</span>
+            </IslandButton>
+          </div>
+        </IslandCard>
+
+        <IslandCard variant="paper" padding="md">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border-2 border-[#462D20]/30 bg-[#FFE487] p-1.5">
                 <FeedbackMegaphoneSvg className="h-6 w-6" />
               </span>
@@ -731,6 +775,16 @@ export function DevicesAndRecoveryView({ embedded = false, active = true }: { em
           {locale === "en" ? `Capa Island Ledger • v${APP_VERSION}` : `Sổ Đảo Capa • Phiên bản ${APP_VERSION}`}
         </p>
       </div>
+
+      <SupportModal
+        open={supportModalOpen}
+        locale={locale}
+        dark={theme === "dark"}
+        ledgerId={me.ledger.id}
+        registerOpenModal={registerOpenModal}
+        onConfirmed={() => setIsSupporter(true)}
+        onClose={() => setSupportModalOpen(false)}
+      />
     </>
   );
   return embedded ? content : <IslandShell displayName={me.ledger.displayName}>{content}</IslandShell>;

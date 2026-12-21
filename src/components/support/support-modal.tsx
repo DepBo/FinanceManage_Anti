@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { Check, Copy, Download, Loader2, RefreshCw, X } from "lucide-react";
+import { Check, Copy, Download, X } from "lucide-react";
 import {
   CapaTangerineHeader,
   CapaTangerineThanks,
@@ -62,7 +62,6 @@ export function SupportModal({
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copiedField, setCopiedField] = useState<"acc" | "memo" | null>(null);
   const [confirmedAmount, setConfirmedAmount] = useState<number | null>(null);
-  const [checkingNow, setCheckingNow] = useState(false);
 
   const closeTimerRef = useRef<number | null>(null);
   const baselineRef = useRef<{ latestId: string | null; totalVnd: number } | null>(null);
@@ -93,43 +92,37 @@ export function SupportModal({
     };
   }, [open, rendered]);
 
-  const pollStatus = useCallback(
-    async (isManual = false) => {
-      if (isManual) setCheckingNow(true);
-      try {
-        const data = await apiFetch<SupportStatusResponse>("/api/v1/support/status");
-        const latestId = data.latestDonation?.id ?? null;
-        if (baselineRef.current === null) {
-          baselineRef.current = { latestId, totalVnd: data.totalDonatedVnd };
-          if (data.isSupporter) onConfirmed?.();
-          return;
-        }
-        const hasNewDonation =
-          (latestId !== null && latestId !== baselineRef.current.latestId) ||
-          data.totalDonatedVnd > baselineRef.current.totalVnd;
-        if (hasNewDonation) {
-          const received =
-            data.latestDonation?.amount ??
-            Math.max(0, data.totalDonatedVnd - baselineRef.current.totalVnd);
-          baselineRef.current = { latestId, totalVnd: data.totalDonatedVnd };
-          setConfirmedAmount(received > 0 ? received : amount);
-          onConfirmed?.();
-        }
-      } catch {
-        // Silent retry on next poll tick
-      } finally {
-        if (isManual) setCheckingNow(false);
+  const pollStatus = useCallback(async () => {
+    try {
+      const data = await apiFetch<SupportStatusResponse>("/api/v1/support/status");
+      const latestId = data.latestDonation?.id ?? null;
+      if (baselineRef.current === null) {
+        baselineRef.current = { latestId, totalVnd: data.totalDonatedVnd };
+        if (data.isSupporter) onConfirmed?.();
+        return;
       }
-    },
-    [amount, onConfirmed]
-  );
+      const hasNewDonation =
+        (latestId !== null && latestId !== baselineRef.current.latestId) ||
+        data.totalDonatedVnd > baselineRef.current.totalVnd;
+      if (hasNewDonation) {
+        const received =
+          data.latestDonation?.amount ??
+          Math.max(0, data.totalDonatedVnd - baselineRef.current.totalVnd);
+        baselineRef.current = { latestId, totalVnd: data.totalDonatedVnd };
+        setConfirmedAmount(received > 0 ? received : amount);
+        onConfirmed?.();
+      }
+    } catch {
+      // Silent retry on next background poll tick
+    }
+  }, [amount, onConfirmed]);
 
-  // Register support_code on open & poll automatically every 4s until confirmed or closed
+  // Register support_code on open & silently check in the background every 4s
   useEffect(() => {
     if (!open || confirmedAmount !== null) return;
-    void pollStatus(false);
+    void pollStatus();
     const interval = window.setInterval(() => {
-      void pollStatus(false);
+      void pollStatus();
     }, 4000);
     return () => window.clearInterval(interval);
   }, [open, confirmedAmount, pollStatus]);
@@ -530,11 +523,11 @@ export function SupportModal({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5D7C0] bg-[#FFF7E4] px-2.5 py-1.5 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="text-[10.5px] font-extrabold text-[#7B5E4B] dark:text-[#C7B39C]">
                         {isEn ? "Transfer Note" : "Nội dung chuyển khoản"}
                       </div>
-                      <div className="truncate text-[13.5px] font-black text-[#462D20] dark:text-[#F6EDE0]">
+                      <div className="break-all text-[12.5px] font-black tracking-tight text-[#462D20] dark:text-[#F6EDE0]">
                         {memo}
                       </div>
                     </div>
@@ -590,27 +583,13 @@ export function SupportModal({
               </p>
             </div>
 
-            {/* Fixed Footer — Automatic Verification Status */}
+            {/* Fixed Footer — Warm Thank-You Message (verification runs silently in background) */}
             <div className="flex shrink-0 flex-col gap-2 border-t-2 border-[#E5D7C0] bg-[#FFFCF3] px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-3 sm:px-6 dark:border-[#4A3B2D] dark:bg-[#2B241D]">
-              <div className="flex items-center justify-between gap-2 rounded-2xl border-2 border-[#3B8253]/40 bg-[#EAF7EE] px-3.5 py-2.5 dark:border-[#5BB877]/40 dark:bg-[#5BB877]/15">
-                <div className="flex min-w-0 items-center gap-2 text-[13px] font-extrabold text-[#2F6F45] dark:text-[#7CE09B]">
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                  <span className="truncate">
-                    {isEn
-                      ? "Waiting for automatic bank confirmation..."
-                      : "Đang tự động chờ nhận chuyển khoản..."}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={checkingNow}
-                  onClick={() => void pollStatus(true)}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-[#3B8253] bg-white px-2.5 py-1 text-[11.5px] font-black text-[#2F6F45] transition-colors hover:bg-[#FFF3CF] disabled:opacity-60 dark:border-[#5BB877] dark:bg-[#2B241D] dark:text-[#7CE09B]"
-                >
-                  <RefreshCw className={`h-3 w-3 ${checkingNow ? "animate-spin" : ""}`} />
-                  <span>{isEn ? "Check" : "Kiểm tra"}</span>
-                </button>
-              </div>
+              <p className="rounded-2xl border border-[#E5D7C0] bg-[#FFF7E4] px-3.5 py-2.5 text-center text-[13px] font-extrabold leading-snug text-[#462D20] dark:border-[#4A3B2D] dark:bg-[#332A21] dark:text-[#F6EDE0]">
+                {isEn
+                  ? "🍊 Thank you for your kindness — every gift keeps Capa Island warm and thriving!"
+                  : "🍊 Cảm ơn tấm lòng hảo tâm của bạn — mọi ủng hộ đều giúp đảo Capa luôn ấm áp và mượt mà!"}
+              </p>
               <button
                 type="button"
                 onClick={requestClose}

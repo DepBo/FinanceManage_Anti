@@ -372,6 +372,69 @@ export async function stopRecurringBill(
     .gte("billing_month", clampedStopMonth);
 }
 
+export async function resumeRecurringBill(
+  ledgerId: string,
+  billId: string,
+  effectiveMonth: string
+): Promise<void> {
+  if (!isValidMonthString(effectiveMonth)) {
+    throw new AppError(400, "INVALID_MONTH", "Tháng tiếp tục không hợp lệ (YYYY-MM).");
+  }
+
+  const supabase = getSupabaseAdmin();
+  const { data: existing } = await supabase
+    .from("recurring_bills")
+    .select("id")
+    .eq("id", billId)
+    .eq("ledger_id", ledgerId)
+    .maybeSingle();
+
+  if (!existing) {
+    throw new AppError(404, "BILL_NOT_FOUND", "Không tìm thấy khoản chi cố định.");
+  }
+
+  const { error: resumeErr } = await supabase
+    .from("recurring_bills")
+    .update({
+      is_active: true,
+      stopped_from_month: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", billId)
+    .eq("ledger_id", ledgerId);
+
+  if (resumeErr) {
+    throw new AppError(500, "BILL_RESUME_FAILED", "Không thể tiếp tục khoản cố định.");
+  }
+
+  await ensureBillOccurrencesUpTo(ledgerId, effectiveMonth);
+}
+
+export async function deleteRecurringBill(ledgerId: string, billId: string): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { data: existing } = await supabase
+    .from("recurring_bills")
+    .select("id")
+    .eq("id", billId)
+    .eq("ledger_id", ledgerId)
+    .maybeSingle();
+
+  if (!existing) {
+    throw new AppError(404, "BILL_NOT_FOUND", "Không tìm thấy khoản chi cố định.");
+  }
+
+  // bill_occurrences cascades on delete; paid transactions stay intact (bill_occurrence_id -> NULL).
+  const { error: delErr } = await supabase
+    .from("recurring_bills")
+    .delete()
+    .eq("id", billId)
+    .eq("ledger_id", ledgerId);
+
+  if (delErr) {
+    throw new AppError(500, "BILL_DELETE_FAILED", "Không thể xóa khoản cố định.");
+  }
+}
+
 export async function payOccurrence(
   ledgerId: string,
   occurrenceId: string,

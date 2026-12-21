@@ -7,9 +7,11 @@ import {
   ChevronRight,
   PauseCircle,
   Pencil,
+  PlayCircle,
   Plus,
   RotateCcw,
   SkipForward,
+  Trash2,
 } from "lucide-react";
 import { IslandShell } from "@/components/ui/island-shell";
 import { IslandCard } from "@/components/ui/island-card";
@@ -151,6 +153,8 @@ export function FixedBillsView({ embedded = false, active = true }: { embedded?:
     if (!window.confirm(t.stopConfirm(rule.title, formatMonthLabel(month, locale)))) {
       return;
     }
+    setBusyIds((ids) => new Set(ids).add(rule.id));
+    setErrorBanner(null);
     try {
       await apiFetch(`/api/v1/bills/${rule.id}/stop`, {
         method: "POST",
@@ -159,6 +163,68 @@ export function FixedBillsView({ embedded = false, active = true }: { embedded?:
       billsChanged();
     } catch (err) {
       setErrorBanner(formatApiErrorMessage(err, locale, t.stopFailed));
+    } finally {
+      setBusyIds((ids) => {
+        const next = new Set(ids);
+        next.delete(rule.id);
+        return next;
+      });
+    }
+  }
+
+  async function handleResumeRule(rule: RecurringBillItem) {
+    if (busyIds.has(rule.id)) return;
+    setBusyIds((ids) => new Set(ids).add(rule.id));
+    setErrorBanner(null);
+    try {
+      await apiFetch(`/api/v1/bills/${rule.id}/resume`, {
+        method: "POST",
+        body: JSON.stringify({ effectiveMonth: month }),
+      });
+      billsChanged();
+    } catch (err) {
+      setErrorBanner(
+        formatApiErrorMessage(
+          err,
+          locale,
+          locale === "en" ? "Could not resume recurring bill." : "Không thể tiếp tục khoản cố định."
+        )
+      );
+    } finally {
+      setBusyIds((ids) => {
+        const next = new Set(ids);
+        next.delete(rule.id);
+        return next;
+      });
+    }
+  }
+
+  async function handleDeleteRule(rule: RecurringBillItem) {
+    if (busyIds.has(rule.id)) return;
+    const msg =
+      locale === "en"
+        ? `Delete recurring bill "${rule.title}"? Past paid transactions will be kept.`
+        : `Xóa khoản cố định "${rule.title}"? Các giao dịch đã thanh toán trước đây vẫn được giữ nguyên.`;
+    if (!window.confirm(msg)) return;
+    setBusyIds((ids) => new Set(ids).add(rule.id));
+    setErrorBanner(null);
+    try {
+      await apiFetch(`/api/v1/bills/${rule.id}`, { method: "DELETE" });
+      billsChanged();
+    } catch (err) {
+      setErrorBanner(
+        formatApiErrorMessage(
+          err,
+          locale,
+          locale === "en" ? "Could not delete recurring bill." : "Không thể xóa khoản cố định."
+        )
+      );
+    } finally {
+      setBusyIds((ids) => {
+        const next = new Set(ids);
+        next.delete(rule.id);
+        return next;
+      });
     }
   }
 
@@ -386,25 +452,58 @@ export function FixedBillsView({ embedded = false, active = true }: { embedded?:
                         <>
                           <button
                             type="button"
+                            title={locale === "en" ? "Edit" : "Sửa"}
                             aria-label={t.editRuleAria(rule.title)}
+                            disabled={busyIds.has(rule.id)}
                             onClick={() => {
                               setEditingBill(rule);
                               setFormOpen(true);
                             }}
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand hover:text-island-bark"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-sand hover:text-island-bark disabled:opacity-50"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
                           <button
                             type="button"
+                            title={locale === "en" ? "Pause recurring" : "Ngừng lặp"}
                             aria-label={t.stopRuleAria(rule.title)}
+                            disabled={busyIds.has(rule.id)}
                             onClick={() => handleStopRule(rule)}
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral disabled:opacity-50"
                           >
                             <PauseCircle className="h-4 w-4" />
                           </button>
                         </>
-                      ) : null}
+                      ) : (
+                        <button
+                          type="button"
+                          title={locale === "en" ? "Resume recurring" : "Tiếp tục lặp"}
+                          aria-label={
+                            locale === "en"
+                              ? `Resume ${rule.title}`
+                              : `Tiếp tục khoản cố định ${rule.title}`
+                          }
+                          disabled={busyIds.has(rule.id)}
+                          onClick={() => handleResumeRule(rule)}
+                          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-leaf hover:bg-island-leaf-soft disabled:opacity-50"
+                        >
+                          <PlayCircle className="h-4 w-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        title={locale === "en" ? "Delete" : "Xóa"}
+                        aria-label={
+                          locale === "en"
+                            ? `Delete ${rule.title}`
+                            : `Xóa khoản cố định ${rule.title}`
+                        }
+                        disabled={busyIds.has(rule.id)}
+                        onClick={() => handleDeleteRule(rule)}
+                        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-island-bark-muted hover:bg-island-coral-soft hover:text-island-coral disabled:opacity-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </li>
                 ))}
